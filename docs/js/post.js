@@ -52,7 +52,7 @@ let main = null, mips = [], ups = [], ao = null, ao2 = null, ray = null, tmp = n
 /** Цветокоррекция по времени суток: тени, света, насыщенность, контраст. */
 const GRADE = { morning: [[.95, .99, 1.06], [1.03, 1, .95], 1.10, .10], day: [[.97, .99, 1.04], [1.02, 1.005, .97], 1.10, .10], gold: [[.93, .97, 1.10], [1.05, .99, .90], 1.14, .14], night: [[.90, .97, 1.14], [1.05, 1, .92], 1.08, .08], rain: [[.93, 1, 1.07], [.99, 1.005, 1.01], .92, .12] };
 export const grade = k => { const g = GRADE[k], o = out.uniforms; o.shT.value.fromArray(g[0]); o.hiT.value.fromArray(g[1]); o.sat.value = g[2]; o.con.value = g[3] };
-export const post = { dof: true, mb: true, lens: true, rain: 0, flash: 0, depth: false, ao: true, wb: out.uniforms.wb.value, on: true, reset() { snap = cut = true } };
+export const post = { dof: true, mb: true, lens: true, rain: 0, flash: 0, depth: false, ao: true, wb: out.uniforms.wb.value, on: true, reset() { snap = cut = true }, steady() { cut = true } };
 const rt = (w, h, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o });
 const needD = () => !Q.mobile && (post.ao || post.dof) || post.depth;
 function alloc(w, h) {

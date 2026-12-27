@@ -4,25 +4,26 @@ import { json, unz } from './net.js';
 import { Geo, L } from './geo.js';
 import { hash, frame } from './city.js';
 import { addMesh } from './props.js';
+import { VALE, valeU } from './vale.js';
 const mob = Q.mobile, N = 561, ST = 25, R0 = 7000, ON = [190, 170, 500, -21000, -24000], STONE = [238, 235, 228], LEAD = [196, 200, 206], GOLD = [255, 255, 255]; let A = null, Y = null, O = null, T = null;
 const smooth = k => k * k * (3 - 2 * k), bil = (M, w, h, a, b) => { a = clamp(a, 0, w - 1.001); b = clamp(b, 0, h - 1.001); const i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * w + i; return (M[k] * (1 - u) + M[k + 1] * u) * (1 - v) + (M[k + w] * (1 - u) + M[k + w + 1] * u) * v };
 const out = (x, z) => { const c = D.city, a = Math.max(c.x0 - x, x - c.x0 - c.w, 0), b = Math.max(c.z0 - z, z - c.z0 - c.h, 0); return Math.hypot(a, b) };
 export async function loadAround() {
   const w = mob ? 'farnm' : 'farn'; let a, b, c;[A, a, b, c] = await Promise.all([json('data/around.z.json'), texture(`data/${w}.webp`), texture('data/farw.webp'), texture('data/faro.webp')]);
   for (const t of T = [a, b, c]) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = mob ? 4 : 8; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true }
-  const h = new Uint16Array(await unz(A.h)), o = new Uint16Array(await unz(A.o)); Y = Float32Array.from(h, v => v / 50 - 200); O = Float32Array.from(o, v => v / 20 - 1200); [A.b, A.t, A.g] = await Promise.all([unz(A.b), unz(A.t), unz(A.g)])
+  const h = new Uint16Array(await unz(A.h)), o = new Uint16Array(await unz(A.o)); Y = Float32Array.from(h, v => v / 50 - 200); O = Float32Array.from(o, v => v / 20 - 1200); [A.b, A.t] = await Promise.all([unz(A.b), unz(A.t)])
   D.gyo = (x, z) => { if (Math.abs(x) > R0 || Math.abs(z) > R0) return bil(O, ON[0], ON[1], (x - ON[3]) / ON[2], (z - ON[4]) / ON[2]); const y = bil(Y, N, N, (x + R0) / ST, (z + R0) / ST), d = out(x, z); if (d >= 60) return y; const c = D.city; return lerp(gy(clamp(x, c.x0, c.x0 + c.w), clamp(z, c.z0, c.z0 + c.h)), y, smooth(d / 60)) }
 }
 // ---------- земля
 function ground() {
   const mat = patch(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), {
-    key: 'around', uniforms: { uN: { value: T[0] }, uW: { value: T[1] }, uO: { value: T[2] }, uNr: { value: new THREE.Vector4(...A.tex) } }, fPars: 'uniform sampler2D uN,uW,uO; uniform vec4 uNr;\n',
+    key: 'around', uniforms: { uN: { value: T[0] }, uW: { value: T[1] }, uO: { value: T[2] }, uNr: { value: new THREE.Vector4(...A.tex) }, ...valeU }, fPars: 'uniform sampler2D uN,uW,uO; uniform vec4 uNr;\n' + VALE,
     fMap: `vec2 P=vWP.xz; vec2 qn=(P-uNr.xy)/uNr.zw,e1=min(qn,1.-qn),e2=min((P+7000.)/14000.,1.-(P+7000.)/14000.); vec3 c; float kn=smoothstep(0.,.03,min(e1.x,e1.y)),kw=smoothstep(0.,.04,min(e2.x,e2.y));
       c=texture2D(uO,(P-vec2(-21000.,-24000.))/vec2(94500.,83700.)).rgb; if(kw>0.) c=mix(c,texture2D(uW,(P+7000.)/14000.).rgb,kw); if(kn>0.) c=mix(c,texture2D(uN,qn).rgb,kn);
       float gd=distance(vWP,uCam),nr=1.-smoothstep(150.,900.,gd); if(nr>0.){ float g=smoothstep(.0,.05,c.g-max(c.r,c.b)*.98); c*=mix(1.,.72+.56*vn(P*.45)*mix(1.,vn(P*1.9)*2.,.5),nr*mix(.45,.9,g)); }
       float n2=1.-smoothstep(25.,190.,gd); if(n2>0.){ float dry=smoothstep(.02,-.02,c.g-c.r*.97); float a=vn(P*.9),b=vn(P*4.3),d=vn(P*17.)*(1.-smoothstep(8.,45.,gd)); vec3 e=mix(vec3(.30,.245,.165),vec3(.20,.205,.10),smoothstep(.42,.70,a*.65+b*.35)*.8); e*=.62+.42*b+.45*d; vec2 g=P*2.3+vec2(vn(P*3.),vn(P*3.+9.))*1.1,f=fract(g)-.5; float r=h21(floor(g)),fw=fwidth(g.x)+fwidth(g.y); float sn=step(.86,r)*smoothstep(.30+fw,.16-fw*.2,length(f*vec2(1.,1.+fract(r*19.))+vec2(r-.93,fract(r*13.)-.5)*.5)/(.4+.6*fract(r*7.)))*.75; e=mix(e,vec3(.52,.48,.40)*(.7+.5*d+.2*fract(r*31.)),sn*(1.-smoothstep(.4,1.2,fw))); c=mix(c,mix(c*(.55+1.1*(e.g+.12)*1.9),e*.72,.55),n2); }
       float st=1.-smoothstep(.80,.95,vWN.y); c=mix(c,vec3(.27,.225,.165)*(.7+.6*vn(vec2((P.x+P.y)*.12,vWP.y*.55))),st*.55*(1.-smoothstep(900.,2600.,gd)));
-      diffuseColor.rgb=c*vec3(1.62,1.5,1.27);` });
+      diffuseColor.rgb=valeC(P,c*vec3(1.62,1.5,1.27),gd,1.);` }); D.aroundMat = mat;
   const tile = (P, I, nx, nz, at) => { const b = P.length / 3; for (let j = -1; j <= nz + 1; j++) for (let i = -1; i <= nx + 1; i++) { const [x, y, z] = at(clamp(i, 0, nx), clamp(j, 0, nz)); P.push(x, y - (i < 0 || j < 0 || i > nx || j > nz ? 25 : 0), z) } const w = nx + 3; for (let j = 0; j < nz + 2; j++) for (let i = 0; i < nx + 2; i++) { const k = b + j * w + i; I.push(k, k + w, k + 1, k + 1, k + w, k + w + 1) } };
   const put = (P, I, nf) => { const g = new THREE.BufferGeometry(), M = new Float32Array(P.length); for (let i = 0; i < P.length; i += 3) { const [a, b, c] = nf(P[i], P[i + 2]); M[i] = a; M[i + 1] = b; M[i + 2] = c } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(M, 3)); g.setIndex(I); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.receiveShadow = true; scene.add(m) };
   const nrm = (f, e) => (x, z) => { const a = f(x - e, z) - f(x + e, z), c = f(x, z - e) - f(x, z + e), l = Math.hypot(a, 2 * e, c); return [a / l, 2 * e / l, c / l] }, S = 1000, c = D.city, ny = nrm(D.gyo, 25);
@@ -70,25 +71,13 @@ function sectors(base, mat, list, S, extra) {
     g.setAttribute('iA', new THREE.InstancedBufferAttribute(X, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(Z, 4)); g.instanceCount = a.length; g.boundingSphere = new THREE.Sphere(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2 + 15, (z0 + z1) / 2), Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + 70); const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.receiveShadow = !!extra; scene.add(m) }
 }
 function houses() {
-  const v = new DataView(A.b), n = Math.min(A.n, mob ? 24000 : 1e9), F = [], T = []; for (let i = 0; i < n; i++) { const o = i * 10, x = v.getInt16(o, true) / 4, z = v.getInt16(o + 2, true) / 4, s = v.getUint8(o + 8); if (D.oliveSkip?.(x, z)) continue; (s & 1 ? T : F).push([x, D.gyo(x, z), z, v.getUint8(o + 6) / 256 * Math.PI, v.getUint8(o + 4) / 2, v.getUint8(o + 5) / 2, v.getUint8(o + 7) / 2, s]) }
+  const v = new DataView(A.b), n = Math.min(A.n, mob ? 24000 : 1e9), F = [], T = []; for (let i = 0; i < n; i++) { const o = i * 10, x = v.getInt16(o, true) / 4, z = v.getInt16(o + 2, true) / 4, s = v.getUint8(o + 8); if (D.oliveSkip?.(x, z)) continue; const h = D.valeH(x, z, v.getUint8(o + 7) / 2); if (!h) continue; (s & 1 ? T : F).push([x, D.gyo(x, z), z, v.getUint8(o + 6) / 256 * Math.PI, v.getUint8(o + 4) / 2, v.getUint8(o + 5) / 2, h, s]) }
   const mat = patch(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), { key: 'faraway', vPars: BV, vNormal: BNRM, vPos: BPOS, fPars: 'varying vec4 vF; varying vec4 vS; float aR=1.,aE=0.;\n', fMap: BFRAG, fRough: 'roughnessFactor=aR;', fEmis: 'totalEmissiveRadiance+=vec3(1.,.66,.34)*aE*uNight*.55;' });
   sectors(box(false), mat, F, 1400); sectors(box(true), mat, T, 1400)
 }
 // ---------- деревья на холмах
 function woods() {
-  const v = new DataView(A.t), l = []; let n = 0; const c = D.city; for (let i = 0; i < A.nt && n < (mob ? 7000 : 1e9); i++) { const o = i * 6, x = v.getInt16(o, true) / 4, z = v.getInt16(o + 2, true) / 4; if (out(x, z) < 70 || (z > c.z0 + c.h && z < 1010 && x > -720 && x < 420)) continue; if (mob && i % 3) continue; l.push([x, D.gyo(x, z), z, v.getUint8(o + 5) / 100, v.getUint8(o + 4), hash(x, z), 0, 0]); n++ }
-  const ic = new THREE.IcosahedronGeometry(1, mob ? 0 : 1), P = [], I = [], key = new Map(), p = ic.attributes.position; for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(q => q.toFixed(3)).join(); if (!key.has(k)) { key.set(k, P.length / 3); P.push(p.getX(i), p.getY(i), p.getZ(i)) } I.push(key.get(k)) }
-  const a = new THREE.Float32BufferAttribute(P, 3), base = { p: a, n: a, i: new THREE.Uint16BufferAttribute(I, 1) };
-  const mat = patch(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), { key: 'farwood', vPars: 'attribute vec4 iA,iB; varying vec3 vT; varying float vK;\n', vPos: `{ float k=iB.x,q=iB.y*40.; vec3 r=k<.5?vec3(2.8,2.5,2.8):k<1.5?vec3(3.1,2.3,3.1):k<2.5?vec3(2.3,1.7,2.3):vec3(.95,4.7,.95); float y=k<.5?3.:k<1.5?5.6:k<2.5?2.2:4.6; vec3 d=position; d*=1.+.24*sin(d.x*5.+q)*sin(d.y*4.+q*1.7)*sin(d.z*5.+q*2.3)+.10*sin(d.y*9.+q); if(k>2.5) d.xz*=mix(1.15,.35,smoothstep(-.7,1.,d.y)); transformed=iA.xyz+(d*r+vec3(0.,y,0.))*iA.w; vT=vec3(k,iB.y,position.y); vK=q; }`,
-    fPars: 'varying vec3 vT; varying float vK;\n', fMap: `{ vec3 vv=normalize(uCam-vWP); float rim=abs(dot(normalize(vWN),vv)),d=distance(uCam,vWP); float nz=vn(vec2(vWP.x+vWP.z,vWP.y)*2.1+vK)*.6+vn(vec2(vWP.x-vWP.z,vWP.y*1.3)*4.7+vK)*.4; if(rim+.38*nz<.36*(1.-smoothstep(700.,1600.,d))) discard; vec3 c=vT.x<.5?vec3(.075,.105,.036):vT.x<1.5?vec3(.058,.082,.034):vT.x<2.5?vec3(.125,.142,.085):vec3(.034,.056,.027); c*=.75+.55*vT.y; diffuseColor.rgb=c*mix(.42,1.12,smoothstep(-.9,.7,vT.z))*(.62+.76*nz); }` });
-  sectors(base, mat, l, 1400)
-}
-/** Еврейское кладбище на Масличной горе: ряды каменных надгробий. */
-function graves() {
-  const v = new DataView(A.g), n = Math.min(A.g.byteLength / 4, mob ? 5000 : 1e9), g = new THREE.BoxGeometry(1.75, .62, .82), l = [], M = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(), S = 220, by = new Map(); g.translate(0, .16, 0);
-  for (let i = 0; i < n; i++) { const x = v.getInt16(i * 4, true) / 16, z = v.getInt16(i * 4 + 2, true) / 16, k = Math.floor(x / S) + ',' + Math.floor(z / S); if (D.oliveSkip?.(x, z)) continue; by.has(k) || by.set(k, []); by.get(k).push([x, z]) }
-  const mat = patch(new THREE.MeshStandardMaterial({ roughness: .95 }), { key: 'grave', fMap: 'diffuseColor.rgb*=.82+.3*vn(vWP.xz*2.3+vWP.y); if(vWN.y<.5) diffuseColor.rgb*=.8;' });
-  for (const a of by.values()) { const m = new THREE.InstancedMesh(g, mat, a.length); a.forEach(([x, z], i) => { const h = hash(x, z); q.setFromAxisAngle(up, .14 + (h - .5) * .16); s.set(.85 + h * .3, .7 + hash(z, x) * .8, .9 + h * .25); M.compose(p.set(x, D.gyo(x, z), z), q, s); m.setMatrixAt(i, M); const w = .46 + hash(x, z, 3) * .2; m.setColorAt(i, c.setRGB(w * 1.04, w * .95, w * .79)) }); m.computeBoundingSphere(); m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m) }
+  const v = new DataView(A.t), l = D.farTrees = []; let n = 0; const c = D.city; for (let i = 0; i < A.nt && n < (mob ? 7000 : 1e9); i++) { const o = i * 6, x = v.getInt16(o, true) / 4, z = v.getInt16(o + 2, true) / 4; if (D.valeOwn(x, z) || out(x, z) < 70 || (z > c.z0 + c.h && z < 1010 && x > -720 && x < 420)) continue; if (mob && i % 3) continue; l.push([x, D.gyo(x, z), z, v.getUint8(o + 5) / 100, Math.min(3, v.getUint8(o + 4)), hash(x, z)]); n++ }
 }
 // ---------- приметные здания на горизонте
 const MOSQ = [[-2491, 3436], [-2666, 3490], [-2203, 3145], [2778, 4407], [3771, 3671], [1648, 1907], [2349, 1084], [2946, 1180], [3579, 1521], [3726, 1828], [3162, 2159], [4004, 2296], [4065, 1491], [4758, 1337], [3195, 527], [1365, -216], [1645, -262], [3628, -1740], [1582, -2249], [1949, -2434], [2360, -2340]];
@@ -125,4 +114,4 @@ function landmarks() {
   { const x = -3310, z = -6400, y = at(x, z); g.lathe(x, y - 2, z, [[2, 0], [2, 24], [2.6, 25], [1.5, 26], [1.5, 30], [.1, 34]], 10, STONE, L.DRESS); block(g, x + 10, y, z, 0, 34, 12, 22) } // Наби-Самуэль
   addMesh(g, false)
 }
-export function buildAround() { ground(); houses(); woods(); graves(); landmarks(); A.b = A.t = A.g = null }
+export function buildAround() { ground(); houses(); woods(); landmarks(); A.b = A.t = null }

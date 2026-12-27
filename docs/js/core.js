@@ -80,7 +80,7 @@ const LAMPS = `
     reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse*ao,diffuseColor.rgb*(1.-metalnessFactor)*gi,gw); reflectedLight.indirectSpecular*=mix(mix(ao*ao,1.,.12)*.9,1.,cGloss);
     vec3 lit=uBounce*(uSunUp*.34*(1.-city.cov)*smoothstep(1.,.3,ao)*(1.1-.5*clamp(vWN.y,0.,1.)));
     float lp=(.5+.5*sin(vWP.x*.9)*sin(vWP.z*.9)); 
-    vec3 warm=mix(vec3(1.,.70,.40),vec3(1.,.74,.47),uNight)*(city.cov*(.30+.34*lp)*(.75+.25*vWN.y)+uNight*(1.-city.cov)*(.10+.55*(1.-smoothstep(0.,7.,city.hy))*(.35+.65*vn(vWP.xz*.07+3.))));
+    vec3 warm=mix(vec3(1.,.70,.40),vec3(1.,.74,.47),uNight)*(city.cov*(.30+.34*lp)*(.75+.25*vWN.y)+uNight*(1.-city.cov)*(.10+.55*(1.-smoothstep(0.,7.,city.hy))*(1.-smoothstep(896.,950.,vWP.x))*(.35+.65*vn(vWP.xz*.07+3.))));
     reflectedLight.indirectDiffuse+=diffuseColor.rgb*(lit*(1.-gw)+warm);
     if(gWet>0.){ float nv=saturate(dot(normalize(vWN+vec3(0.,.35,0.)),normalize(uCam-vWP))); float fr=(.05+.95*pow(1.-nv,4.))*gWet; reflectedLight.indirectDiffuse*=1.-fr; reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,radiance*mix(.75,1.,ao)*(1.-.55*city.cov),fr); }
     if(gSpk>0.||gSheen>0.||gPol>0.){ vec3 gV=normalize(uCam-vWP),gN=inverseTransformDirection(normal,viewMatrix),gH=normalize(gV+uSunD); float nl=max(dot(gN,uSunD),0.); float shd=clamp(dot(reflectedLight.directDiffuse,vec3(1.))/(dot(diffuseColor.rgb*uSunC,vec3(1.))*nl+1e-3),0.,1.);

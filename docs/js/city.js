@@ -6,18 +6,19 @@ import { jafD, shopSize, realSlots, poolShop, clutter } from './jaffa.js';
 import { jface } from './jfac.js';
 import { THREE, D, U, Q, patch, gy, rng, lerp, clamp, scene, camera } from './core.js';
 import { Geo, L, cityMat, TEXU, sign, street, photo, photoAt, POMF } from './geo.js';
+import { VALE, valeU } from './vale.js';
 const S255 = (r, g, b) => [r * 255, g * 255, b * 255], hash = (a, b = 0, c = 0) => { let t = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return t - Math.floor(t) };
 const hex = h => [h >> 16 & 255, h >> 8 & 255, h & 255];
 const W1 = [235, 233, 228], DARK = [46, 44, 42], WHITE = [232, 230, 224], IRON = [40, 46, 44], GREEN = [84, 112, 98], BLUE = [104, 136, 152];
 // ---------- земля
 export function buildTerrain() {
   const { x0, z0 } = D.city, W = D.tw, H = D.th, T = 32, mat = patch(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), {
-    key: 'ground', refl: 1, uniforms: { ...TEXU, uGnd: { value: D.gndTex }, uOldT: U.uOld, uJaf: { value: D.jafTex }, uOlp: { value: D.oldTex } },
+    key: 'ground', refl: 1, uniforms: { ...TEXU, uGnd: { value: D.gndTex }, uOldT: U.uOld, uJaf: { value: D.jafTex }, uOlp: { value: D.oldTex }, ...valeU },
     fPars: `precision highp sampler2DArray; uniform sampler2DArray uCol,uNrm; uniform float uScale[21]; uniform sampler2D uGnd,uOldT; uniform highp sampler2D uJaf,uOlp; 
 #define POMN ${Q.mobile ? 9 : 20}
 #define POMS ${Q.mobile ? 3 : 8}
 #define POMR ${Q.mobile ? '6.' : '15.'}
-${POMF} vec2 gX,gY; float gH; vec3 gN; float gR;
+${POMF} ${VALE} vec2 gX,gY; float gH; vec3 gN; float gR;
       float gSc(int l){return l==19?2.42:l==20?2.4:uScale[l];}
       void lay(int l,vec2 p,out vec3 c,out vec3 n){float s=gSc(l); vec3 q=vec3(p/s,float(l)); vec4 t=textureGrad(uCol,q,gX/s,gY/s); c=t.rgb; gH=t.a; n=textureGrad(uNrm,q,gX/s,gY/s).rgb;}`,
     fMap: `
@@ -47,8 +48,8 @@ ${POMF} vec2 gX,gY; float gH; vec3 gN; float gR;
       gN=vec3(n.xy*2.-1.,0.); gN.xy*=mix(1.,.7,wear); float nr=(1.-smoothstep(2.,rd>.5?16.:10.,gd))*(1.-gr); if(nr>0.){ float ms=rd>.5?.62:.72; vec3 mq=vec3(Pr/ms,rd>.5?18.:17.); vec3 dc=textureGrad(uCol,mq,gX/ms,gY/ms).rgb,dn=textureGrad(uNrm,mq,gX/ms,gY/ms).rgb; c*=mix(vec3(1.),rd>.5?pow(dc/.150,vec3(.34)):vec3(dot(dc,vec3(.333))/.30),nr*(jaf?.45:rd>.5?.7:.75)); gN.xy+=((dn.xy*2.-1.)*RT)*nr*(rd>.5?.42:.75); n.b+=(dn.b-(rd>.5?.80:.74))*nr*.8; } float tp=smoothstep(.45,.9,hT)*pv; gR=clamp(n.b-wear*.30-old*.08-uNight*.12-tp*.16*(.4+vn(P*1.3)),.16,1.); gSpk=.45*(pv*(.4+tp)+rd*.32)*(1.-uWet); gPol=.65*(pv*(.30+.70*tp)*mix(.7,1.1,old)*(.55+.9*vn(P*.8+3.)))*(1.-uWet); 
       gR=mix(gR,max(gR,.66),rd); if(uWet>0.&&mk!=2.){ float pd=smoothstep(.44,.60,vn(P*.23+31.)*.75+vn(P*.9)*.25+(1.-hT)*.12-.02)*(1.-gr); float w=uWet*(1.-gr*.6); c*=mix(1.,.50,w); gR=mix(gR,mix(.24,.04,pd),w); vec2 rp=vec2(0.); for(int i=0;i<2;i++){ vec2 g=P*(3.1+float(i)*1.7)+float(i)*5.; vec2 id=floor(g); float r0=h21(id); vec2 f=fract(g)-.5-(vec2(r0,h21(id+7.))-.5)*.5; float tt=fract(uTime*(.9+r0*.5)+r0); float l=length(f); rp+=f/max(l,.02)*sin((l-tt*.45)*62.)*smoothstep(.05,.0,abs(l-tt*.45))*(1.-tt); } gN.xy=mix(gN.xy*mix(1.,.6,w),rp*.22,pd*w)+rp*.05*w*(1.-pd); gWet=w*(.22+.78*pd)*(1.-gr); }
       c*=mix(1.,.60,smoothstep(160.,520.,gd)*(1.-smoothstep(-.15,.15,sd.b))*(1.-rd));
-      diffuseColor.rgb=c;`,
-    fRough: 'roughnessFactor=gR;', fNormal: `{ vec3 N=normalize(vWN+vec3(gN.x,0.,gN.y)*.95); normal=normalize((viewMatrix*vec4(N,0.)).xyz); }`
+      diffuseColor.rgb=valeC(vWP.xz,c,gd,.45*(1.-inPed)*(1.-rd));`,
+    fRough: 'roughnessFactor=mix(gR,max(gR,.9),smoothstep(70.,220.,distance(vWP,uCam))); gPol*=1.-smoothstep(70.,220.,distance(vWP,uCam));', fNormal: `{ vec3 N=normalize(vWN+vec3(gN.x,0.,gN.y)*.95); normal=normalize((viewMatrix*vec4(N,0.)).xyz); }`
   });
   for (let j = 0; j < H - 1; j += T) for (let i = 0; i < W - 1; i += T) {
     const nx = Math.min(T, W - 1 - i), nz = Math.min(T, H - 1 - j), P = [], N = [], I = [];

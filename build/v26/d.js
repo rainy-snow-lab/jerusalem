@@ -1,0 +1,3 @@
+(()=>{const gy=G.gy,D=G.D,H=[];for(let z=-700;z<=760;z+=4)for(let x=560;x<=1700;x+=4)H.push(+gy(x,z).toFixed(2));
+const B=[];D.bld.forEach((b,i)=>{const r=b[8];let x=0,z=0;for(let k=0;k<r.length;k+=2){x+=r[k];z+=r[k+1]}x/=r.length*5;z/=r.length*5;if(x>555&&z<330&&z>-430)B.push([i,b[0],b[1],b[2],b[3],b[4],b[5],b[6],b[7],+x.toFixed(1),+z.toFixed(1),b.skip?1:0,r])});
+return {H,B,T:D.city.trees.filter(t=>t[0]>560&&t[1]<350&&t[1]>-600),mount:D.city.mount,cwall:D.city.cwall,marks:Object.fromEntries(Object.entries(D.city.marks).map(([k,v])=>[k,v])),fl:D.flora&&D.flora.filter(f=>f[1]>560).length,ny:(D.city.edges.filter(e=>e[6].some((v,i)=>i%2==0&&v>640)&&e[6].some((v,i)=>i%2&&v<200)).map(e=>[e[2],e[3],e[4],e[6]]))}})()
