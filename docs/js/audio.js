@@ -1,6 +1,7 @@
 // Звук: записи с открытыми лицензиями (snd/), расставленные в пространстве, с эхом улиц и приглушением за домами. Пока записи грузятся или если их нет, шаги и ветер синтезируются.
 import { D, Q, camera, clamp } from './core.js';
-import { trams, moving } from './traffic.js';
+import { moving } from './traffic.js';
+import { trams, doorSpot } from './tram.js';
 import { BANDS, TRACKS } from './music.js';
 let A = null, master, world, wet, alley, hall, inside, wind, muted = false; const B = {}, bed = {}, live = new Map();
 const noise = (s, k) => { const b = A.createBuffer(1, A.sampleRate * s, A.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; l = k ? (l + .02 * w) / 1.02 : w; d[i] = k ? l * 3.5 : w } return b };
@@ -16,6 +17,7 @@ export function startAudio() {
 async function load() {
   try { const j = await (await fetch('snd/s.b64.json')).json(); await Promise.all(Object.entries(j).map(async ([k, v]) => { const s = atob(v.d), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); const b = await A.decodeAudioData(u.buffer); b.l = v.l; B[k] = b })) } catch (e) { console.warn('звук', e); return }
   for (const k of ['market', 'crowd', 'street', 'birds', 'night', 'rain']) { const g = bed[k] = G(0); g.connect(inside); for (const p of [-1, 1]) { const s = src(k), n = A.createStereoPanner(); n.pan.value = p * .75; s.connect(n).connect(g); s.start(0, B[k].l[0] + (p > 0 ? (B[k].l[1] - B[k].l[0]) * .47 : 0)) } }
+  for (const k of ['trin', 'tridle']) if (B[k]) { const g = bed[k] = G(0), s = bed[k + 's'] = src(k); g.connect(master); s.connect(g); s.start(0, B[k].l[0]) }
   B.ok = true
 }
 const src = k => { const s = A.createBufferSource(), b = B[k]; s.buffer = b; if (b.l) { s.loop = true; s.loopStart = b.l[0]; s.loopEnd = b.l[1] } return s };
@@ -37,12 +39,15 @@ export function tick(dt, me, s) {
   to(inside.frequency, ride ? 900 : s.covered ? 5200 : 18000, .5); to(alley.gain, s.covered ? .12 : clamp(.95 - s.sky, 0, .8) * .55, .6); to(hall.gain, s.covered ? .5 : 0, .6); to(wind.gain, (.012 + .05 * open * open) * (s.night ? .8 : 1) + (s.rain ? .02 : 0), 1); if (!B.ok) return;
   const day = s.night ? .4 : 1, quiet = s.rain ? .55 : 1; let road = 0; for (const m of moving) if (m.on) { const d = near(m.x, m.z); road += Math.max(0, 1 - d / 170) * .09 }
   to(bed.market.gain, s.market * .5 * day * quiet * ins, .9); to(bed.crowd.gain, Math.min(.42, .03 + s.crowd * .014) * (1 - .5 * s.market) * day * quiet * ins, .9); to(bed.street.gain, Math.min(.5, road) * ins * (s.covered ? .3 : 1), 1.1); to(bed.birds.gain, s.night || s.rain ? 0 : open * .26 * ins, 1.2); to(bed.night.gain, s.night && !s.rain ? .02 + open * .13 : 0, 1.2); to(bed.rain.gain, s.rain ? (s.covered ? .14 : .5) : 0, .8);
+  { const r = me.ride, v = r ? r.v / 8.3 : 0; if (bed.trin) { to(bed.trin.gain, r ? .85 * Math.pow(v, .8) : 0, r ? .35 : .2); to(bed.trins.playbackRate, .84 + .20 * v, .4); to(bed.tridle.gain, r ? .55 - .3 * v : 0, .4) } to(world.gain, r ? .62 : 1, .5) }
   bands(c);
   // движущийся транспорт
   const want = new Map(); for (const m of moving) if (m.on) { const d = near(m.x, m.z); if (d < 75) want.set(m, d) } const top = [...want].sort((a, b) => a[1] - b[1]).slice(0, Q.mobile ? 4 : 7).map(e => e[0]); for (const t of trams) if (near(t.fx, t.fz) < 130 || near(t.cx, t.cz) < 130) top.push(t);
-  for (const [m, l] of live) if (!top.includes(m)) { l.e?.stop(); l.q?.stop(); live.delete(m) } T.oc -= dt; const oc = T.oc < 0; if (oc) T.oc = .35;
-  for (const m of top) { let l = live.get(m); if (m.t) { // трамвай: ближайший к слушателю вагон
-      let bx = m.fx, bz = m.fz, by = m.fy + 1, bd = 1e9; for (const g of m.grp) { const d = near(g.position.x, g.position.z); if (d < bd) { bd = d; bx = g.position.x; bz = g.position.z; by = g.position.y + .6 } } if (!l) { const e = emit('tram', bx, by, bz, 0, 7, { loop: 1 }), q = emit('squeal', bx, by, bz, 0, 6, { loop: 1 }); if (!e) break; live.set(m, l = { e, q, w: m.wait > 0 }) } const v = m.v / 8.3, at = m === me.ride; l.e.set(bx, by, bz, (.06 + .85 * v) * (at ? .55 : 1), .72 + .42 * v); l.q.set(bx, by, bz, m.br && v > .08 && v < .75 ? .22 * (at ? .5 : 1) : 0, .95); if (oc) { l.e.look(bx, bz); l.q.look(bx, bz) } const w = m.wait > 0; if (w && !l.w) emit('doors', bx, by + .8, bz, .6, 5); if (!w && l.w) emit('hiss', bx, by, bz, .22, 5); l.w = w
+  for (const [m, l] of live) if (!top.includes(m)) { l.e?.stop(); l.q?.stop(); l.h?.stop(); live.delete(m) } T.oc -= dt; const oc = T.oc < 0; if (oc) T.oc = .35;
+  for (const m of top) { let l = live.get(m); if (trams.includes(m)) { // трамвай: ближайший к слушателю вагон
+      let bx = m.fx, bz = m.fz, by = m.fy + 1, bd = 1e9; for (const g of m.mod) { const d = near(g.position.x, g.position.z); if (d < bd) { bd = d; bx = g.position.x; bz = g.position.z; by = g.position.y + .6 } } if (!l) { const e = emit('tram', bx, by, bz, 0, 7, { loop: 1 }), q = emit('squeal', bx, by, bz, 0, 6, { loop: 1 }), h = emit('tridle', bx, by, bz, 0, 3.5, { loop: 1 }); if (!e) break; live.set(m, l = { e, q, h, go: m.v > .3 }) }
+      const v = m.v / 8.3, at = m === me.ride; l.e.set(bx, by, bz, at ? .10 * v : v < .02 ? 0 : .05 + 1.0 * Math.pow(v, 1.15), .80 + .24 * v); l.h?.set(bx, by + 2, bz, at ? 0 : .30, 1); l.q.set(bx, by, bz, m.br && v > .08 && v < .55 ? .10 * (at ? .4 : 1) : 0, .95); if (oc) { l.e.look(bx, bz); l.q.look(bx, bz); l.h?.look(bx, bz) }
+      const go = m.v > .25; if (go && !l.go && m.wait <= 0) at ? emit('trgi', bx, by, bz, .9, 6) : emit('trgo', bx, by, bz, .8, 7); l.go = go
     } else { const k = m.k.startsWith('bus') ? 'bus' : m.k === 'vespa' ? 'moped' : 'car', v = m.v / 8; if (!l) { const e = emit(k, m.x, c.y - .8, m.z, 0, k === 'bus' ? 6 : 4, { loop: 1 }); if (!e) break; live.set(m, l = { e, w: false }) } l.e.set(m.x, c.y - .8, m.z, k === 'bus' ? .35 + .45 * v : k === 'moped' ? .3 + .3 * v : .08 + .62 * v, k === 'car' ? .8 + .3 * v : .82 + .38 * v); if (oc) l.e.look(m.x, m.z); const w = m.v < .3; if (w && !l.w && k === 'bus') emit('hiss', m.x, c.y - .5, m.z, .3, 5); l.w = w } }
   // случайные звуки города
   const go = (k, a, b) => { T[k] -= dt; if (T[k] < 0) { T[k] = rnd(a, b); return true } return false };
@@ -72,8 +77,15 @@ let ls = -1; export function step(o = {}) {
   if (B.ok) { const k = o.stone ? 'stone' : 'soft', n = o.stone ? 5 : 6; let i = Math.random() * n | 0; if (i === ls) i = (i + 1) % n; ls = i; const s = src(k + i); s.playbackRate.value = rnd(.9, 1.08); s.connect(g); s.start(t) } else { const s = A.createBufferSource(), f = A.createBiquadFilter(), e = G(0); s.buffer = B.wh; f.type = 'bandpass'; f.frequency.value = rnd(700, 1200); e.gain.setValueAtTime(.2, t); e.gain.exponentialRampToValueAtTime(.0005, t + .09); s.connect(f).connect(e).connect(g); s.start(t, Math.random(), .1) }
   if (o.wet) { const s = A.createBufferSource(), f = A.createBiquadFilter(), e = G(0); s.buffer = B.wh; f.type = 'bandpass'; f.Q.value = .8; f.frequency.setValueAtTime(rnd(1800, 2800), t); f.frequency.exponentialRampToValueAtTime(900, t + .16); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(.16, t + .02); e.gain.exponentialRampToValueAtTime(.0005, t + .2); s.connect(f).connect(e).connect(g); s.start(t, Math.random(), .22) }
 }
-export function tramBell(v = .6, T) { if (!A) return; const t = A.currentTime; let out = master; if (T?.fx != null) { out = A.createPanner(); out.panningModel = Q.mobile ? 'equalpower' : 'HRTF'; out.refDistance = 9; place(out, T.fx, T.fy + 2, T.fz); out.connect(world); out.connect(wet) } for (const d of [0, .28]) for (const [f, a, l] of [[1240, .16, .9], [1246, .07, .8], [2480, .07, .55], [3370, .05, .4], [5110, .025, .22]]) { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(a * v * 1.5, t + d + .003); g.gain.exponentialRampToValueAtTime(.0004, t + d + l); o.connect(g).connect(out); o.start(t + d); o.stop(t + d + l + .05) } if (out !== master) setTimeout(() => out.disconnect(), 2500) }
-export function mute(m) { muted = m; if (master) to(master.gain, m ? 0 : 1.5, .05) }
+/** Колокол трамвая: запись звонка настоящего вагона, перед отправлением два удара. */
+export function tramBell(v = .6, T) { if (!B.ok || !T) return; const at = T.ride ? 1.5 : 1; emit('trbell', T.fx, T.fy + 1, T.fz, Math.min(1.4, v * 1.5 * at), 11, { send: .7 }); if (v > .5) emit('trbell', T.fx, T.fy + 1, T.fz, v * 1.3 * at, 11, { send: .7, delay: .42 }) }
+/** Двери, предупреждающий сигнал и объявление остановки голосом, если в браузере есть иврит. on: слушатель внутри. */
+export function tramSay(T, k, n, on) {
+  if (!B.ok) return; const p = doorSpot(T, camera.position.x, camera.position.z), g = on ? 1.7 : 1; if (k === 'open') emit('tropen', p.x, p.y + 1.6, p.z, .75 * g, 4); if (k === 'shut') emit('trshut', p.x, p.y + 1.6, p.z, .8 * g, 4); if (k === 'close') emit('trbeep', p.x, p.y + 2.1, p.z, .5 * g, 4);
+  if (on && (k === 'next' || k === 'last' || k === 'here' || k === 'end')) voice((k === 'next' ? 'התחנה הבאה: ' : k === 'last' ? 'התחנה הבאה, תחנה אחרונה: ' : k === 'end' ? 'תחנה אחרונה: ' : '') + n[0].replace('–', ''))
+}
+function voice(t) { const S = window.speechSynthesis; if (muted || !S || !window.SpeechSynthesisUtterance) return; const v = S.getVoices().find(v => /^(he|iw)/i.test(v.lang)); if (!v) return; const u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang; u.rate = .92; u.volume = .8; S.cancel(); S.speak(u) }
+export function mute(m) { muted = m; if (m) window.speechSynthesis?.cancel(); if (master) to(master.gain, m ? 0 : 1.5, .05) }
 export function meow(q) { if (!A || !B.ok) return; const p = q || { x: camera.position.x, z: camera.position.z }; emit('meow' + (1 + Math.random() * 3 | 0), p.x, camera.position.y - 1.3, p.z, .55, 3, { rate: rnd(.92, 1.12) }) }
 export function flap(f) { if (!A) return; const p = f || camera.position; emit('flap', p.x, camera.position.y, p.z, .9, 6) }
 let an = null; export const dbg = () => { if (!an) { an = A.createAnalyser(); an.fftSize = 32768; master.connect(an) } const d = new Float32Array(32768); an.getFloatTimeDomainData(d); let e = 0, p = 0; for (const v of d) { e += v * v; p = Math.max(p, Math.abs(v)) } return { db: +(10 * Math.log10(e / d.length + 1e-9)).toFixed(1), peak: +p.toFixed(2), state: A?.state, ok: !!B.ok, n: Object.keys(B).length, live: [...live.keys()].map(m => m.k || (m.t ? 'tram' : 'cat')), beds: Object.fromEntries(Object.entries(bed).map(([k, g]) => [k, +g.gain.value.toFixed(3)])), alley: +alley?.gain.value.toFixed(2), hall: +hall?.gain.value.toFixed(2) } };

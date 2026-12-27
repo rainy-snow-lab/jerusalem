@@ -1,7 +1,7 @@
 // Где можно ходить: коридор трамвая свободен, люди держатся тротуаров и обходят столики, деревья и скамьи.
 import { D, clamp, lerp } from './core.js';
 import { collide } from './city.js';
-import { tracks } from './props.js';
+import { tracks, platAt } from './props.js';
 export const CLEAR = 2.15; const RC = 8, OC = 4; let rg = null; const ob = new Map();
 function rails() { rg = new Map(); for (const t of tracks) for (let i = 0; i < t.P.length - 1; i++) { const a = t.P[i], b = t.P[i + 1], s = [a[0], a[1], b[0], b[1]], k = new Set(); for (const p of [a, b]) for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) k.add((Math.floor(p[0] / RC) + u) + ',' + (Math.floor(p[1] / RC) + v)); for (const q of k) { if (!rg.has(q)) rg.set(q, []); rg.get(q).push(s) } } }
 /** Расстояние до оси ближайшего пути (не дальше 8 м, иначе 99) и направление рельсов. */
@@ -11,7 +11,7 @@ export const block = (x, z, r) => { const k = Math.floor(x / OC) + ',' + Math.fl
 export function shove(p, r) { const cx = Math.floor(p.x / OC), cz = Math.floor(p.z / OC); let h = false; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = ob.get((cx + i) + ',' + (cz + j)); if (l) for (const o of l) { const dx = p.x - o[0], dz = p.z - o[1], m = o[2] + r, d = Math.hypot(dx, dz); if (d < m) { const k = d > .01 ? m / d : 1; p.x = o[0] + (d > .01 ? dx * k : m); p.z = o[1] + dz * k; h = true } } } return h }
 /** Газон у стены от ворот до площади Цахаль: там ничего не стоит. */
 const lawn = (x, z) => { if (x < -186 || x > -18 || z > 10 || z < -156) return false; const d = (x + 20.9) * .698 - (z - 4.8) * .716; return d < 1 && d > -4.2 };
-export function clearAt(x, z, r) { if (lawn(x, z)) return false; const q = { x, z }; if (collide(q, r)) return false; return !shove(q, r) }
+export function clearAt(x, z, r) { if (lawn(x, z) || x < 60 && platAt(x, z) > 0) return false; const q = { x, z }; if (collide(q, r)) return false; return !shove(q, r) }
 const pt = (e, s, o) => { const c = e.cum, p = e[6]; let i = 0; while (i < c.length - 2 && c[i + 1] < s) i++; const l = c[i + 1] - c[i] || 1, t = clamp((s - c[i]) / l, 0, 1); o.x = lerp(p[i * 2], p[i * 2 + 2], t); o.z = lerp(p[i * 2 + 1], p[i * 2 + 3], t); o.dx = (p[i * 2 + 2] - p[i * 2]) / l; o.dz = (p[i * 2 + 3] - p[i * 2 + 1]) / l; return o };
 const A = {}, B = {}, ST = 2, MAX = 11;
 /** Свободные полосы улицы слева и справа от путей: Float32Array по 4 числа на каждые 2 м [справа от, до, слева от, до]. */

@@ -39,8 +39,8 @@ h1{font-size:clamp(34px,5vw,64px);line-height:1;margin:0}#pan p{margin:0;font-si
 #sh{font:800 21px/1.15 Heebo,sans-serif;direction:rtl}#sa{font:700 15px/1.3 Cairo,sans-serif;direction:rtl}#se{font:600 14px/1.25 Heebo,sans-serif}
 #map{position:fixed;right:var(--r);top:var(--t);width:176px;height:176px;z-index:3;border:4px solid var(--paper);background:var(--stone);cursor:pointer;touch-action:manipulation}
 #side{right:var(--r);top:calc(var(--t) + 182px);width:176px;display:grid;gap:4px}#side button{background:#f7f4eaee;padding:0 12px}#side .on{background:var(--tile);color:#fff}#side button:hover{background:#fff}#side .on:hover{background:var(--tile)}
-#gs,#gx,#ride,#zm{left:50%;bottom:calc(var(--b) + 12px);transform:translateX(-50%);padding:0 26px;min-height:52px;white-space:nowrap}#gs{background:var(--tile);color:#fff}#ride,#gx,#zm{background:var(--sun);color:#241703}#gx{display:none}
-.gsm #gx{display:block}.gsm #map,.gsm #side,.gsm #st,.gsm #ride,.gsm #zm,.gsm #gs,.gsm #card{display:none!important}
+#gs,#gx,#ride,#sit,#zm{left:50%;bottom:calc(var(--b) + 12px);transform:translateX(-50%);padding:0 26px;min-height:52px;white-space:nowrap}#gs{background:var(--tile);color:#fff}#ride,#sit,#gx,#zm{background:var(--sun);color:#241703}.two #ride{transform:translateX(calc(-100% - 6px))}.two #sit{transform:translateX(6px)}#gx{display:none}
+.gsm #gx{display:block}.gsm #map,.gsm #side,.gsm #st,.gsm #ride,.gsm #sit,.gsm #zm,.gsm #gs,.gsm #card{display:none!important}
 #gt{display:none;left:var(--l);top:var(--t);max-width:min(440px,calc(100vw - 32px));background:#f7f4eaf2;padding:9px 14px}.gsm #gt{display:grid;gap:2px}#gt b{font:900 21px/1.1 'Frank Ruhl Libre',Georgia,serif}#gt span{font-size:14px}#gt a{color:var(--tile)}
 #card{left:var(--l);bottom:var(--b);width:min(430px,calc(100vw - 32px));background:#f7f4eaf5;padding:16px 52px 16px 18px;transform:translateY(calc(100% + 40px));visibility:hidden;transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s .45s}#card.on{transform:none;visibility:visible;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 #ph{font:700 19px "Frank Ruhl Libre",serif;color:var(--tile);direction:rtl;text-align:left}#pn{font:900 25px/1.1 "Frank Ruhl Libre",Georgia,serif;margin:2px 0 6px}#pt{font-size:15px}#x{position:absolute;right:4px;top:4px;width:44px;font-size:22px}
@@ -51,11 +51,11 @@ h1{font-size:clamp(34px,5vw,64px);line-height:1;margin:0}#pan p{margin:0;font-si
 #hk{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;padding:0 var(--r) var(--b) 460px}#ht{display:none}.touch #hk{display:none}
 .touch #ht{display:block}#ht span{position:absolute;bottom:calc(var(--b) + 152px);width:calc(50vw - 24px);max-width:230px;line-height:1.3;font-size:15px}#h1t{left:var(--l)}#h2t{right:var(--r)}
 kbd{font:700 13px Heebo,Arial,sans-serif;background:var(--paper);color:var(--ink);padding:2px 8px;margin-right:3px;display:inline-block}
-#joy.on~#hint #h1t{opacity:0}
+#joy.on~#hint #h1t{opacity:0}#ride:not([hidden])~#hint #h2t,#gs:not([hidden])~#hint #h2t{opacity:0}
 .clean .hud,.clean #map,.clean #joy{display:none!important}
 
 /* ---- окна поверх игры: меню, карта, находки, источники ---- */
-#veil{position:fixed;inset:0;z-index:4;background:#101c338c;display:none}[data-pan] #veil{display:block}[data-pan] #joy,[data-pan] #hint,[data-pan] #ride,[data-pan] #zm,[data-pan] #gs,[data-pan] #card{display:none}
+#veil{position:fixed;inset:0;z-index:4;background:#101c338c;display:none}[data-pan] #veil{display:block}[data-pan] #joy,[data-pan] #hint,[data-pan] #ride,[data-pan] #sit,[data-pan] #zm,[data-pan] #gs,[data-pan] #card{display:none}
 #menu{position:fixed;inset:0 0 0 auto;width:min(400px,100vw);z-index:7;background:var(--paper);padding:var(--t) max(22px,env(safe-area-inset-right)) var(--b) 22px;overflow:auto;display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain}
 #menu h2{margin:0;font-size:30px;line-height:44px}#res{background:var(--sun);color:#241703;font-size:19px;min-height:56px;flex:none}#res:hover{background:#efb552}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:6px}.two button,.seg button{background:#1b2c4a14;padding:0 8px}.two button:hover,.seg button:hover{background:#1b2c4a24}
@@ -75,7 +75,7 @@ kbd{font:700 13px Heebo,Arial,sans-serif;background:var(--paper);color:var(--ink
 @media(max-width:720px),(max-height:520px){
 #map{width:100px;height:100px;border-width:3px}#side{width:100px;top:calc(var(--t) + 104px)}#side button{padding:0 4px;font-size:14px}#side kbd{display:none}
 #st{min-width:110px;padding:3px 12px 4px}#sh{font-size:18px}
-#gs,#gx,#ride,#zm{left:auto;right:var(--r);transform:none;bottom:calc(var(--b) + 30px);padding:0 18px;max-width:48vw;white-space:normal}#gx{max-width:60vw}
+#gs,#gx,#ride,#sit,#zm{left:auto;right:var(--r);transform:none;bottom:calc(var(--b) + 30px);padding:0 18px;max-width:48vw;white-space:normal}#gx{max-width:60vw}.two #ride,.two #sit{transform:none}.two #sit{bottom:calc(var(--b) + 92px)}
 #card{top:var(--t);bottom:auto;width:min(380px,calc(100vw - var(--l) - var(--r) - 110px));padding:10px 38px 12px 13px;transform:translateY(calc(-100% - 40px))}#pn{font-size:19px}#ph{font-size:16px}#pt{font-size:14px;line-height:1.35}#x{right:0;top:0}body:has(#card.on) #st{visibility:hidden}[dir=rtl] #card{padding-right:13px;padding-left:38px}[dir=rtl] #x{left:0}
 #note{top:auto;bottom:calc(var(--b) + 200px);transform:translate(-50%,30px)}
 }
@@ -117,7 +117,7 @@ h1{font-size:clamp(34px,10.4vw,46px)}#pan p{font-size:16px}#from span{font-size:
 <link rel="modulepreload" href="js/market.js">
 <link rel="modulepreload" href="js/net.js">
 <link rel="modulepreload" href="js/oldcity.js">
-<link rel="modulepreload" href="js/music.js"><link rel="modulepreload" href="js/around.js"><link rel="modulepreload" href="js/mill.js"><link rel="modulepreload" href="js/olives.js"><link rel="modulepreload" href="js/flora.js"><link rel="modulepreload" href="js/people.js">
+<link rel="modulepreload" href="js/music.js"><link rel="modulepreload" href="js/around.js"><link rel="modulepreload" href="js/mill.js"><link rel="modulepreload" href="js/olives.js"><link rel="modulepreload" href="js/olivet.js"><link rel="modulepreload" href="js/flora.js"><link rel="modulepreload" href="js/people.js">
 <link rel="modulepreload" href="js/post.js">
 <link rel="modulepreload" href="js/props.js">
 <link rel="modulepreload" href="js/siddur.js">
@@ -129,6 +129,7 @@ h1{font-size:clamp(34px,10.4vw,46px)}#pan p{font-size:16px}#from span{font-size:
 <link rel="modulepreload" href="js/plates.js"><link rel="modulepreload" href="js/vale.js">
 <link rel="modulepreload" href="js/mount.js">
 <link rel="modulepreload" href="js/veh.js">
+<link rel="modulepreload" href="js/tram.js">
 <link rel="modulepreload" href="js/ways.js">
 <link rel="modulepreload" href="js/groups.js">
 </head><body>
@@ -151,8 +152,8 @@ g.addEventListener('click',function(){if(window.READY||START.go)return;START.go=
 <div id="st" class="hud" hidden><div id="sh" lang="he"></div><div id="sa" lang="ar"></div><div id="se" lang="en"></div></div>
 <div id="veil"></div><button id="mx">Закрыть карту</button><div id="places"></div><canvas id="map" aria-label="Карта, нажмите, чтобы открыть"></canvas>
 <div id="side" class="hud"><button id="mn">Меню</button><button id="auto" aria-pressed="false">Вести меня</button></div>
-<button id="ride" class="hud" hidden>Сесть в трамвай</button>
-<button id="zm" class="hud" hidden>Бинокль</button><button id="gs" class="hud" hidden>Войти в живое фото</button><button id="gx" class="hud">Вернуться в игру</button><div id="gt" class="hud"></div>
+<button id="ride" class="hud" hidden>Войти в трамвай</button>
+<button id="sit" class="hud" hidden>Сесть</button><button id="zm" class="hud" hidden>Бинокль</button><button id="gs" class="hud" hidden>Войти в живое фото</button><button id="gx" class="hud">Вернуться в игру</button><div id="gt" class="hud"></div>
 <div id="card" class="hud"><button id="x" aria-label="Закрыть">×</button><div id="ph" lang="he"></div><div id="pn"></div><div id="pt"></div></div>
 <div id="joy"><div id="kn"></div></div>
 <div id="hint"><div id="ht"><span id="h1t">Ведите пальцем, чтобы идти. Дальше за кольцо: бегом</span><span id="h2t">Ведите пальцем, чтобы осмотреться</span></div><div id="hk"><span id="h1k"><bdi dir="ltr"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></bdi> идти, с <kbd>Shift</kbd> бегом</span><span id="h2k">Смотреть: мышь</span><span id="h3k"><kbd>Esc</kbd> меню</span></div></div>
@@ -165,7 +166,7 @@ g.addEventListener('click',function(){if(window.READY||START.go)return;START.go=
 <div class="fld">Графика<div id="gq" class="seg"></div></div>
 <label class="fld">Скорость обзора<input id="sens" type="range" min="0.4" max="2.2" step="0.1" value="1"></label>
 <button id="fs" class="seg" hidden style="background:#1b2c4a14;flex:none;place-content:center">Во весь экран</button>
-<dl class="keys kb"><dt><bdi dir="ltr"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></bdi></dt><dd>идти, с <kbd>Shift</kbd> бегом</dd><dt>Мышь</dt><dd>смотреть, ещё можно стрелками <bdi dir="ltr"><kbd>←</kbd><kbd>→</kbd></bdi></dd><dt><kbd>E</kbd></dt><dd>сесть в трамвай, войти в живое фото</dd><dt><kbd>G</kbd></dt><dd>идти по маршруту к Стене Плача</dd><dt><kbd>M</kbd> <kbd>F</kbd></dt><dd>карта, находки</dd><dt><kbd>T</kbd> <kbd>R</kbd></dt><dd>время суток, дождь</dd><dt><kbd>H</kbd></dt><dd>убрать всё с экрана</dd></dl>
+<dl class="keys kb"><dt><bdi dir="ltr"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></bdi></dt><dd>идти, с <kbd>Shift</kbd> бегом</dd><dt>Мышь</dt><dd>смотреть, ещё можно стрелками <bdi dir="ltr"><kbd>←</kbd><kbd>→</kbd></bdi></dd><dt><kbd>E</kbd></dt><dd>войти в трамвай и выйти, войти в живое фото</dd><dt><kbd>Q</kbd></dt><dd>в трамвае сесть или встать</dd><dt><kbd>G</kbd></dt><dd>идти по маршруту к Стене Плача</dd><dt><kbd>M</kbd> <kbd>F</kbd></dt><dd>карта, находки</dd><dt><kbd>T</kbd> <kbd>R</kbd></dt><dd>время суток, дождь</dd><dt><kbd>H</kbd></dt><dd>убрать всё с экрана</dd></dl>
 <dl class="keys tc"><dt>Левая половина</dt><dd>идти, дальше за кольцо бегом</dd><dt>Правая половина</dt><dd>осмотреться</dd><dt>Вести меня</dt><dd>сам идёт к Стене Плача, смотреть можно</dd></dl>
 <button id="ab">Источники и авторы</button></section>
 <section id="pass" class="page" hidden aria-label="Находки"><h2>Находки</h2><p id="pc"></p><ul id="pl"></ul><button id="px" class="px">Закрыть</button></section>

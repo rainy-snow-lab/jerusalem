@@ -1,28 +1,17 @@
-// Трамвай Красной линии и машины.
+// Машины: стоящие и едущие.
 import { THREE, D, U, Q, gy, rng, lerp, clamp, scene, camera } from './core.js';
-import { putVeh, beginVeh, endVeh, initPools, prams } from './veh.js';
+import { putVeh, beginVeh, endVeh, prams } from './veh.js';
+import { trams, drawTrams } from './tram.js';
 import { number } from './plates.js';
-import { tracks } from './props.js';
+import { tracks, platAt } from './props.js';
 import { cars, SIZE, stepCars, carsNear } from './drive.js';
-import { block, crowd } from './ways.js';
-export const trams = []; export let bell = () => { };
-export const setBell = f => { bell = f };
-const at = (t, s, o) => { const P = t.P; let a = 0, b = P.length - 1; while (b - a > 1) { const m = (a + b) >> 1; P[m][2] <= s ? a = m : b = m } const l = P[b][2] - P[a][2] || 1, k = clamp((s - P[a][2]) / l, 0, 1); o.x = lerp(P[a][0], P[b][0], k); o.z = lerp(P[a][1], P[b][1], k); o.dx = (P[b][0] - P[a][0]) / l; o.dz = (P[b][1] - P[a][1]) / l; return o };
-const MODS = [[8.25, 1, 'tram_cab'], [6.6, 1, 'tram_small'], [4.95, 1, 'tram_link'], [6.66, 1, 'tram_mid'], [4.95, -1, 'tram_link'], [6.6, -1, 'tram_small'], [8.25, -1, 'tram_cab']], GAP = 0;
-export function buildTrams() { initPools();
-  tracks.forEach((t, ti) => { t.stops = []; for (const q of D.city.plats) { const cx = (q[1] + q[q.length - 2]) / 2, cz = (q[2] + q[q.length - 1]) / 2; let b = 1e9, s = 0; for (const p of t.P) { const d = Math.hypot(p[0] - cx, p[1] - cz); if (d < b) { b = d; s = p[2] } } if (b < 9 && !t.stops.some(e => Math.abs(e.s - s) < 40)) t.stops.push({ s: s + 22, n: q[0] }) } t.stops.sort((a, b) => a.s - b.s);
-    for (let k = 0; k < 3; k++) { const grp = MODS.map(([l, c, k]) => ({ k, position: new THREE.Vector3(), rotation: new THREE.Euler(0, 0, 0, 'YXZ'), visible: true })); trams.push({ t, s: t.len * (.12 + k * .31) + ti * 90, v: 6, wait: 0, grp, next: null, spin: 0, br: 0, len: 46.3 }) } })
-}
-const A = {}, B2 = {}; let bellT = 0;
-export function updateTrams(dt, pl) { bellT -= dt;
-  for (const T of trams) { const t = T.t; if (T.wait > 0) { T.wait -= dt; T.v = 0; T.br = 1 } else { let lim = 8.3; const st = t.stops.find(e => e.s > T.s + .2 && e !== T.done); if (st) lim = Math.min(lim, Math.sqrt(Math.max(0, 2 * .9 * (st.s - T.s)))); at(t, Math.min(t.len, T.s + 6), A); const pd = Math.hypot(A.x - pl.x, A.z - pl.z); let ob = 1e9; for (let d = 1; d < 22; d += 1.5) { at(t, Math.min(t.len, T.s + d), A); if (Math.hypot(A.x - pl.x, A.z - pl.z) < 2.1 || pd < 300 && (carsNear(A.x, A.z, 1.5, () => true) || crowd.any(A.x, A.z, 1.45, .6))) { ob = d; break } } if (ob < 1e9 && !T.ride) { lim = Math.min(lim, Math.max(0, (ob - 4) * .8)); if (bellT < 0) { bellT = 2.2; bell(.8, T) } } T.br = lim < T.v - .05 ? 1 : 0; T.v += clamp(lim - T.v, -2.6 * dt, .9 * dt); if (st && st.s - T.s < .4) { T.wait = 13; T.done = st; T.at = st.n; const D2 = Math.hypot(...['x', 'z'].map(k => at(t, T.s, A)[k] - pl[k])); if (D2 < 70) bell(.4, T) } } T.s += T.v * dt; if (T.s > t.len - 1) { T.s = T.len + 1; T.done = null }
-    let o = T.s; MODS.forEach(([l, c], i) => { at(t, clamp(o, 0, t.len), A); at(t, clamp(o - l, 0, t.len), B2); const x = (A.x + B2.x) / 2, z = (A.z + B2.z) / 2, ya = gy(A.x, A.z), yb = gy(B2.x, B2.z), m = T.grp[i]; m.position.set(x, (ya + yb) / 2 + .03, z); const h = Math.atan2(A.x - B2.x, A.z - B2.z), d = Math.hypot(A.x - B2.x, A.z - B2.z) || 1; m.rotation.set(-Math.atan2(ya - yb, d) * (c < 0 ? -1 : 1), h + (c < 0 ? Math.PI : 0), 0, 'YXZ'); m.visible = x > -1610 && z > -1210 && Math.hypot(x - pl.x, z - pl.z) < 700; o -= l + GAP; if (i === 0) { T.x = x; T.z = z; T.fx = A.x + A.dx * .5; T.fz = A.z + A.dz * .5; T.fy = ya; T.fh = h } if (i === 3) { T.cx = x; T.cz = z; T.cy = m.position.y; T.h = h } }) } }
+import { block } from './ways.js';
 // ---------- машины
 const parked = []; const COL = [0xf2f2ef, 0xf2f2ef, 0xeceae4, 0xb4b8bc, 0xb4b8bc, 0x6a7076, 0x24262a, 0x101114, 0x7c1713, 0x16386e, 0x8a7a5c].map(c => new THREE.Color(c)); let PN = [], pt = 0; const TINT = { bike: [0x8c1512, 0x15365e, 0x1e5a34, 0x202020, 0xd8d8d4], vespa: [0xc92018, 0xe8e2d0, 0x9fc4c0, 0x20242a, 0xf0b41c, 0xf2f2ef] }; for (const k in TINT) TINT[k] = TINT[k].map(c => new THREE.Color(c));
 const pose = (x, z, h, l) => { const sx = Math.sin(h), sz = Math.cos(h), ya = gy(x + sx * l, z + sz * l), yb = gy(x - sx * l, z - sz * l); eu.set(-Math.atan2(ya - yb, 2 * l), h, 0); return M.compose(pv.set(x, (ya + yb) / 2 + .015, z), qt.setFromEuler(eu), one) };
 export const moving = cars, parkedCars = parked;
 export function buildCars() {
-  const r = rng(17), KIND = ['suv', 'duster', 'sedan', 'suv', 'sedan', 'prius', 'duster', 'van']; const free = (x, z) => { for (const t of tracks) for (let i = 0; i < t.P.length; i += 2) if (Math.abs(t.P[i][0] - x) < 9 && Math.hypot(t.P[i][0] - x, t.P[i][1] - z) < 9) return false; return Math.hypot(x + 341, z - 554) > 25 && !(x > -284 && x < -255 && z > 558 && z < 695) };
+  const r = rng(17), KIND = ['suv', 'duster', 'sedan', 'suv', 'sedan', 'prius', 'duster', 'van']; const free = (x, z) => { if (platAt(x, z) > 0) return false; for (const t of tracks) for (let i = 0; i < t.P.length; i += 2) if (Math.abs(t.P[i][0] - x) < 9 && Math.hypot(t.P[i][0] - x, t.P[i][1] - z) < 9) return false; return Math.hypot(x + 341, z - 554) > 25 && !(x > -284 && x < -255 && z > 558 && z < 695) };
   const add = (k, x, z, h, c, l) => { if (free(x, z)) parked.push({ k, x, z, c, h, l }) };
   for (const e of D.city.edges) if (!e[4] && (e[2] === 'residential' || e[2] === 'tertiary') && e.len > 12) for (let s = 7; s < e.len - 7; s += 6) { const o = {}; walkAt(e, s, o); const sd = r() < .7 ? 1 : -1, w = e[3] - .1, x = o.x - o.dz * w * sd, z = o.z + o.dx * w * sd, h = Math.atan2(o.dx * sd, o.dz * sd), q = r(); if (q < .34) continue; if (q < .42) { const n = 2 + r() * 3 | 0; for (let i = 0; i < n; i++) { const u = (i - n / 2) * .9; add('vespa', x + o.dx * u, z + o.dz * u, h + 1.35 + r() * .2, TINT.vespa[r() * 6 | 0], .4) } } else { const k = KIND[r() * KIND.length | 0]; add(k, x, z, h + (r() - .5) * .04, k === 'van' ? COL[0] : COL[r() * COL.length | 0], 1.4) } }
   // велосипеды у стен на пешеходных улицах
@@ -40,10 +29,5 @@ export function updateCars(dt, pl) {
   // стоящие машины и вагоны трамвая
   ST[0] = ST[1] = ST[2] = ST[3] = 0; pt -= dt; if (pt < 0) { pt = .4; PN = parked.filter(p => { p.d = Math.hypot(p.x - pl.x, p.z - pl.z); return p.d < (Q.mobile ? 130 : 210) }).sort((a, b) => a.d - b.d); for (const p of PN) if (!p.m) p.m = pose(p.x, p.z, p.h, p.l).clone() } for (const p of PN) if (vis(p.x, p.z, 4)) putVeh(p.k, p.m, Math.hypot(p.x - pl.x, p.z - pl.z), p.c, ST, p.pl);
   ST[0] = ST[1] = ST[2] = ST[3] = 0; for (const q of prams) if (vis(q[1], q[2], 1)) putVeh(q[0], pose(q[1], q[2], q[3], .32), Math.hypot(q[1] - pl.x, q[2] - pl.z) * 1.4, q[4], ST);
-  ST[3] = 1; for (const T of trams) { ST[2] = T.br; for (const m of T.grp) { if (!m.visible || !vis(m.position.x, m.position.z, 7)) continue; putVeh(m.k, M.compose(m.position, qt.setFromEuler(m.rotation), one), Math.hypot(m.position.x - pl.x, m.position.z - pl.z), null, ST) } } endVeh();
+  drawTrams(pl, vis); endVeh();
 }
-
-/** Сдвиг прохожего с пути трамвая: [dx, dz] или null. */
-let mods = [];
-export function tramNear(p) { mods = []; for (const T of trams) for (const m of T.grp) if (Math.hypot(m.position.x - p.x, m.position.z - p.z) < 130) mods.push([m.position.x, m.position.z, Math.sin(m.rotation.y), Math.cos(m.rotation.y), m === T.grp[0] ? 13 : 5]) }
-export function tramPush(x, z) { for (const [mx, mz, s, c, f] of mods) { const dx = x - mx, dz = z - mz, a = dx * s + dz * c, b = dx * c - dz * s; if (a > -5 && a < f && Math.abs(b) < 1.95) { const k = (b < 0 ? -1.95 : 1.95) - b; return [c * k, -s * k] } } return null }

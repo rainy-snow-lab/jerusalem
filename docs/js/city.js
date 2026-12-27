@@ -164,7 +164,7 @@ function shopfront(g, F, a, b, st, info, souk, seed, bi) {
   }; return o
 }
 // ---------- дом
-const STY = ['old', 'mandate', 'modern', 'tower', 'church', 'fort', 'market', 'canopy', 'mount'];
+const STY = ['old', 'mandate', 'modern', 'tower', 'church', 'fort', 'market', 'canopy', 'mount', 'hotel'];
 function styleOf(b, bi) {
   const s = STY[b[0]], h = hash(bi, 1), h2 = hash(bi, 2), v = 226 + h * 24, wc = [v, v - 2 - h2 * 6, v - 6 - h2 * 14], trim = [246, 243, 236]; const st = { s, wallc: wc, trim, frame: pick([WHITE, [120, 96, 70], [84, 74, 64], [60, 100, 90]], h2), rail: IRON, fh: 3.4 };
   if (s === 'old') Object.assign(st, { wall: pick([L.OLD, L.RUBBLE, L.OLD, L.DRESS, L.OLD, L.SAWN, L.RUBBLE], h), ww: .85, wh: 1.35, bay: 3.1, arch: h2 < .6 ? 1 : .35, bars: 1, surround: h > .4, shut: h2 > .5 ? pick([GREEN, BLUE, [96, 78, 58]], h) : null, prob: .62, fh: 3.2 });
@@ -174,6 +174,7 @@ function styleOf(b, bi) {
   else if (s === 'tower') Object.assign(st, { wall: L.SAWN, ww: 2.5, wh: 1.9, bay: 3.2, arch: 0, prob: 1, frame: [90, 92, 94], fh: 3.4 });
   else if (s === 'church') Object.assign(st, { wall: L.DRESS, ww: 1, wh: 2.4, bay: 4.2, arch: 1, surround: 1, prob: .8, fh: 5.5, cornice: 1, frame: DARK });
   else if (s === 'fort') Object.assign(st, { wall: L.RUBBLE, ww: .35, wh: 1.2, bay: 7, arch: 1, prob: .6, fh: 5, cren: 1 });
+  else if (s === 'hotel') Object.assign(st, { wall: L.SAWN, wallc: [240, 233, 216], ww: 2.5, wh: 2.05, bay: 3.6, arch: .9, prob: 1, frame: [96, 84, 70], fh: 3.4, cornice: 1 });
   else if (s === 'market') Object.assign(st, { wall: L.DRESS, ww: 1, wh: .7, bay: 3, prob: .4, fh: 5 }); else if (s === 'mount') Object.assign(st, { wall: L.OLD, ww: 1.1, wh: 2.6, bay: 3.2, arch: 1, prob: .75, surround: 1, fh: 6, bars: 1 });
   return st
 }

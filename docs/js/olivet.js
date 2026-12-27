@@ -1,0 +1,77 @@
+// Масличная гора за смотровой площадкой: гостиница «Семь арок», монастыри, дома Эт-Тура, дороги, ограды и оливковые сады.
+// Контуры домов и оси дорог настоящие (Overture Maps), этажность и отделка условные.
+import { Q, D, clamp, scene } from './core.js';
+import { json } from './net.js';
+import { Geo, L, sign } from './geo.js';
+import { building, edgeFrame, frame, hash, inside, pick } from './city.js';
+import { archBand } from './mount.js';
+const ST = [240, 234, 220], CAP = [246, 242, 232], AS = [255, 255, 255], EYE = [1435, 93]; let V = null, hi = null, lo = null, own = [];
+const mid = r => { let x = 0, z = 0; for (let i = 0; i < r.length; i += 2) { x += r[i]; z += r[i + 1] } return [x / r.length / 5, z / r.length / 5] };
+export async function loadOlivet() { V = await json('data/olivet.json') }
+function claim() { V.b = V.b.filter(b => { const [x, z] = mid(b[1]); return x > 1412 || (z > 200 || !D.valeOwn(x, z)) && D.valeH(x, z, 9) }); own = V.b.map(b => { const X = b[1].filter((_, i) => !(i & 1)).map(v => v / 10), Z = b[1].filter((_, i) => i & 1).map(v => v / 10); return [Math.min(...X) - 3, Math.min(...Z) - 3, Math.max(...X) + 3, Math.max(...Z) + 3] }); D.olivetOwn = (x, z) => own.some(o => x > o[0] && x < o[2] && z > o[1] && z < o[3]) }
+const hit = (x, z, m = 0) => V.b.some((b, i) => { const o = own[i]; return x > o[0] && x < o[2] && z > o[1] && z < o[3] && (inside(b[1], x * 10, z * 10) || m && [[m, 0], [-m, 0], [0, m], [0, -m]].some(([a, c]) => inside(b[1], (x + a) * 10, (z + c) * 10))) });
+const plat = (x, z) => x > 1405 && x < 1457 && z > 56 && z < 132, gone = (x, z) => D.valeOwn(x, z) || plat(x, z);
+// ---------- дороги: точки через три метра, без участков под площадкой и в долине
+function lines() {
+  const out = []; for (const [w, p] of V.r) { let run = []; const end = () => { if (run.length > 1) out.push({ w, p: run }); run = [] }; for (let i = 0; i < p.length - 2; i += 2) { const l = Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]), n = Math.max(1, Math.ceil(l / 3)); for (let k = i ? 1 : 0; k <= n; k++) { const x = p[i] + (p[i + 2] - p[i]) * k / n, z = p[i + 1] + (p[i + 3] - p[i + 1]) * k / n; if (gone(x, z) || Math.hypot(x - 1500, z) > 330) end(); else run.push([x, z]) } } end() }
+  // съезд к площадке и парковке: дорога вдоль верхнего края и поворот вниз, к кладбищу
+  out.push({ w: 6.4, p: [[1462, 66], [1459, 72], [1455.6, 77]] }, { w: 5, p: [[1449, 130], [1446, 137], [1443, 146], [1442, 156], [1443.4, 166.9]] }); return out
+}
+const nrm = (p, i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l] };
+function ribbon(g, p, o0, o1, up, col, lay) { for (let i = 0; i < p.length - 1; i++) { const n = nrm(p, i), m = nrm(p, i + 1), P = (q, k, o) => { const x = q[0] + k[0] * o, z = q[1] + k[1] * o; return [x, D.gyo(q[0], q[1]) * .5 + D.gyo(x, z) * .5 + up, z] }; g.quad(P(p[i], n, o0), P(p[i + 1], m, o0), P(p[i + 1], m, o1), P(p[i], n, o1), col, lay); if (up > .25) { const drop = q => [q[0], q[1] - .3, q[2]], A = P(p[i], n, o0), B = P(p[i + 1], m, o0), C = P(p[i + 1], m, o1), E = P(p[i], n, o1); g.quad(drop(B), drop(A), A, B, col, lay); g.quad(drop(E), drop(C), C, E, col, lay) } } }
+function roads(g, R) {
+  const near = (x, z, self) => R.some(r => r !== self && r.p.some(q => Math.hypot(q[0] - x, q[1] - z) < r.w / 2 + 1.9));
+  for (const r of R) { const h = r.w / 2; if (r.w < 3) { ribbon(g, r.p, -h, h, .2, [226, 214, 192], L.FLAG); continue } ribbon(g, r.p, -h, h, .24, AS, L.ASPH); ribbon(g, r.p, -h - .5, -h, .2, [150, 140, 124], L.EARTH); ribbon(g, r.p, h, h + .5, .2, [150, 140, 124], L.EARTH);
+    if (r.w > 6) { let s = 0; for (let i = 0; i < r.p.length - 1; i++) if (++s % 3 === 0) ribbon(g, [r.p[i], r.p[i + 1]], -.06, .06, .265, [236, 234, 226], L.PAINT) }
+    // тротуар и каменная ограда по обе стороны, с проходами у перекрёстков и домов
+    for (const sd of [-1, 1]) { let run = []; const end = () => { if (run.length > 2) { const a = sd < 0 ? [-1, 0] : [0, 1], q = r.w > 6 ? 1.5 : 0; if (q) { ribbon(g, run.map(v => v[1]), sd < 0 ? -h - q : h, sd < 0 ? -h : h + q, .36, [236, 230, 216], L.PAVE) } fence(g, run.map(v => v[0]), 1.3 + hash(r.p[0][0], sd) * .9) } run = [] };
+      for (let i = 0; i < r.p.length; i++) { const n = nrm(r.p, i), o = (h + (r.w > 6 ? 1.7 : .7)) * sd, x = r.p[i][0] + n[0] * o, z = r.p[i][1] + n[1] * o; if (near(x, z, r) || hit(x, z, 1.6) || gone(x, z) || x > 1452 && x < 1512 && z > 40 && z < 118 || hash(Math.floor(x / 21), Math.floor(z / 21) + 5) < .16) end(); else run.push([[x, z], r.p[i]]) } end() } }
+}
+function fence(g, p, h) { for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < .3 || l > 9) continue; const t = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], y = Math.min(D.gyo(...a), D.gyo(...b)) - .3, F = frame(a[0], a[1], t[0], t[1], -t[1], t[0]), top = Math.max(D.gyo(...a), D.gyo(...b)) + h; g.box([(a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2], F.t, F.n, l + .06, top - y, .38, ST, L.RUBBLE, true, CAP, L.SAWN) } }
+// ---------- дома
+const near = b => { const [x, z] = mid(b[1]); return Math.hypot(x - EYE[0], z - EYE[1]) < (Q.mobile ? 150 : 235) };
+function house(b, i) {
+  const [k, r, sg, A] = b, [x, z] = mid(r), n = r.length / 2, h = hash(x, z), Y = []; for (let q = 0; q < r.length; q += 2) Y.push(D.gyo(r[q] / 10, r[q + 1] / 10)); const y0 = Math.min(...Y), y1 = Math.max(...Y); let long = 0, L0 = 0; for (let q = 0; q < n; q++) { const j = (q + 1) % n, l = Math.hypot(r[j * 2] - r[q * 2], r[j * 2 + 1] - r[q * 2 + 1]); if (l > L0) { L0 = l; long = q } }
+  let sid = h < .5 ? 2 : h < .82 ? 1 : 0, H = A < 45 ? 3.3 : A < 110 ? 6.8 + (h * 7 % 1) * 3.4 : 7 + (h * 13 % 1) * 7, roof = sid === 1 && n === 4 && h > .7 ? 1 : 0; if (k === 'hotel') { sid = 9; H = A > 1500 ? 10.4 : 13.4; roof = 0 } if (k === 'church') { sid = 4; H = A > 1500 ? 11.5 : 8.5; roof = 0 } if (k === 'chapel') { sid = 4; H = 5.4; roof = 2 } if (k === 'own') { sid = 1; H = 4.2; roof = 0 }
+  D.bld.push([sid, H, roof, 0, y0 + 700, y1 + 700, sid ? 0 : 1, 0, r, [...Array(n)].map((_, q) => q === long || q === (long + 2) % n ? 2 : 1).join(''), [], sg]); return D.bld.length - 1
+}
+function tomb(g, b) { // участок кладбища на склоне: каменные ярусы с рядами надгробий
+  const r = b[1], P = [...Array(4)].map((_, i) => [r[i * 2] / 10, r[i * 2 + 1] / 10]), at = (a, c) => [P[0][0] + (P[1][0] - P[0][0]) * a + (P[3][0] - P[0][0]) * c, P[0][1] + (P[1][1] - P[0][1]) * a + (P[3][1] - P[0][1]) * c], Yg = (a, c) => D.gyo(...at(a, c)), N = 6, along = Math.abs(Yg(1, .5) - Yg(0, .5)) > Math.abs(Yg(.5, 1) - Yg(.5, 0)), sw = along ? (a, c) => [a, c] : (a, c) => [c, a];
+  for (let k = 0; k < N; k++) {
+    const C = [[k / N, 0], [(k + 1) / N, 0], [(k + 1) / N, 1], [k / N, 1]].map(q => at(...sw(...q))), ys = C.map(p => D.gyo(...p)), y = Math.min(...ys) - .6, top = Math.max(...ys) + .35, l = Math.hypot(C[1][0] - C[0][0], C[1][1] - C[0][1]), w = Math.hypot(C[3][0] - C[0][0], C[3][1] - C[0][1]), t = [(C[1][0] - C[0][0]) / l, 0, (C[1][1] - C[0][1]) / l], m = [(C[3][0] - C[0][0]) / w, 0, (C[3][1] - C[0][1]) / w], o = (s, e) => [C[0][0] + t[0] * s + m[0] * e, y, C[0][1] + t[2] * s + m[2] * e];
+    g.box(o(l / 2, w / 2), t, m, l, top - y, w, ST, L.RUBBLE, true, [226, 216, 196], L.FLAG); for (const e of [.2, w - .2]) g.box([o(l / 2, e)[0], top, o(l / 2, e)[2]], t, m, l, .55, .4, CAP, L.SAWN);
+    for (let s = 1.6; s < l - 1; s += 2.9) for (let e = 1.6; e < w - 1; e += Q.mobile ? 2.8 : 1.5) { const h = hash(s + k * 7, e); if (h < .12) continue; const p = o(s, e); p[1] = top; g.box(p, t, m, 2.1, .4 + h * .25, .95, h < .6 ? CAP : [226, 222, 214], h < .5 ? L.SAWN : L.DRESS) } }
+}
+/** Вход гостиницы: семь больших арок перед главным корпусом. */
+function arcade(g, b) {
+  const r = b[1]; let best = null; for (let i = 0; i < r.length / 2; i++) { const e = edgeFrame(r, i, b[2]); if (!best || e.F.nx < best.F.nx) best = e } const { F, l } = best, n = 7, w = l / n, yb = Math.min(D.gyo(...(p => [p[0], p[2]])(F.p(0, 0))), D.gyo(...(p => [p[0], p[2]])(F.p(l, 0)))) - .4, y = Math.max(D.gyo(...(p => [p[0], p[2]])(F.p(0, 0))), D.gyo(...(p => [p[0], p[2]])(F.p(l, 0)))) + .15, d = 4.2;
+  g.quad(F.p(0, y, d), F.p(l, y, d), F.p(l, y, 0), F.p(0, y, 0), [232, 224, 208], L.FLAG); for (let i = 0; i < 3; i++) g.box(F.p(l / 2, yb, d + .35 + i * .35), F.t, F.n, l + .8, y - yb - i * .16, .36, CAP, L.SAWN);
+  for (let i = 0; i <= n; i++) { g.box(F.p(i * w, yb, d - .5), F.t, F.n, 1.05, y - yb + 3.4, 1, ST, L.SAWN); g.box(F.p(i * w, y + 3.3, d - .5), F.t, F.n, 1.2, .18, 1.14, CAP, L.SAWN) } for (let i = 0; i < n; i++) archBand(g, { ...F, p: (s, h, e = 0) => F.p(s, h, e + d - .5) }, i * w + .52, (i + 1) * w - .52, y + 3.4, y + 7.6, .9, ST, L.SAWN);
+  for (const e of [d, d - 1]) for (let i = 0; i <= n; i++) { const a = Math.max(0, i * w - .53), c = Math.min(l, i * w + .53), q = [F.p(a, y + 3.4, e), F.p(c, y + 3.4, e), F.p(c, y + 7.6, e), F.p(a, y + 7.6, e)]; if (e !== d) q.reverse(); g.quad(...q, ST, L.SAWN) }
+  g.box(F.p(l / 2, y + 7.6, d / 2), F.t, F.n, l + .8, .7, d + .7, CAP, L.SAWN, false); const u = sign('מלון שבע הקשתות', 'Seven Arches Hotel', 1), k = 5; g.quad(F.p(l / 2 - k, y + 8.45, d - .3), F.p(l / 2 + k, y + 8.45, d - .3), F.p(l / 2 + k, y + 10.6, d - .3), F.p(l / 2 - k, y + 10.6, d - .3), [120, 84, 44], L.SIGN, [u[0], u[1], u[2], u[1], u[2], u[3], u[0], u[3]]); for (const s of [-1, 1]) g.cyl(F.p(l / 2 + s * k * .8, y + 8.2, d - .4), F.p(l / 2 + s * k * .8, y + 10.4, d - .4), .05, [70, 70, 72], L.PAINT, 5)
+}
+/** Двор гостиницы: стоянка, проезд и сад с пальмами. */
+function yard(g) {
+  const Y = (x, z, u = .2) => [x, D.gyo(x, z) + u, z], patchQ = (x0, z0, x1, z1, col, lay, u) => { const nx = Math.ceil((x1 - x0) / 4), nz = Math.ceil((z1 - z0) / 4); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a = x0 + (x1 - x0) * i / nx, b = x0 + (x1 - x0) * (i + 1) / nx, c = z0 + (z1 - z0) * j / nz, d = z0 + (z1 - z0) * (j + 1) / nz; g.quad(Y(a, d, u), Y(b, d, u), Y(b, c, u), Y(a, c, u), col, lay); if (!i) g.quad(Y(a, c, -.5), Y(a, d, -.5), Y(a, d, u), Y(a, c, u), CAP, L.SAWN); if (i === nx - 1) g.quad(Y(b, d, -.5), Y(b, c, -.5), Y(b, c, u), Y(b, d, u), CAP, L.SAWN); if (!j) g.quad(Y(b, c, -.5), Y(a, c, -.5), Y(a, c, u), Y(b, c, u), CAP, L.SAWN); if (j === nz - 1) g.quad(Y(a, d, -.5), Y(b, d, -.5), Y(b, d, u), Y(a, d, u), CAP, L.SAWN) } };
+  patchQ(1456, 84, 1493, 113, AS, L.ASPH, .22); patchQ(1477, 51, 1502, 79, [238, 230, 214], L.PAVE, .26); for (let z = 86.5; z < 112; z += 2.6) for (const x of [1459, 1484]) g.quad(Y(x, z + .06, .25), Y(x + 5, z + .06, .25), Y(x + 5, z - .06, .25), Y(x, z - .06, .25), [240, 240, 236], L.PAINT);
+  fence(g, [[1456.4, 113.6], [1464, 113.6], [1472, 113.6], [1480, 113.6], [1488, 113.6], [1493.6, 113.6]], .7); for (const [x, z, w, d] of [[1483, 58, 6, 5], [1483, 71, 6, 5], [1495, 58, 6, 5], [1495, 71, 6, 5]]) { g.box(Y(x, z, .1), [1, 0, 0], [0, 0, 1], w, .55, d, ST, L.SAWN, true, [96, 74, 54], L.EARTH); for (let i = 0; i < 9; i++) (D.flora ||= []).push([pick(['lavender', 'rose', 'geranium', 'oleander'], hash(i, x + z)), x - 2.2 + i % 3 * 2.2, z - 1.7 + (i / 3 | 0) * 1.7, { y: D.gyo(x, z) + .62, s: 1 }]) }
+  { const x = 1489, z = 64.5, y = D.gyo(x, z) + .2; g.lathe(x, y, z, [[2.6, 0], [2.6, .55], [2.3, .55], [2.3, .3], [.01, .3]], 20, CAP, L.SAWN); g.lathe(x, y + .4, z, [[2.28, 0], [.01, .01]], 20, [60, 110, 120], L.GLASS); g.lathe(x, y + .3, z, [[.3, 0], [.18, .8], [.9, 1.05], [.9, 1.15], [.1, 1.1], [.12, 1.6]], 12, CAP, L.SAWN) }
+}
+export function tuneOlivet() {
+  if (!V) return; claim(); const T = (k, x, z, s) => D.city.trees.push([x, z, k, D.gyo(x, z), s]), m = Q.mobile ? 2 : 1, R = lines(), free = (x, z, d) => !hit(x, z, d) && !gone(x, z) && !R.some(r => r.p.some(q => Math.hypot(q[0] - x, q[1] - z) < r.w / 2 + d * .8)); V.R = R;
+  // сады «Отче наш» и кармелиток: оливы рядами, сосны и кипарисы вдоль дороги, пальмы у гостиницы
+  let n = 0; for (let x = 1500; x < 1650; x += 9.5) for (let z = -152; z < 6; z += 9.5) { const h = hash(x, z), a = x + (h - .5) * 4, c = z + (hash(z, x) - .5) * 4; if (h < .14 || m > 1 && n++ % 2 || !free(a, c, 3)) continue; T(h > .9 ? 1 : 2, a, c, .85 + h * .4) }
+  for (let x = 1548; x < 1690; x += 12) for (let z = 22; z < 170; z += 12) { const h = hash(x, z + 3); if (h < .3 || m > 1 && n++ % 2 || !free(x + h * 5, z - h * 5, 3)) continue; T(h > .82 ? 0 : h > .72 ? 3 : 2, x + h * 5, z - h * 5, .9 + h * .4) }
+  for (const [x0, z0, x1, z1, st] of [[1459, 119, 1560, 168, 10], [1456, 2, 1478, 48, 9], [1500, -4, 1560, 14, 9], [1444, 176, 1540, 222, 12]]) for (let x = x0; x < x1; x += st) for (let z = z0; z < z1; z += st) { const h = hash(x + 1, z), a = x + h * 6 - 3, c = z + (h * 9 % 1) * 6 - 3; if (h < .22 || m > 1 && n++ % 2 || !free(a, c, 2.4)) continue; T(h < .45 ? 0 : h < .62 ? 3 : 2, a, c, .75 + (h * 5 % 1) * .4) }
+  for (const r of R) if (r.w > 6) r.p.forEach((p, i) => { if (i % (4 * m)) return; const k = nrm(r.p, i), o = (hash(i, p[0]) < .5 ? -1 : 1) * (r.w / 2 + 3.6), x = p[0] + k[0] * o, z = p[1] + k[1] * o; if (free(x, z, 1.5)) T(hash(x, z) < .55 ? 3 : hash(x, z) < .8 ? 0 : 2, x, z, .8 + hash(z, x) * .4) });
+  for (const [x, z] of [[1478.5, 52.5], [1478.5, 77.5], [1500, 52.5], [1500, 77.5], [1489, 53], [1489, 77]]) T(4, x, z, 1); for (const [x, z] of [[1505, 40], [1512, 41], [1526, 41], [1541, 42], [1508, 104], [1520, 104.5], [1548, 105], [1470, 38], [1497, 36]]) if (!hit(x, z, 1)) T(hash(x, z) < .5 ? 3 : 0, x, z, .85);
+  const C = ['prius', 'suv', 'sedan', 'duster', 'van', 'suv', 'sedan']; for (let i = 0; i < 10; i++) for (const [x, s] of [[1461.5, 1], [1486.5, -1]]) { const h = hash(i, x); if (h < .34) continue; D.olivePark.push({ k: pick(C, hash(x, i + 3)), x, z: 87.8 + i * 2.6 - (i > 8 ? .2 : 0), h: s * Math.PI / 2, l: 1.4, ci: h * 11 | 0 }) } 
+  for (const r of R) if (r.w > 6) r.p.forEach((p, i) => { if (i % 11 === 5) { const k = nrm(r.p, i), o = r.w / 2 + .5; if (!gone(p[0], p[1])) D.city.lamps.push([p[0] + k[0] * o, p[1] + k[1] * o, Math.atan2(-k[0], -k[1]), 0]) } })
+}
+export function buildOlivet() {
+  if (!V) return; const base = D.bld.length, A = new Geo(60000), H = new Geo(120000), W = new Geo(40000); W.lod = 1; roads(A, V.R); yard(A); const ids = V.b.map((b, i) => b[0] === 'tomb' ? -1 : house(b, i));
+  V.b.forEach((b, i) => { if (b[0] === 'tomb') return tomb(A, b); if (near(b)) { building(H, ids[i]); building(W, ids[i]); if (b[0] === 'hotel' && b[3] > 1500) arcade(A, b) } else { const l = A.lod; A.lod = 1; building(A, ids[i]); A.lod = l } });
+  { const b = V.b.find(b => b[0] === 'church' && b[3] > 1500), [x, z] = b ? mid(b[1]) : [0, 0]; if (b) { const y = D.gyo(x, z); A.box([x - 6, y, z + 6], [1, 0, 0], [0, 0, 1], 5, 19, 5, ST, L.DRESS); A.box([x - 6, y + 19, z + 6], [1, 0, 0], [0, 0, 1], 5.5, .4, 5.5, CAP, L.SAWN); A.lathe(x - 6, y + 19.4, z + 6, [[2.5, 0], [2.5, .8], [2, 2], [.9, 3.1], [.05, 3.7]], 16, [150, 156, 156], L.LEAD) } }
+  D.bld.length = base; const add = g => { const m = g.mesh(true); if (m) { scene.add(m); m.geometry.computeBoundingSphere() } return m }; add(A); hi = add(H); lo = add(W); if (hi) hi.visible = false; console.log('OLIVET', A.n, H.n, W.n); V = null
+}
+export function updateOlivet(p) { if (!hi) return; const n = Math.hypot(p.x - EYE[0], p.z - EYE[1]) < 260; if (hi.visible !== n) { hi.visible = n; lo.visible = !n } }
