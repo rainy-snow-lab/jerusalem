@@ -1,0 +1,11 @@
+// Список файлов, которые игра просит до старта (телефон и компьютер), с размерами: node manifest.mjs → js/files.js
+import {createRequire} from 'module';const require=createRequire('/opt/node22/lib/node_modules/');const {chromium}=require('playwright');import fs from 'fs';import http from 'http';import path from 'path';
+const R='/root/work/game',T='/root/work/av/tools/node_modules/three/build/',mt={js:'text/javascript',html:'text/html',json:'application/json',jpg:'image/jpeg',webp:'image/webp'};let L=new Map();
+fs.writeFileSync(R+'/js/files.js','export const FILES = { m: [], d: [] };\n');
+http.createServer((q,s)=>{const u=decodeURI(q.url.split('?')[0]).slice(1);fs.readFile(path.join(R,u),(e,d)=>{if(d&&/^(data|tex|people|veh)\//.test(u))L.set(u,d.length);if(e&&!/favicon/.test(u))console.log('нет файла',u);s.writeHead(e?404:200,{'content-type':mt[u.split('.').pop()]||''});s.end(d)})}).listen(8159);
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']}),F={};
+for(const m of [1,0]){L=new Map();const cx=await b.newContext({viewport:{width:m?390:640,height:m?760:360},isMobile:!!m,hasTouch:!!m}),pg=await cx.newPage();pg.on('pageerror',e=>console.log('[err]',e.stack.slice(0,500)));pg.on('console',m=>/BOOT|rror/.test(m.text())&&console.log(m.text().slice(0,300)));
+await pg.route('**/cdn.jsdelivr.net/**',r=>r.fulfill({path:T+(/core/.test(r.request().url())?'three.core.js':'three.module.js'),contentType:'text/javascript'}));
+await pg.goto('http://localhost:8159/index.html#test');await pg.waitForFunction('window.READY||window.ERR',null,{timeout:80000});const e=await pg.evaluate('window.ERR');if(e)console.log(e);
+/* карта и тяжёлое первыми: без них город не строится */ const w=u=>/^data/.test(u)?0:/^tex/.test(u)?1:/^veh/.test(u)?2:3;F[m?'m':'d']=[...L].sort((a,b)=>w(a[0])-w(b[0]));console.log(m?'телефон':'компьютер',L.size,'файлов',([...L.values()].reduce((a,c)=>a+c,0)/1e6).toFixed(1),'МБ');await cx.close()}
+fs.writeFileSync(R+'/js/files.js','// Собрано build/v13/manifest.mjs: файл и размер в байтах; m телефон, d компьютер.\nexport const FILES = '+JSON.stringify(F).replace(/\],\[/g,'],\n[')+';\n');await b.close();process.exit(0)

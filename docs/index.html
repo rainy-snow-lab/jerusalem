@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Прогулка по Иерусалиму</title>
+<script src="js/lang.js"></script>
+<meta name="claude:search" content="Трёхмерная игра-прогулка по Иерусалиму от первого лица: улица Яффо с трамваем, Яффские ворота, крытые рынки Старого города, Стена Плача, мельница Монтефиоре. Город построен по карте OpenStreetMap, по улицам ходят прохожие. Игра на русском, английском и иврите. 3D walking simulator, first-person city walk, Jerusalem, English, עברית.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700&family=Frank+Ruhl+Libre:wght@500;700;900&family=Heebo:wght@400;600;700;800&family=Rubik:wght@600;900&family=Secular+One&family=Suez+One&display=swap" rel="stylesheet">
+<style>
+:root{--stone:#efe4cd;--paper:#f7f4ea;--ink:#1b2c4a;--deep:#101c33;--tile:#1d4f91;--sun:#e2a33c;--l:max(14px,env(safe-area-inset-left));--r:max(14px,env(safe-area-inset-right));--t:max(14px,env(safe-area-inset-top));--b:max(14px,env(safe-area-inset-bottom))}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--deep);color:var(--ink);font:16px/1.45 Heebo,Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+[hidden]{display:none!important}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+button{font:600 15px/1.2 Heebo,Arial,sans-serif;color:inherit;cursor:pointer;border:0;background:none;min-height:44px;touch-action:manipulation}
+button:focus-visible,input:focus-visible,input:focus-visible+span{outline:3px solid var(--sun);outline-offset:2px}
+h1,h2,h3{font-family:"Frank Ruhl Libre",Georgia,serif;font-weight:900;text-wrap:balance}
+
+/* ---- первый экран ---- */
+#load{position:fixed;inset:0;z-index:9;color:#fff;transition:opacity .7s;background:var(--deep)}#load.off{opacity:0;pointer-events:none}
+#pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 50%;transition:opacity .5s}
+#pan{position:absolute;inset:0 auto 0 0;width:min(620px,62vw);padding:var(--t) 40px var(--b) max(48px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:18px;background:linear-gradient(90deg,#101c33f2 55%,#101c3300);overflow:auto}#pan:before,#pan:after{content:'';flex:1 0 0}
+h1{font-size:clamp(34px,5vw,64px);line-height:1;margin:0}#pan p{margin:0;font-size:17px;max-width:450px;color:#e6ebf3}
+#from{border:0;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px;max-width:460px}#from legend{padding:0;margin-bottom:8px;font-weight:600}
+#from label{position:relative;cursor:pointer}#from input{position:absolute;opacity:0;inset:0;margin:0}#from span{display:flex;align-items:center;min-height:44px;padding:4px 12px;font-size:15px;line-height:1.2;background:#ffffff1f;border:2px solid transparent}#from input:checked+span{background:var(--paper);color:var(--ink);font-weight:600}#from .last{grid-column:1/-1}
+#go{background:var(--sun);color:#241703;font-size:20px;font-weight:700;min-height:58px;max-width:460px;width:100%;flex:none}#go:hover{background:#efb552}#go.wait{background:#ffffff2e;color:#fff;font-size:17px}
+#prog{max-width:460px}#bar{height:5px;background:#ffffff38}#lb{height:100%;width:0;background:var(--sun);transition:width .3s}#ls{font-size:14px;margin-top:7px;color:#e6ebf3;font-variant-numeric:tabular-nums;min-height:1.45em}
+#src{font-size:13px;color:#c3cede}#src button{font-size:13px;text-decoration:underline;text-underline-offset:3px;padding:0 10px 0 0}
+
+/* ---- языки ---- */
+.top.lng{position:absolute;z-index:2;right:var(--r);top:var(--t);display:flex;direction:ltr;background:#101c33b8}.top.lng button{padding:0 14px;font-size:15px;color:#e6ebf3}.top.lng .on{background:var(--paper);color:var(--ink)}
+.seg.lng{direction:ltr}[dir=rtl] .top.lng{right:auto;left:var(--r)}[dir=rtl] kbd{margin:0 0 0 3px}[dir=rtl] #side kbd{margin:0 6px 0 0}[dir=rtl] #places button{align-content:center}
+[dir=rtl] #ph{display:none}[dir=rtl] .page h2{margin:0 0 6px 110px}[dir=rtl] .page .px{right:auto;left:14px}[dir=rtl] #x{right:auto;left:4px}[dir=rtl] #card{padding-right:18px;padding-left:52px}[dir=rtl] #src button{padding:0 0 0 10px}[dir=rtl] #map,[dir=rtl] #joy{direction:ltr}
+[dir=rtl] h1,[dir=rtl] h2{line-height:1.12}
+@media(min-width:721px),(orientation:landscape){[dir=rtl] #pan{inset:0 0 0 auto;padding-left:40px;padding-right:max(48px,env(safe-area-inset-right));background:linear-gradient(270deg,#101c33f2 55%,#101c3300)}[dir=rtl] #pic img{object-position:38% 50%}}
+
+/* ---- в игре ---- */
+.hud{position:fixed;z-index:3}
+#st{left:var(--l);top:var(--t);background:var(--paper);border:3px solid var(--tile);outline:3px solid var(--paper);color:var(--tile);padding:5px 16px 6px;text-align:center;min-width:150px;max-width:min(320px,52vw)}
+#sh{font:800 21px/1.15 Heebo,sans-serif;direction:rtl}#sa{font:700 15px/1.3 Cairo,sans-serif;direction:rtl}#se{font:600 14px/1.25 Heebo,sans-serif}
+#map{position:fixed;right:var(--r);top:var(--t);width:176px;height:176px;z-index:3;border:4px solid var(--paper);background:var(--stone);cursor:pointer;touch-action:manipulation}
+#side{right:var(--r);top:calc(var(--t) + 182px);width:176px;display:grid;gap:4px}#side button{background:#f7f4eaee;padding:0 12px}#side .on{background:var(--tile);color:#fff}#side button:hover{background:#fff}#side .on:hover{background:var(--tile)}
+#gs,#gx,#ride{left:50%;bottom:calc(var(--b) + 12px);transform:translateX(-50%);padding:0 26px;min-height:52px;white-space:nowrap}#gs{background:var(--tile);color:#fff}#ride,#gx{background:var(--sun);color:#241703}#gx{display:none}
+.gsm #gx{display:block}.gsm #map,.gsm #side,.gsm #st,.gsm #ride,.gsm #gs,.gsm #card{display:none!important}
+#gt{display:none;left:var(--l);top:var(--t);max-width:min(440px,calc(100vw - 32px));background:#f7f4eaf2;padding:9px 14px}.gsm #gt{display:grid;gap:2px}#gt b{font:900 21px/1.1 'Frank Ruhl Libre',Georgia,serif}#gt span{font-size:14px}#gt a{color:var(--tile)}
+#card{left:var(--l);bottom:var(--b);width:min(430px,calc(100vw - 32px));background:#f7f4eaf5;padding:16px 52px 16px 18px;transform:translateY(calc(100% + 40px));visibility:hidden;transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s .45s}#card.on{transform:none;visibility:visible;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+#ph{font:700 19px "Frank Ruhl Libre",serif;color:var(--tile);direction:rtl;text-align:left}#pn{font:900 25px/1.1 "Frank Ruhl Libre",Georgia,serif;margin:2px 0 6px}#pt{font-size:15px}#x{position:absolute;right:4px;top:4px;width:44px;font-size:22px}
+#note{position:fixed;left:50%;top:var(--t);transform:translate(-50%,-140px);background:var(--ink);color:#fff;padding:10px 20px;z-index:10;opacity:0;transition:transform .35s,opacity .35s;pointer-events:none;text-align:center;max-width:88vw}#note.on{transform:translate(-50%,0);opacity:1}
+#joy{position:fixed;left:calc(var(--l) + 14px);bottom:calc(var(--b) + 18px);width:120px;height:120px;border-radius:50%;border:3px solid #fff8;background:#1b2c4a33;z-index:3;opacity:.55;pointer-events:none;display:none}.touch #joy{display:block}#joy.on{opacity:1}#joy.run{border-color:var(--sun);background:#e2a33c40}#kn{position:absolute;inset:33px;border-radius:50%;background:#fffd}
+/* подсказки: пропадают, как только человек попробовал сам */
+#hint{position:fixed;inset:auto 0 0;z-index:3;pointer-events:none;display:none;color:#fff;font-weight:600}#hint.on{display:block}#hint span{background:#1b2c4ae0;padding:9px 14px;transition:opacity .5s}#hint .ok{opacity:0}
+#hk{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;padding:0 var(--r) var(--b) 460px}#ht{display:none}.touch #hk{display:none}
+.touch #ht{display:block}#ht span{position:absolute;bottom:calc(var(--b) + 152px);width:calc(50vw - 24px);max-width:230px;line-height:1.3;font-size:15px}#h1t{left:var(--l)}#h2t{right:var(--r)}
+kbd{font:700 13px Heebo,Arial,sans-serif;background:var(--paper);color:var(--ink);padding:2px 8px;margin-right:3px;display:inline-block}
+#joy.on~#hint #h1t{opacity:0}
+.clean .hud,.clean #map,.clean #joy{display:none!important}
+
+/* ---- окна поверх игры: меню, карта, находки, источники ---- */
+#veil{position:fixed;inset:0;z-index:4;background:#101c338c;display:none}[data-pan] #veil{display:block}[data-pan] #joy,[data-pan] #hint,[data-pan] #ride,[data-pan] #gs,[data-pan] #card{display:none}
+#menu{position:fixed;inset:0 0 0 auto;width:min(400px,100vw);z-index:7;background:var(--paper);padding:var(--t) max(22px,env(safe-area-inset-right)) var(--b) 22px;overflow:auto;display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain}
+#menu h2{margin:0;font-size:30px;line-height:44px}#res{background:var(--sun);color:#241703;font-size:19px;min-height:56px;flex:none}#res:hover{background:#efb552}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}.two button,.seg button{background:#1b2c4a14;padding:0 8px}.two button:hover,.seg button:hover{background:#1b2c4a24}
+.fld{font-weight:600;display:grid;gap:6px}.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}.seg button{font-size:14px}#menu .on,#menu .on:hover{background:var(--tile);color:#fff}
+#sens{width:100%;height:36px;margin:0;accent-color:var(--tile)}.keys{margin:0;display:grid;grid-template-columns:auto 1fr;gap:7px 12px;font-size:15px;align-items:baseline}.keys dt{white-space:nowrap}.keys dd{margin:0}.keys kbd{background:#1b2c4a1f}.touch .kb,.tc{display:none}.touch .tc{display:grid}
+#ab{align-self:start;text-decoration:underline;text-underline-offset:3px;font-weight:400;font-size:14px;padding:0}
+#places,#mx{display:none}.bigmap #veil{background:var(--deep)}
+.bigmap #map{left:16px;top:16px;right:auto;width:calc(100vw - 312px);height:calc(100% - 32px);z-index:5}.bigmap #places{display:grid;gap:4px;position:fixed;right:16px;top:70px;bottom:16px;width:264px;z-index:5;overflow:auto;align-content:start;grid-auto-rows:max-content;overscroll-behavior:contain}.bigmap #mx{display:block;position:fixed;right:16px;top:16px;width:264px;z-index:6;background:var(--sun);color:#241703}
+#places button{background:var(--paper);padding:5px 12px 6px;text-align:start;display:grid;font-size:15px;line-height:1.3}#places span{font-size:14px;color:var(--tile);text-align:left;font-weight:400}#places i{font:700 15px Heebo,sans-serif;color:#fff;padding:10px 0 2px}
+.bigmap #st,.bigmap #side{display:none}
+.page{position:fixed;inset:0;z-index:10;background:var(--ink);color:#fff;overflow:auto;padding:clamp(18px,5vh,48px) clamp(18px,6vw,72px);user-select:text;overscroll-behavior:contain}.page h2{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 110px 6px 0}.page .px{position:fixed;right:14px;top:14px;background:var(--sun);color:#241703;padding:0 20px;z-index:9}#pc{color:#d5deeb;margin:0 0 22px}
+#ml{list-style:none;margin:14px 0 18px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px 14px}#ml .tr{width:100%;display:grid;text-align:start;padding:9px 16px 10px;background:#ffffff14;color:#fff;line-height:1.3}#ml .tr:hover{background:#ffffff26}#ml .tr b{font:700 18px "Frank Ruhl Libre",Georgia,serif;overflow-wrap:anywhere}#ml .tr span{font-size:15px;font-weight:400;color:#c3cfe2}#ml .tr.on,#ml .tr.on:hover{background:var(--sun);color:#241703}#ml .tr.on span{color:#4a3208}#mus .fld{max-width:560px;margin:18px 0}#mus .seg button{background:#ffffff14;color:#fff}#mus .seg .on{background:var(--tile)}.ofl{display:inline-grid;position:relative;place-content:center;min-height:48px;padding:0 22px;background:var(--paper);color:var(--ink);font-weight:600;cursor:pointer}.ofl input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}.ofl:focus-within{outline:3px solid var(--sun);outline-offset:2px}#mus .cr{margin-top:8px}#pl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:20px 32px}#pl li{border-top:3px solid #ffffff3a;padding-top:10px;color:#b9c6da}#pl li.got{border-color:var(--sun);color:#fff}#pl b{display:block;font:700 19px "Frank Ruhl Libre",Georgia,serif}#pl span{font-size:15px}
+.cr{max-width:60em;color:#d5deeb;margin:12px 0 24px}#cl{padding:0;list-style:none;font-size:14px;color:#b9c6da;columns:3 280px;column-gap:32px}#cl li{margin-bottom:8px;break-inside:avoid;overflow-wrap:anywhere}#cl a{color:#fff}
+
+@media(max-height:680px) and (min-width:721px){#pan{gap:10px}h1{font-size:44px}#from legend{margin-bottom:5px}#go{min-height:52px}}
+/* ---- телефон ---- */
+@media(max-width:720px),(max-height:520px){
+#map{width:100px;height:100px;border-width:3px}#side{width:100px;top:calc(var(--t) + 104px)}#side button{padding:0 4px;font-size:14px}#side kbd{display:none}
+#st{min-width:110px;padding:3px 12px 4px}#sh{font-size:18px}
+#gs,#gx,#ride{left:auto;right:var(--r);transform:none;bottom:calc(var(--b) + 30px);padding:0 18px;max-width:48vw;white-space:normal}#gx{max-width:60vw}
+#card{top:var(--t);bottom:auto;width:min(380px,calc(100vw - var(--l) - var(--r) - 110px));padding:10px 38px 12px 13px;transform:translateY(calc(-100% - 40px))}#pn{font-size:19px}#ph{font-size:16px}#pt{font-size:14px;line-height:1.35}#x{right:0;top:0}body:has(#card.on) #st{visibility:hidden}[dir=rtl] #card{padding-right:13px;padding-left:38px}[dir=rtl] #x{left:0}
+#note{top:auto;bottom:calc(var(--b) + 200px);transform:translate(-50%,30px)}
+}
+@media(max-width:720px) and (orientation:portrait){
+#pic img{height:58%;object-position:50% 62%}#pan{inset:auto 0 0;max-height:100%;width:auto;padding:90px max(20px,env(safe-area-inset-right)) var(--b) max(20px,env(safe-area-inset-left));gap:14px;background:linear-gradient(#101c3300,#101c33c0 100px,#101c33f0 190px,#101c33 260px)}
+h1{font-size:clamp(34px,10.4vw,46px)}#pan p{font-size:16px}#from span{font-size:14px;padding:4px 10px}#src{margin-top:-6px}#pan:before,#pan:after{display:none}
+.bigmap #map{left:10px;top:calc(var(--t) + 50px);width:calc(100vw - 20px);height:calc((100vw - 20px)*.82)}.bigmap #mx{left:10px;right:10px;width:auto;top:var(--t)}.bigmap #places{left:10px;right:10px;width:auto;top:calc(var(--t) + 58px + (100vw - 20px)*.82);bottom:var(--b)}
+#menu{inset:auto 0 0;width:auto;max-height:100%}
+}
+@media(max-width:720px) and (max-height:700px) and (orientation:portrait){#pan p{display:none}#pan{gap:11px}}
+@media(max-height:520px){
+#pan{padding-left:max(24px,env(safe-area-inset-left));gap:9px;width:min(600px,76vw);background:linear-gradient(90deg,#101c33f2 72%,#101c3300)}h1{font-size:30px}h1 br{display:none}#pan p,#from legend{display:none}#from{grid-template-columns:repeat(3,1fr);max-width:none;gap:5px}#from span{min-height:40px;font-size:13px;padding:2px 9px}#go{min-height:50px;max-width:none}#prog{max-width:none}#src button{min-height:32px}
+.bigmap #places{width:240px;top:66px}.bigmap #mx{width:240px}.bigmap #map{width:calc(100vw - 276px);height:calc(100% - 20px);left:10px;top:10px}
+}
+@media(max-height:520px) and (orientation:landscape){#ht span{bottom:calc(var(--b) + 30px)}#h1t{left:calc(var(--l) + 150px)}}
+[dir=rtl] #places span[lang=he]{display:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.core.js">
+<link rel="modulepreload" href="js/audio.js">
+<link rel="modulepreload" href="js/catpose.js">
+<link rel="modulepreload" href="js/cats.js">
+<link rel="modulepreload" href="js/city.js">
+<link rel="modulepreload" href="js/core.js">
+<link rel="modulepreload" href="js/credits.js">
+<link rel="modulepreload" href="js/drive.js">
+<link rel="modulepreload" href="js/files.js">
+<link rel="modulepreload" href="js/finds.js">
+<link rel="modulepreload" href="js/flags.js">
+<link rel="modulepreload" href="js/fx.js">
+<link rel="modulepreload" href="js/gate.js">
+<link rel="modulepreload" href="js/geo.js">
+<link rel="modulepreload" href="js/gi.js">
+<link rel="modulepreload" href="js/input.js">
+<link rel="modulepreload" href="js/jaffa.js"><link rel="modulepreload" href="js/jfac.js"><link rel="modulepreload" href="js/jafdata.js">
+<link rel="modulepreload" href="js/kotel.js">
+<link rel="modulepreload" href="js/life.js">
+<link rel="modulepreload" href="js/market.js">
+<link rel="modulepreload" href="js/net.js">
+<link rel="modulepreload" href="js/oldcity.js">
+<link rel="modulepreload" href="js/music.js"><link rel="modulepreload" href="js/around.js"><link rel="modulepreload" href="js/mill.js"><link rel="modulepreload" href="js/olives.js"><link rel="modulepreload" href="js/flora.js"><link rel="modulepreload" href="js/people.js">
+<link rel="modulepreload" href="js/post.js">
+<link rel="modulepreload" href="js/props.js">
+<link rel="modulepreload" href="js/siddur.js">
+<link rel="modulepreload" href="js/gadget.js">
+<link rel="modulepreload" href="js/splat.js">
+<link rel="modulepreload" href="js/street.js">
+<link rel="modulepreload" href="js/traffic.js">
+<link rel="modulepreload" href="js/trees.js">
+<link rel="modulepreload" href="js/plates.js"><link rel="modulepreload" href="js/veh.js">
+<link rel="modulepreload" href="js/ways.js">
+<link rel="modulepreload" href="js/groups.js">
+</head><body>
+<div id="load"><picture id="pic"><source media="(orientation:portrait)" srcset="shots/mahane_p.webp"><img src="shots/mahane_l.webp" alt="" fetchpriority="high"></picture>
+<div class="top lng" role="group" aria-label="Язык"><button data-l="ru" lang="ru">Русский</button><button data-l="en" lang="en" dir="ltr">English</button><button data-l="he" lang="he" dir="rtl">עברית</button></div>
+<div id="pan"><h1>Прогулка<br> по&nbsp;Иерусалиму</h1><p>Рынок, трамвай на улице Яффо, базары Старого города и Стена Плача.</p>
+<fieldset id="from"><legend>Откуда начнём?</legend><label><input type="radio" name="from" value="mahane" checked><span>Рынок Махане-Иегуда</span></label><label><input type="radio" name="from" value="center"><span>Улица Яффо</span></label><label><input type="radio" name="from" value="jaffa"><span>Яффские ворота</span></label><label><input type="radio" name="from" value="david"><span>Базар на улице Давида</span></label><label><input type="radio" name="from" value="kotel"><span>Стена Плача</span></label><label><input type="radio" name="from" value="mill"><span>Мельница Монтефиоре</span></label><label><input type="radio" name="from" value="olives"><span>Вид с Масличной горы</span></label></fieldset>
+<button id="go">Выйти на улицу</button>
+<div id="prog"><div id="bar"><div id="lb"></div></div><div id="ls" role="status">Загружаю город…</div></div>
+<div id="src"><button id="abo">Источники и авторы</button><span>© OpenStreetMap contributors</span></div></div></div>
+<script>/* первый экран отвечает сразу, не дожидаясь игры */
+var START={k:'mahane',go:false};(function(){var f=document.getElementById('from'),g=document.getElementById('go'),pic=document.getElementById('pic'),p=null;try{p=(JSON.parse(localStorage.getItem('jer-set'))||{}).pos}catch(e){}
+var names=[].map.call(f.querySelectorAll('input'),function(i){return i.value});
+function show(k){START.k=k;var s=k==='last'?(names.indexOf(p.k)>=0?p.k:'center'):k,i=new Image,v=matchMedia('(orientation:portrait)').matches?'_p':'_l';i.onload=i.onerror=function(){if(START.k!==k)return;pic.children[0].srcset='shots/'+s+'_p.webp';pic.children[1].src='shots/'+s+'_l.webp'};i.src='shots/'+s+v+'.webp'}
+if(p&&isFinite(p.x)&&isFinite(p.z)&&p.n){if(p.k==='holy')p.n='Кардо и крытые базары';var l=document.createElement('label');l.className='last';l.innerHTML='<input type="radio" name="from" value="last" checked><span></span>';l.lastChild.textContent='Там, где остановились: '+p.n;f.insertBefore(l,f.children[1]);show('last')}
+f.addEventListener('change',function(e){show(e.target.value);dispatchEvent(new Event('startpick'))});
+g.addEventListener('click',function(){if(window.READY||START.go)return;START.go=true;g.classList.add('wait');g.textContent='Выйдем, как только загрузится'})})()</script>
+<canvas id="c" tabindex="0" aria-label="Трёхмерный вид города"></canvas>
+<div id="note" role="status"></div>
+<div id="st" class="hud" hidden><div id="sh" lang="he"></div><div id="sa" lang="ar"></div><div id="se" lang="en"></div></div>
+<div id="veil"></div><button id="mx">Закрыть карту</button><div id="places"></div><canvas id="map" aria-label="Карта, нажмите, чтобы открыть"></canvas>
+<div id="side" class="hud"><button id="mn">Меню</button><button id="auto" aria-pressed="false">Вести меня</button></div>
+<button id="ride" class="hud" hidden>Сесть в трамвай</button>
+<button id="gs" class="hud" hidden>Войти в живое фото</button><button id="gx" class="hud">Вернуться в игру</button><div id="gt" class="hud"></div>
+<div id="card" class="hud"><button id="x" aria-label="Закрыть">×</button><div id="ph" lang="he"></div><div id="pn"></div><div id="pt"></div></div>
+<div id="joy"><div id="kn"></div></div>
+<div id="hint"><div id="ht"><span id="h1t">Ведите пальцем, чтобы идти. Дальше за кольцо: бегом</span><span id="h2t">Ведите пальцем, чтобы осмотреться</span></div><div id="hk"><span id="h1k"><bdi dir="ltr"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></bdi> идти, с <kbd>Shift</kbd> бегом</span><span id="h2k">Смотреть: мышь</span><span id="h3k"><kbd>Esc</kbd> меню</span></div></div>
+<section id="menu" hidden aria-label="Меню"><h2>Меню</h2><button id="res">Продолжить прогулку</button>
+<div class="two"><button id="mb">Карта и места</button><button id="fb">Находки</button></div>
+<div class="fld">Язык<div class="seg lng" role="group"><button data-l="ru" lang="ru">Русский</button><button data-l="en" lang="en" dir="ltr">English</button><button data-l="he" lang="he" dir="rtl">עברית</button></div></div>
+<div class="fld">Время суток<div id="time" class="seg"></div></div>
+<div class="two"><button id="rn" aria-pressed="false">Дождь</button><button id="snd" aria-pressed="true">Звук</button></div>
+<button id="mub">Музыка</button>
+<div class="fld">Графика<div id="gq" class="seg"></div></div>
+<label class="fld">Скорость обзора<input id="sens" type="range" min="0.4" max="2.2" step="0.1" value="1"></label>
+<button id="fs" class="seg" hidden style="background:#1b2c4a14;flex:none;place-content:center">Во весь экран</button>
+<dl class="keys kb"><dt><bdi dir="ltr"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></bdi></dt><dd>идти, с <kbd>Shift</kbd> бегом</dd><dt>Мышь</dt><dd>смотреть, ещё можно стрелками <bdi dir="ltr"><kbd>←</kbd><kbd>→</kbd></bdi></dd><dt><kbd>E</kbd></dt><dd>сесть в трамвай, войти в живое фото</dd><dt><kbd>G</kbd></dt><dd>идти по маршруту к Стене Плача</dd><dt><kbd>M</kbd> <kbd>F</kbd></dt><dd>карта, находки</dd><dt><kbd>T</kbd> <kbd>R</kbd></dt><dd>время суток, дождь</dd><dt><kbd>H</kbd></dt><dd>убрать всё с экрана</dd></dl>
+<dl class="keys tc"><dt>Левая половина</dt><dd>идти, дальше за кольцо бегом</dd><dt>Правая половина</dt><dd>осмотреться</dd><dt>Вести меня</dt><dd>сам идёт к Стене Плача, смотреть можно</dd></dl>
+<button id="ab">Источники и авторы</button></section>
+<section id="pass" class="page" hidden aria-label="Находки"><h2>Находки</h2><p id="pc"></p><ul id="pl"></ul><button id="px" class="px">Закрыть</button></section>
+<section id="mus" class="page" hidden aria-label="Музыка"><h2>Музыка</h2><div class="fld">Уличные музыканты<div id="mw" class="seg"></div></div><p>Нажмите на мелодию, чтобы она играла всю прогулку. Ещё раз: остановить.</p><ul id="ml"></ul><label class="ofl"><span>Добавить свою песню</span><input id="mof" type="file" accept="audio/*"></label><p class="cr">Файл остаётся на вашем устройстве.</p><button id="mup" class="px">Закрыть</button></section>
+<section id="about" class="page" hidden aria-label="Источники и авторы"><h2>Из чего сделан город</h2><p class="cr">Контуры домов, улицы и вывески: © участники OpenStreetMap и Overture Maps. Рельеф: Copernicus DEM. Окрестности: изменённые данные Copernicus Sentinel 2026. Люди: Microsoft Rocketbox (MIT). Часть материалов: Poly Haven (CC0). Камень, двери, окна и прилавки сняты в Иерусалиме и Израиле, фото взяты с Викисклада, обрезаны и подогнаны под стены. Текстуры из снимков CC BY-SA доступны по той же лицензии. Живые фото собраны из снимков Mapillary методом Gaussian Splatting (авторы ниже, CC BY-SA 4.0), расстановка кафе, деревьев и прочего сверена со снимками Mapillary и KartaView. Модели транспорта и животных со Sketchfab упрощены и перекрашены, записи с Freesound обрезаны и закольцованы.</p><ul id="cl"></ul><button id="ax" class="px">Закрыть</button></section>
+<script type="module" src="js/main.js"></script>
+</body></html>

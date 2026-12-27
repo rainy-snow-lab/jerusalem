@@ -1,0 +1,6 @@
+// сдвиг ступней у каждой фигуры в движениях pray и bow, см
+import * as T from 'three';import fs from 'fs';const O='/root/work/av/out/',J=JSON.parse(fs.readFileSync(O+'people.json')),nj=J.joints.length,st=nj*4+4,C={};for(const s of 'mf'){const b=fs.readFileSync(O+'clips_'+s+'.bin');C[s]=new Int16Array(b.buffer,b.byteOffset,b.length/2)}
+const F=['Bip01 L Foot','Bip01 R Foot'].map(n=>J.joints.indexOf(n));const R=[];
+for(const a of J.avatars){const c=C[a.sx],H=a.rest[0][1];for(const k of['pray','bow']){const e=F.map(()=>[[9,9,9],[-9,-9,-9]]);for(let f=J.clips[k].o;f<J.clips[k].o+J.clips[k].n;f++){const b=f*st,W=[];for(let i=0;i<nj;i++){const r=a.rest[i],q=new T.Quaternion(c[b+i*4],c[b+i*4+1],c[b+i*4+2],c[b+i*4+3]).normalize(),v=i?new T.Vector3(r[0],r[1],r[2]):new T.Vector3(c[b+nj*4],c[b+nj*4+1],c[b+nj*4+2]).multiplyScalar(H/16000),m=new T.Matrix4().compose(v,q,new T.Vector3().setScalar(r[3]));W[i]=J.parents[i]<0?m:W[J.parents[i]].clone().multiply(m)}
+F.forEach((j,z)=>{const p=W[j].elements.slice(12,15);p.forEach((x,i)=>{e[z][0][i]=Math.min(e[z][0][i],x);e[z][1][i]=Math.max(e[z][1][i],x)})})}R.push([a.id,k,Math.max(...e.flatMap(q=>q[0].map((x,i)=>(q[1][i]-x)*100)))])}}
+R.sort((a,b)=>b[2]-a[2]);console.log(R.length,R.slice(0,14).map(r=>r[0]+' '+r[1]+' '+r[2].toFixed(1)).join(', '))

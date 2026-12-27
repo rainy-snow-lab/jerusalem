@@ -1,0 +1,1 @@
+(()=>{const o=[];for(const [k,e] of QQ){if(e.length<2)continue;const a=e[0];for(let i=1;i<e.length;i++)if(a[0]*e[i][0]+a[1]*e[i][1]<-.95){o.push(a);break}}const by={};for(const q of o){(by[q[6]]||=[]).push([+q[3].toFixed(0),+q[5].toFixed(0),+q[2].toFixed(1)])}return {tot:QQ.size,by}})()

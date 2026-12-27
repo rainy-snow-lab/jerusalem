@@ -1,0 +1,1 @@
+[{"go": "kotel", "x": 584, "z": -15, "n": "kotel", "js": "G.post.dof=G.post.mb=false;m.pitch=.05;m.yaw=-1.6+.12;"}, {"go": "mill", "n": "mill", "js": "G.post.dof=G.post.mb=false;m.pitch=.16;m.yaw+=.12;"}]

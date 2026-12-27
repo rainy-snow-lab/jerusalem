@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+# промежуточные файлы с подписанными ссылками Mapillary
+build/v19/jf/C.pkl
+build/v19/jf/st.tar
+build/v19/jf/meta.json

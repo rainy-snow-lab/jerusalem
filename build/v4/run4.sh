@@ -1,0 +1,1 @@
+(for k in "$@"; do python3 -I -c "import sys;sys.path.insert(0,'/root/work/scripts');sys.argv=['x']+'$k'.split();exec(open('/root/work/scripts/stone4.py').read())" & done; wait) 2>&1 | grep -v "^$" | tail -20

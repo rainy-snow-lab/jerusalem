@@ -1,0 +1,14 @@
+import {createRequire} from 'module';const require=createRequire('/opt/node22/lib/node_modules/');const {chromium}=require('playwright');import fs from 'fs';import http from 'http';import path from 'path';
+const R=process.env.ROOT||'/root/work/game',T='/root/work/av/tools/node_modules/three/build/',mt={js:'text/javascript',html:'text/html',json:'application/json',jpg:'image/jpeg'};
+const srv=http.createServer((q,s)=>fs.readFile(path.join(R,decodeURI(q.url.split('?')[0])),(e,d)=>{s.writeHead(e?404:200,{'content-type':mt[q.url.split('.').pop()]||''});s.end(d)})).listen(8157);
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']});
+const pg=await b.newPage({viewport:{width:320,height:200}});pg.on('pageerror',e=>console.log('[err]',e.stack.slice(0,500)));
+await pg.route('**/cdn.jsdelivr.net/**',r=>r.fulfill({path:T+(/core/.test(r.request().url())?'three.core.js':'three.module.js'),contentType:'text/javascript'}));
+await pg.goto('http://localhost:8157/index.html#test');await pg.waitForFunction('window.READY||window.ERR',null,{timeout:60000});
+
+
+console.log(await pg.evaluate(async()=>{const W=await import('./js/ways.js'),Pe=await import('./js/people.js');const E=G.D?.city?.edges||(await import('./js/core.js')).D.city.edges;const m=G.me,P=G.PP;const dv=v=>/^(haredi|rabbi|breslov|habad|dati|kotel)$/.test(v.w)||/^(boy|girl|kid1)/.test(v.id);
+const out=['улиц закрыто '+E.filter(e=>e.chr&&e.w>0).length+' из '+E.filter(e=>e.w>0).length,'стоящих религиозных в запретных местах '+P.stat.filter(o=>dv(o.av)&&W.shunned(o.x,o.z)).length+' из '+P.stat.filter(o=>dv(o.av)).length,'стоящих там всего '+P.stat.filter(o=>W.shunned(o.x,o.z)).length];window.FL=E.filter(e=>e.chr&&e.w>0).map(e=>e[6]);
+for(const [n,x,z] of [['храм',187,-150],['Мурістан',200,-80],['Крестный путь',500,-392],['Львиные',870,-460],['Дамасские',243,-540],['эль-Вад',470,-270],['Давида',200,-5],['Яффские',40,0],['армянский',92,200],['Хурва',377,170],['Котель',575,5],['Троица',-440,-480],['Новые ворота',-150,-290]]){m.x=x;m.z=z;m.y=G.gy(x,z);G.camera.position.set(x,m.y+1.7,z);G.camera.updateMatrixWorld();Pe.refill();let t=0,bad=0,on=0,rel=0,tot=0,wn=new Set;for(let k=0;k<30*45;k++){G.updateTrams(1/30,m);Pe.updatePeople(1/30,t,m);t+=1/30;if(k%15)continue;for(const a of P.people)if(a.on&&a.h!==null)for(const q of a.m||[a]){tot++;if(dv(q.av)){rel++;if(W.shunned(q.x,q.z)){bad++;wn.add(q.av.id+'@'+(q.x|0)+','+(q.z|0)+' e'+a.e[7])}}}on++}
+out.push(n+': людей '+(tot/on|0)+', религиозных '+(rel/on|0)+', в запретных '+(bad/on).toFixed(2)+' '+[...wn].slice(0,4).join(' '))}return out.join('\n')}));
+require('fs').writeFileSync('/tmp/fl.json',JSON.stringify(await pg.evaluate(()=>FL)));await b.close();process.exit(0)

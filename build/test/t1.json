@@ -1,0 +1,1 @@
+[{"n":"A","go":"jaffa","time":"day","t":1,"rel":1,"at":[-58,1.6,-26.5],"to":[-60,1.4,-30]},{"n":"B","go":"zion","t":1,"pitch":-0.9,"js":"const s=G.U.uSunD.value;G.me.yaw=Math.atan2(-s.x,-s.z)+.2"}]

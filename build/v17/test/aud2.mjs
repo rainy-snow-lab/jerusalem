@@ -1,0 +1,14 @@
+import {createRequire} from 'module';const require=createRequire('/opt/node22/lib/node_modules/');const {chromium}=require('playwright');import fs from 'fs';import http from 'http';import path from 'path';
+const R='/root/work/game',T='/root/work/av/tools/node_modules/three/build/',mt={js:'text/javascript',html:'text/html',json:'application/json',webp:'image/webp',jpg:'image/jpeg'};
+const srv=http.createServer((q,s)=>fs.readFile(path.join(R,decodeURI(q.url.split('?')[0])),(e,d)=>{s.writeHead(e?404:200,{'content-type':mt[q.url.split('?')[0].split('.').pop()]||''});s.end(d)})).listen(8155);
+const mob=process.argv[2]==='m',b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox','--autoplay-policy=no-user-gesture-required']});const cx=await b.newContext(mob?{viewport:{width:412,height:800},isMobile:true,hasTouch:true}:{viewport:{width:900,height:620}});const p=await cx.newPage();p.on('pageerror',e=>console.log('[err]',e.stack.slice(0,500)));p.on('console',m=>{if(/музык|Error|error/.test(m.text()))console.log('[c]',m.text().slice(0,300))});
+await p.route('**/cdn.jsdelivr.net/**',r=>r.fulfill({body:fs.readFileSync(T+(/core/.test(r.request().url())?'three.core.js':'three.module.js')),contentType:'text/javascript'}));
+await p.goto('http://localhost:8155/index.html#test');await p.waitForFunction('window.READY||window.ERR',null,{timeout:90000});
+const w=ms=>new Promise(r=>setTimeout(r,ms));
+console.log(JSON.stringify(await p.evaluate(async()=>{const o={};document.getElementById('load').hidden=true;G.Au.startAudio();const wait=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<40&&!G.Au.dbg().ok;i++)await wait(250);
+ for(const b of G.D.bands){G.me.x=b.px+Math.sin(b.h)*5;G.me.z=b.pz+Math.cos(b.h)*5;G.me.y=G.gy(G.me.x,G.me.z);G.frame(0,false);let t=0;for(;t<60;t++){G.sound();if(b.on)break;await wait(150)}for(let i=0;i<8;i++){G.sound();await wait(150)}const d=G.Au.dbg();o[b.k]=[b.on?.k,d.db,d.peak]}
+ G.Au.music.mode='off';for(let i=0;i<6;i++){G.sound();await wait(150)}o.off=[G.D.bands.some(b=>b.on),G.Au.dbg().db];return o})));
+// меню музыки
+await p.evaluate(()=>{G.panel('mus')});await w(400);await p.screenshot({path:`/tmp/mus_${mob?'m':'d'}.png`});await p.click('#ml li:nth-child(4) button');await w(2500);console.log('анзем',await p.evaluate(()=>[G.Au.music.now,G.Au.dbg().db,document.querySelector('#ml .on b')?.textContent]));
+await p.setInputFiles('#mof','/root/work/music/evening.mp3');await w(2500);console.log('свой',await p.evaluate(()=>[G.Au.music.now,document.querySelector('#ml .on b')?.textContent]));await p.setInputFiles('#mof','/root/work/game/index.html').catch(()=>{});await w(1200);console.log('не тот файл',await p.evaluate(()=>[G.Au.music.now,document.getElementById('note').textContent]));
+await b.close();process.exit(0)

@@ -1,0 +1,17 @@
+import {createRequire} from 'module';const require=createRequire('/opt/node22/lib/node_modules/');const {chromium}=require('playwright');import fs from 'fs';import http from 'http';import path from 'path';
+const R='/root/work/game',three=fs.readFileSync('/root/work/av/tools/node_modules/three/build/three.module.js'),core=fs.readFileSync('/root/work/av/tools/node_modules/three/build/three.core.js');
+const mt={js:'text/javascript',html:'text/html',json:'application/json',png:'image/png',jpg:'image/jpeg',webp:'image/webp',bin:'application/octet-stream'};
+const srv=http.createServer((q,s)=>{const p=path.join(R,decodeURI(q.url.split('?')[0]));fs.readFile(p,(e,d)=>{s.writeHead(e?404:200,{'content-type':mt[p.split('.').pop()]||''});s.end(d)})}).listen(+(process.env.P||8123));
+const [,,shots,out='s',W=960,H=540]=process.argv;
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--autoplay-policy=no-user-gesture-required','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']});
+const pg=await b.newPage({viewport:{width:+W,height:+H}});pg.on('console',m=>{const t=m.text();if(/Shader Error/.test(t)){const e=t.split('\n').filter(l=>/^ERROR|^>/.test(l)).join('\n').slice(0,900);if(!globalThis.SE)globalThis.SE=new Set;if(!SE.has(e)){SE.add(e);console.log('[shader]',e)}return} if(!/GPU stall|swiftshader|useProgram|PLANTS|CATS/i.test(t))console.log('[c]',t.slice(0,1500))});pg.on('pageerror',e=>console.log('[err]',e.stack.slice(0,900)));
+await pg.route('**/cdn.jsdelivr.net/**',r=>r.fulfill({body:/core/.test(r.request().url())?core:three,contentType:'text/javascript'}));
+await pg.goto(`http://localhost:${process.env.P||8123}/index.html#test`);
+await pg.waitForFunction('window.READY||window.ERR',null,{timeout:150000}).catch(e=>console.log('timeout'));const er=await pg.evaluate('window.ERR');if(er){console.log(er);process.exit(1)}
+await pg.evaluate(()=>{document.getElementById('load').hidden=true;G.size();G.renderer.setPixelRatio(1);G.renderer.setSize(innerWidth,innerHeight,false)});
+
+await pg.evaluate(async()=>{G.begin();window.W=ms=>new Promise(r=>setTimeout(r,ms));await W(1500)});
+const T=process.argv[2]==='a'?[['mahane'],['center'],['zion'],['jaffa'],['cardo']]:[['holy'],['kotel'],['mill'],['jaffa','night'],['center','rain']];
+for(const [k,o] of T){const r=await pg.evaluate(async([k,o])=>{G.go(k,true);if(o==='night'){document.querySelector('#time button[data-k=night]').click()}if(o==='rain'){document.querySelector('#time button[data-k=day]').click();G.wet=true}for(let i=0;i<60;i++)G.frame(.05,false);if(k==='center'){const T=G.trams[0];let n=0;while(n++<6000&&!(Math.hypot(T.x-G.me.x,T.z-G.me.z)<45&&T.v>4))G.updateTrams(.05,G.me)}for(let i=0;i<34;i++){G.frame(.06,false);if(i%6==0)G.hud();G.sound();if(i%6==3)G.Au.step({stone:true});await W(70)}const d=G.Au.dbg();return JSON.stringify(d)},[k,o]);console.log(k,o||'',r)}
+const c=await pg.evaluate(async()=>{const T=G.trams[0];T.ride=true;T.wait=4;G.me.ride=T;G.me.rh=T.fh;for(let i=0;i<40;i++){G.frame(.2,false);G.sound();await W(40)}const a=G.Au.dbg();G.me.ride=null;T.ride=false;const q=G.D.cats[3];G.me.x=q.x+1;G.me.z=q.z;G.me.y=G.gy(q.x,q.z);for(let i=0;i<20;i++){G.frame(.05,false);G.sound();await W(40)}G.Au.meow(q);G.Au.flap();G.Au.tramBell(.8,T);G.Au.chime();await W(300);return JSON.stringify([a,G.Au.dbg()])});console.log('tram,cat',c);
+await b.close();srv.close();process.exit(0)

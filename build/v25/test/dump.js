@@ -1,0 +1,2 @@
+(()=>{const D=G.D,ch=G.chunks;const runs=[];for(const c of ch.values())for(const w of c.w||[]){const a=w.F.p(0,0),b=w.F.p(w.l,0);runs.push([a[0],a[2],b[0],b[2],w.h,w.back?1:0])}
+return{infill:D.city.infill,skip:[...D.infSkip],runs,bld:D.bld.map((b,i)=>b.skip?null:[b[0],b[1],b[3],b[4],b[5],b[6],b[8]]),edges:D.city.edges.map(e=>[e[2],e[3],e[4],e[5],e[6]]),cwall:D.city.cwall,gh:D.city.infill.map(([h,p])=>{const o=[];for(let i=0;i<p.length;i+=2)o.push(+G.gy(p[i],p[i+1]).toFixed(2));return o})}})()

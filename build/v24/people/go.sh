@@ -1,0 +1,1 @@
+cd /root/work/av/tools; timeout 110 node av.mjs $1 2>&1 | grep -v "^joints\|stride\|^hand\|^total" | cut -c1-300; cd ../view; I=$(echo $1|cut -d, -f1-9); A=${2:-0,40,90,180}; timeout 100 node v.mjs a.jpg ${3:-400} ${4:-440} $(echo $A|tr , '\n'|wc -l) "'$I'.split(',').flatMap(id=>[$A].map(a=>({id,a,${5:-d:.95}})))"

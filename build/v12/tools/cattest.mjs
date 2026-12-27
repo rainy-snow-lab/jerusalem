@@ -1,0 +1,3 @@
+import * as C from './catrig.mjs';import {execSync} from 'child_process';execSync('cp /root/work/game/js/catpose.js catpose.mjs');const {poser,CLIPS}=await import('./catpose.mjs');import * as T from 'three';
+const R=C.REST.map(C.pos),par=C.J.map(j=>j.p),pose=poser(R,par);const L=[];for(const a of process.argv[2].split(',')){const[c,f]=a.split(':');const[A,P]=pose(c,+f);const S=R.map((r,i)=>new T.Matrix4().makeRotationFromQuaternion(A[i]).setPosition(P[i]).multiply(new T.Matrix4().makeTranslation(-r.x,-r.y,-r.z)));const m=C.skin(S);let y=9;for(let i=1;i<m[0].length;i+=3)y=Math.min(y,m[0][i]);console.log(a,'низ',y.toFixed(3),'лапы',[16,21,32,37].map(i=>P[i].y.toFixed(2)+'/'+P[i].z.toFixed(2)).join(' '));L.push(m)}
+await C.view(L,'/tmp/cv.jpg');process.exit(0)
