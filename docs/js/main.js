@@ -1,4 +1,4 @@
-import { bin, THREE, D, U, Q, initCore, renderer, scene, camera, setTime, TIMES, updateSun, gy, clamp, lerp } from './core.js';
+import { bin, THREE, D, U, Q, initCore, renderer, scene, camera, sun, setTime, TIMES, updateSun, gy, clamp, lerp } from './core.js';
 import { json, jz, bz, bitmap, net, preload } from './net.js';
 import { buildFlags, loadFlag } from './flags.js';
 import { signTexture, sign, loadTextures } from './geo.js';
@@ -11,7 +11,7 @@ import { refill, loadPeople, initGraph, initPeople, updatePeople, setCrowd, rout
 import { loadVeh } from './veh.js';
 import { buildGroups, GROUPS } from './groups.js';
 import { buildCars, updateCars, moving, parkedCars } from './traffic.js';
-import { buildTrams, updateTrams, trams, setBell, setSay, setYou, walkTram, inTram, tramWall, nearDoor, doorsOpen, freeSeat, seatAt, doorFor, way, toTram, STOPS } from './tram.js';
+import { buildTrams, updateTrams, trams, setBell, setSay, setYou, walkTram, inTram, tramWall, nearDoor, doorsOpen, freeSeat, seatAt, doorFor, way, toTram, tramMoving, STOPS } from './tram.js';
 import * as Li from './life.js';
 import { buildStreet, streetNear } from './street.js';
 import { buildTrees, treesNear } from './trees.js';
@@ -109,8 +109,8 @@ let last = 0, sh = 0, clock = 0, warm = 6; // до старта рисуем т�
 const solid = () => pan && pan !== 'menu';
 export function frame(dt, show = true) {
   turnStep(dt, look); if (splat.on) { const { f, r, run } = axes(); stepSplat(camera, dt, f, r, run); if (show) drawSplat(camera); return }
-  clock += dt; U.uTime.value = clock; move(dt); zoomStep(dt); camera.updateMatrixWorld(); stream(me, started ? 4 : 12); Pr.cullCells(me); updateOlivet(me); treesNear(me); oldNear(me); streetNear(me); updateTrams(dt, me); updatePeople(dt, clock, me); updateCars(dt, me); Li.updateLife(dt, clock, me); updateCats(dt, me, camera); if (started) updateFinds(dt, clock, me); updateMill(dt);
-  const sy = Math.max(me.y, gy(me.x, me.z)); if (sh++ % (Q.mobile ? 3 : 2) === 0) { updateSun({ x: me.x, y: sy, z: me.z }); renderer.shadowMap.needsUpdate = true } updateGI(me); U.uCam.value.copy(camera.position); post.rain = updateFx(dt, wet_, cover, tk === 'night'); if (flash > 0) { flash = Math.max(0, flash - dt * 2.4); post.flash = flash * (.6 + .4 * Math.sin(clock * 47)) } if (show) draw(camera, dt)
+  clock += dt; U.uTime.value = clock; /* сначала вагон, потом камера в нём: иначе камера отстаёт на кадр и салон дёргается */ updateTrams(dt, me); move(dt); zoomStep(dt); camera.updateMatrixWorld(); stream(me, started ? 4 : 12); Pr.cullCells(me); updateOlivet(me); treesNear(me); oldNear(me); streetNear(me); updatePeople(dt, clock, me); updateCars(dt, me); Li.updateLife(dt, clock, me); updateCats(dt, me, camera); if (started) updateFinds(dt, clock, me); updateMill(dt);
+  const sy = Math.max(me.y, gy(me.x, me.z)); { /* рядом с едущим трамваем тени считаются каждый кадр, иначе они отстают от вагона и дрожат */ const fast = dt > 0 && tramMoving(me, 50), full = sh++ % (Q.mobile ? fast ? 2 : 3 : fast ? 1 : 2) === 0; if (full || fast) { const far = updateSun({ x: me.x, y: sy, z: me.z }); sun.shadow.autoUpdate = full || far; renderer.shadowMap.needsUpdate = true } } updateGI(me); U.uCam.value.copy(camera.position); post.rain = updateFx(dt, wet_, cover, tk === 'night'); if (flash > 0) { flash = Math.max(0, flash - dt * 2.4); post.flash = flash * (.6 + .4 * Math.sin(clock * 47)) } post.still = !!me.ride; if (show) draw(camera, dt)
 }
 function loop(t) { requestAnimationFrame(loop); const raw = t - last; last = t; if (paused) return; const dt = Math.min(.05, raw / 1000); frame(dt, !solid() && (started || warm-- > 0)); fa = fa * .97 + Math.min(raw, 200) * .03; if (started && ++fr % 90 === 0 && qual.auto !== false) { if (fa > 30 && qual.pr > .7) { qual.pr = Math.max(.7, Math.min(Q.mobile ? Q.cap || 1.25 : 9, qual.pr, devicePixelRatio) - .2); size(); fa = 22; if (qual.pr < 1.1 && Q.mobile) U.uPom.value = .5; if (qual.pr < 1.1) { setCrowd(Q.mobile ? 30 : 80); setDetail(Q.mobile ? 75 : 100) } } } if (started && fr % 6 === 0 && !splat.on) hud(); if (started && fr % 240 === 0) keep(); if (fr % 4 === 1 && started) sound() }
 function move(dt) {
@@ -154,7 +154,7 @@ function rideStep(dt) {
     const k = 1 - Math.exp(-dt * 11); me.vx = lerp(me.vx, vb, k); me.vz = lerp(me.vz, vo, k); if (walkTram(T, me, me.vx, me.vz, dt)) { const e = inTram(T, me.tb, me.to, Tq), x = e.x, z = e.z; offTram(); me.x = x; me.z = z; const p = { x, z }; collide(p, .34); me.x = p.x; me.z = p.z; me.vx = me.vz = 0; return }
   }
   const v = Math.hypot(me.tb - ob, me.to - oo); if (me.seat === null && v) { const b0 = Math.floor(me.bob / Math.PI); me.bob += v * 2.6; if (Math.floor(me.bob / Math.PI) !== b0) Au.step({ stone: false, wet: false, run: false }) }
-  const e = inTram(T, me.tb, me.to, Tq); me.x = e.x; me.z = e.z; me.hy = lerp(me.hy ?? e.y, e.y, Math.abs(me.to) > .9 ? 1 - Math.exp(-dt * 9) : 1 - Math.exp(-dt * 40)); me.y = me.hy; const sh = T.v * .0011; camera.position.set(e.x, me.y + me.eye + Math.sin(clock * 9.1) * sh + Math.abs(Math.cos(me.bob)) * .02 * Math.min(1, v / (dt || 1)), e.z); camera.rotation.set(me.pitch, me.yaw, Math.sin(clock * 2.3) * sh * .5)
+  const e = inTram(T, me.tb, me.to, Tq); me.x = e.x; me.z = e.z; me.hy = lerp(me.hy ?? e.y, e.y, Math.abs(me.to) > .9 ? 1 - Math.exp(-dt * 9) : 1 - Math.exp(-dt * 40)); me.y = me.hy; const sh = T.v * .0004; camera.position.set(e.x, me.y + me.eye + Math.sin(clock * 9.1) * sh + Math.abs(Math.cos(me.bob)) * .02 * Math.min(1, v / (dt || 1)), e.z); camera.rotation.set(me.pitch, me.yaw, Math.sin(clock * 2.3) * sh * .5)
 }
 function sit(i) { const T = me.ride; if (T.occ.has(i)) return; T.occ.set(i, me); me.seat = i; me.go = null; me.sitT = 0; me.vx = me.vz = 0; const s = seatAt(i), h = inTram(T, s.b, s.o, Tq).h + (s.f > 0 ? 0 : Math.PI); let d = h + Math.PI - me.yaw; d -= Math.round(d / 6.28318) * 6.28318; turnTo = { d, p: -.03 } }
 function stand() { const T = me.ride, s = seatAt(me.seat); T.occ.delete(me.seat); me.seat = null; me.tb = s.b + (s.f > 0 ? -.35 : .35); me.to = Math.sign(s.o) * .12; me.vx = me.vz = 0 }

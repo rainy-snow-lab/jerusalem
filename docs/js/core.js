@@ -193,12 +193,16 @@ function buildShadowHeight() {
 }
 const v3 = new THREE.Vector3();
 let lastS = new THREE.Vector3(1e9, 0, 0);
+/** Сдвигает карту теней целыми её точками: края теней не дрожат, когда человек едет или идёт. */
+const sr = new THREE.Vector3(), su = new THREE.Vector3();
+function snapS(t, l) { const c = l.shadow.camera, q = (c.right - c.left) / l.shadow.mapSize.x, d = sunDir; sr.set(d.z, 0, -d.x).normalize(); su.crossVectors(d, sr); const a = t.dot(sr), b = t.dot(su); t.addScaledVector(sr, Math.round(a / q) * q - a).addScaledVector(su, Math.round(b / q) * q - b) }
 export function updateSun(p, force) {
   U.uCam.value.copy(camera.position); U.uEye.value.copy(p); const f = camera.getWorldDirection(v3).setY(0).normalize(), R = U.uShR.value, tx = p.x + f.x * R * .5, tz = p.z + f.z * R * .5;
   U.uEye.value.set(tx, p.y, tz); const g = 6;
-  if (force || Math.hypot(tx - lastS.x, tz - lastS.z) > g) { lastS.set(tx, p.y, tz); }
+  const mv = force || Math.hypot(tx - lastS.x, tz - lastS.z) > g; if (mv) { lastS.set(tx, p.y, tz); snapS(lastS, sun) }
   sun.target.position.copy(lastS); sun.position.copy(lastS).addScaledVector(sunDir, 200); sun.target.updateMatrixWorld(); U.uEye.value.copy(lastS);
-  { const r = U.uShN.value.x * .62, t = sunN.target.position; t.set(Math.round(p.x + f.x * r), p.y + 1, Math.round(p.z + f.z * r)); sunN.position.copy(t).addScaledVector(sunDir, 200); sunN.target.updateMatrixWorld() }
+  { const r = U.uShN.value.x * .62, t = sunN.target.position; t.set(p.x + f.x * r, p.y + 1, p.z + f.z * r); snapS(t, sunN); sunN.position.copy(t).addScaledVector(sunDir, 200); sunN.target.updateMatrixWorld() }
+  return mv
 }
 // ---------- высота земли: все координаты y в игре отсчитываются от 700 м над уровнем моря
 export function gy(x, z) {

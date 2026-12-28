@@ -2,6 +2,7 @@
 // Держит дистанцию, уступает на перекрёстках, пропускает людей и трамвай, соблюдает одностороннее движение.
 import { D, clamp } from './core.js';
 import { crowd, railDist } from './ways.js';
+import { tramZone } from './tram.js';
 import { along } from './people.js';
 import { V } from './veh.js';
 
@@ -67,19 +68,21 @@ const F = {}, B = {}; function place(c) { const a = SIZE[c.k][2]; while (c.i < c
 function trail(c) { const q = Math.sin(c.h), w = Math.cos(c.h), R = 3.62; c.hx = c.x - q * 5.24; c.hz = c.z - w * 5.24; if (c.ax === undefined || Math.hypot(c.ax - c.hx, c.az - c.hz) > 8) { pos(c, Math.max(0, c.s - 5.24 - R), B); const l = Math.hypot(c.hx - B.x, c.hz - B.z); if (l > 1) { c.ax = B.x; c.az = B.z } else { c.ax = c.hx - q * R; c.az = c.hz - w * R } } const dx = c.hx - c.ax, dz = c.hz - c.az, l = Math.hypot(dx, dz) || 1; c.th = Math.atan2(dx, dz); c.ax = c.hx - dx / l * R; c.az = c.hz - dz / l * R }
 
 /** Шаг всех машин. trams: составы, pl: игрок (vx, vz скорость), seen(x, z, r): видно ли точку. */
+const ZQ = {}, onRail = c => { const s = Math.sin(c.h), q = Math.cos(c.h), h = SIZE[c.k][0] / 2; for (const f of [-h, 0, h]) if (railDist(c.x + s * f, c.z + q * f) < 2.1) return true; return false };
 export function stepCars(dt, pl, trams, seen) {
   if (!E) initDrive(); now.t += dt; tick++; nt -= dt; if (nt < 0) { nt = 1.5; near = main.filter(i => { const p = E[i][6]; return Math.hypot(p[0] - pl.x, p[1] - pl.z) < 330 }) }
-  for (const c of cars) { if (c.on && Math.hypot(c.x - pl.x, c.z - pl.z) > 380) c.on = false; if (!c.on && near.length) spawn(c, pl, seen) } index(); const Tn = trams.filter(T => Math.hypot((T.cx ?? 1e6) - pl.x, (T.cz ?? 1e6) - pl.z) < 420);
+  for (const c of cars) { if (c.on && Math.hypot(c.x - pl.x, c.z - pl.z) > 380) c.on = false; if (!c.on && near.length) spawn(c, pl, seen) } index();
   if (dt > 0) cars.forEach((c, ci) => {
-    if (!c.on) return; extend(c); const [L, w, a, vm] = SIZE[c.k], P = c.P, ov = L / 2, far = clamp(c.v * c.v / 5 + 9, 10, 32), dp = Math.hypot(c.x - pl.x, c.z - pl.z); let lim = vm * (.92 + c.r * .16), i = c.i; const look = (tick + ci) % (dp < 60 ? 2 : 4) === 0 || c.lim === undefined; const stop = (d, m) => { lim = Math.min(lim, d <= m ? 0 : Math.sqrt(2 * 2.4 * (d - m))) }; let why = null;
-    const slack = c.wait > 9 ? -.4 : .12, crowdy = dp < 130; let rail = false, last = -9;
+    if (!c.on) return; extend(c); const [L, w, a, vm] = SIZE[c.k], P = c.P, ov = L / 2, far = clamp(c.v * c.v / 5 + 9, 14, 32), dp = Math.hypot(c.x - pl.x, c.z - pl.z); let lim = vm * (.92 + c.r * .16), i = c.i; const look = (tick + ci) % (dp < 60 ? 2 : 4) === 0 || c.lim === undefined; const stop = (d, m) => { lim = Math.min(lim, d <= m ? 0 : Math.sqrt(2 * 2.4 * (d - m))) }; let why = null;
+    const slack = c.wait > 9 || c.wait > 2.5 && (c.why?.why === c || onRail(c)) ? -.4 : .12, crowdy = dp < 130; let last = -9, g0 = -1, g1 = -1, gb = -1; const on = look && onRail(c); /* переезд впереди: начало и конец рельсов, место затора за ними */
     if (look) for (; i < P.length; i++) {
       const p = P[i], d = p[2] - c.s; if (d < 0) continue; if (d > far + ov) break; lim = Math.min(lim, Math.sqrt(p[3] * p[3] + 2 * 1.7 * Math.max(0, d - a))); if (d < ov - .3 || p[2] - last < .75) continue; last = p[2]; const g = d - ov;
-      if (carsNear(p[0], p[1], w + slack, q => { if (q[3] === c) return false; why = q[3]; return true })) { stop(g, 1); break }
-      if (crowdy && crowd.any(p[0], p[1], w + .35, 1.1)) { stop(g, 1.2); why = 'ped'; break }
+      if (carsNear(p[0], p[1], w + slack, q => { if (q[3] === c) return false; why = q[3]; return true })) { stop(g, 1); if (why.v < 3.5) gb = g; break }
+      if (crowdy && crowd.any(p[0], p[1], w + .35, 1.1)) { stop(g, 1.2); why = 'ped'; gb = g; break }
       if (dp < 60 && Math.hypot(p[0] - pl.x - (pl.vx || 0) * .7, p[1] - pl.z - (pl.vz || 0) * .7) < w + .75) { stop(g, 1.6); why = 'you'; break }
-      if (p[5] && !rail) { rail = true; if (g > 1) for (const T of Tn) { let hit = T.grp.some(m => Math.hypot(m.position.x - p[0], m.position.z - p[1]) < 7.5); if (!hit && T.wait <= 1.5) { const x = p[0] - T.fx, z = p[1] - T.fz, f = x * Math.sin(T.fh) + z * Math.cos(T.fh); hit = f > -2 && f < Math.max(16, T.v * 5.5) && Math.abs(x * Math.cos(T.fh) - z * Math.sin(T.fh)) < 6 } if (hit) { stop(g, 2.2); why = 'tram' } } }
+      if (p[5] && g > 1 && (g0 < 0 || g - g1 < 5)) { if (g0 < 0) g0 = g; g1 = g; if (why !== 'tram') { const z = tramZone(p[0], p[1], 2, ZQ); if (z && Math.abs(z.l) < 1.7 && (!on || z.d < 4)) { stop(on ? g : g0, on ? 1.4 : 2.2); why = 'tram' } } }
     }
+    if (g0 > 0 && gb > 0 && gb < g1 + L + 1.5 && !on) stop(g0, 2.2); // не выезжает на рельсы, пока за ними нет места
     if (c.end) stop(P[P.length - 1][2] - c.s - a, .3);
     // чужая траектория пересекает мою: уступает тот, у кого дорога младше или кто дальше от точки встречи
     if (look && c.wait < 7) for (let j = 0; j < cars.length; j++) { const o = cars[j]; if (o === c || !o.on || Math.hypot(o.x - c.x, o.z - c.z) > 38 || Math.cos(o.h - c.h) > .9) continue; const R = w + SIZE[o.k][1] + (Math.cos(o.h - c.h) < -.85 ? .25 : .55 + (c.k.startsWith('bus') || o.k.startsWith('bus') ? 2 : 1));

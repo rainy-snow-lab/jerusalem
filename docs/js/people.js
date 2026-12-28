@@ -1,7 +1,7 @@
 // Жители и туристы: скелетная анимация на видеокарте, сотни прохожих за десяток вызовов отрисовки.
 import { MUS, playFrames, placeBands, beginBand, putIns } from './music.js';
 import { half, standOK } from './kotel.js';
-import { tramNear, tramPush, drawRiders, platCrowd, seatPeople } from './tram.js';
+import { tramNear, tramPush, tramZone, tramKeep, KEEP, drawRiders, platCrowd, seatPeople } from './tram.js';
 import { platAt } from './props.js';
 import { prams } from './veh.js';
 import { carsNear } from './drive.js';
@@ -121,7 +121,15 @@ const SUB = { breslov2: 'breslov1', dati6: 'dati3', habad2: 'habad1' };
 const PT2 = o => ({ x: o.x, z: o.z });
 // ---------- шаг человека: идёт к точке впереди на своей полосе, заранее обходит встречных, ждёт машину и ни во что не проникает
 const N_ = {}, SV = { x: 0, z: 0, car: false };
+/** У путей перед поездом: снаружи ждёт, а кто уже на путях, быстро уходит с них. Возвращает 0, 1 (ждать) или 2 (уходить, направление в ZD). */
+const ZW = {}, ZV = {}, ZD = { x: 0, z: 0 };
+function yields(x, z, ux, uz, o, s0) {
+  const w = tramZone(x, z, 6, ZW); if (!w) { o.zs = 0; return 0 } const a = Math.abs(w.l), un = ux * w.nx + uz * w.nz;
+  if (a < KEEP - .02) { let s = o.zs || s0 || (Math.abs(un) > .3 && w.d > 7 ? Math.sign(un) : Math.sign(w.l) || 1); const e = o.zs ? null : tramZone(x + w.nx * s * 3.2, z + w.nz * s * 3.2, 3, ZV); if (e && Math.abs(e.l) < KEEP) s = -s; o.zs = s; ZD.x = w.nx * s; ZD.z = w.nz * s; return 2 }
+  o.zs = 0; const to = -un * Math.sign(w.l); if (to < .22) return 0; const e = o.m ? 1.5 : 0; /* семья с коляской ждёт дальше от путей */ if (a < KEEP + .55 + e || a < 6 && railDist(x, z) > KEEP - .05 && (railDist(x + ux * .8, z + uz * .8) < KEEP || e && railDist(x + ux * 1.9, z + uz * 1.9) < KEEP)) return 1; return 0
+}
 function steer(x, z, ux, uz, v, rad, own) {
+  const zy = own.x < 560 ? yields(x, z, ux, uz, own) : 0; if (zy === 2) { SV.x = ZD.x * Math.max(v * 1.6, 1.9); SV.z = ZD.z * Math.max(v * 1.6, 1.9); SV.car = true; return SV } if (zy) { SV.x = SV.z = 0; SV.car = true; return SV }
   let side = 0, k = 1, car = false; const see = o => {
     if (o.own === own) return; const dx = o.x - x, dz = o.z - z, f = dx * ux + dz * uz; if (f < -.15 || f > 3.4) return; const l = dz * ux - dx * uz; if (Math.abs(l) > 2.2) return; const S = rad + o.r + .14, cv = v - (o.vx * ux + o.vz * uz);
     if (f < rad + o.r + .30 && Math.abs(l) < S * .8) k = Math.min(k, clamp((f - (rad + o.r) * .8) * 3, .12, 1)); if (cv < .08) return; const t = f / cv; if (t > 2.6) return; const lc = l + (o.vz * ux - o.vx * uz) * t; if (Math.abs(lc) < S) side += (Math.abs(lc) < .07 ? 1 : -Math.sign(lc)) * (1.15 - Math.abs(lc) / S) * (1 - t / 2.8)
@@ -140,7 +148,7 @@ function group(a, lo, hi, o, dt, v, p, put, t) {
   for (const m of a.m) {
     const L = clamp(o + m.r, lo, Math.max(lo, hi)), cut = Math.abs(o + m.r - L), r = L - o, f = m.f - (cut > .12 ? cut * 1.25 + (m.f > .9 ? -.4 : .35) : 0); const x = a.x - c * r + s * f, z = a.z + s * r + c * f;
     if (m.h === null) { m.x = x; m.z = z; m.h = a.h; m.idle = 0 } let mv = 0;
-    if (dt) { let vx = a.vx + (x - m.x) * 2.2, vz = a.vz + (z - m.z) * 2.2; const q = Math.hypot(vx, vz), top = v * 1.5; if (q > top) { vx *= top / q; vz *= top / q } if (q < .12) vx = vz = 0; N_.x = m.x + vx * dt; N_.z = m.z + vz * dt; if (!a.gh) settle(N_, m.pram ? .3 : .22, a, a.wl); const ax = N_.x - m.x, az = N_.z - m.z; mv = Math.min(Math.hypot(ax, az), top * dt * 1.2); m.x = N_.x; m.z = N_.z; if (mv > .2 * dt) turn(m, ax, az, dt, 5); else turn(m, s, c, dt, 2); m.idle = mv < .16 * dt ? m.idle + dt : 0 }
+    if (dt) { let vx = a.vx + (x - m.x) * 2.2, vz = a.vz + (z - m.z) * 2.2; const q = Math.hypot(vx, vz), top = v * 1.5; if (q > top) { vx *= top / q; vz *= top / q } if (q < .12) vx = vz = 0; if (a.x < 560) { let out = false; if (m.pram) { const d = HAND * m.sc + m.pram.d - .1, w = tramZone(m.x + Math.sin(m.h) * d, m.z + Math.cos(m.h) * d, 3, ZV); if (w && Math.abs(w.l) < KEEP) { const l = w.l - (Math.sin(m.h) * w.nx + Math.cos(m.h) * w.nz) * d; if (Math.abs(l) > KEEP - .1) { const g = Math.sign(l) * 1.7; vx = w.nx * g; vz = w.nz * g; out = true } } } /* коляска на рельсах, а мама в стороне: отходит назад */ const l = Math.hypot(a.x - m.x, a.z - m.z) || 1; if (!out && yields(m.x, m.z, (a.x - m.x) / l, (a.z - m.z) / l, m, a.zs) === 2) { vx = ZD.x * 2; vz = ZD.z * 2 } } N_.x = m.x + vx * dt; N_.z = m.z + vz * dt; if (!a.gh) settle(N_, m.pram ? .3 : .22, a, a.wl); if (a.x < 560) tramKeep(N_, m.x, m.z); const ax = N_.x - m.x, az = N_.z - m.z; mv = Math.min(Math.hypot(ax, az), top * dt * 1.2); m.x = N_.x; m.z = N_.z; if (mv > .2 * dt) turn(m, ax, az, dt, 5); else turn(m, s, c, dt, 2); m.idle = mv < .16 * dt ? m.idle + dt : 0 }
     m.lift = a.lift; const cl = sq && (m.c === 'led' || m.c === 'lead') ? 'walk' : m.c; m.ph += mv / (m.av.str[cl] * m.sc); if (!put) continue; const st = m.idle > .3 && !m.pram && m.c !== 'led' && m.c !== 'lead'; put(m, st ? 'idle' : cl, st ? t / P.man.clips.idle.d + m.t : m.ph, m.h);
     if (m.pram) { const d = HAND * m.sc + m.pram.d - .36; prams.push([m.pram.k, m.x + (m.qx || 0) + Math.sin(m.h) * d, m.z + (m.qz || 0) + Math.cos(m.h) * d, m.h, m.pram.c]) }
   }
@@ -164,7 +172,7 @@ export function updatePeople(dt, t, p) {
     const ex = PT.x - a.x, ez = PT.z - a.z, g = Math.hypot(ex, ez), rad = a.m ? .42 : a.slow > 1.6 ? .16 : .25; let mv = 0;
     if (dt) {
       const near_ = g < .25, ux = near_ ? Math.sin(H) : ex / g, uz = near_ ? Math.cos(H) : ez / g; if (pd < 22 || a.sx === undefined || (fn_ + (a.t * 97 | 0)) % 3 === 0) { steer(a.x, a.z, ux, uz, v, rad, a); a.sx = SV.x; a.sz = SV.z; a.sc_ = SV.car } else { SV.x = a.sx; SV.z = a.sz; SV.car = a.sc_ } if (!SV.car && g < 1.7) a.s += a.dir * v * dt * (g < 1 ? 1.5 : .9);
-      const k = Math.min(1, dt * 5); a.vx += (SV.x - a.vx) * k; a.vz += (SV.z - a.vz) * k; N_.x = a.x + a.vx * dt; N_.z = a.z + a.vz * dt; if (a.gh > 0) a.gh -= dt; else { a.gh = 0; settle(N_, rad, a, a.wl) }
+      const k = Math.min(1, dt * 5); a.vx += (SV.x - a.vx) * k; a.vz += (SV.z - a.vz) * k; N_.x = a.x + a.vx * dt; N_.z = a.z + a.vz * dt; if (a.gh > 0) a.gh -= dt; else { a.gh = 0; settle(N_, rad, a, a.wl) } if (a.x < 560) tramKeep(N_, a.x, a.z);
       const ax = N_.x - a.x, az = N_.z - a.z; mv = Math.min(Math.hypot(ax, az), v * dt * 1.5); a.x = N_.x; a.z = N_.z; if (mv > .22 * dt) turn(a, ax, az, dt); a.idle = mv < .16 * dt ? a.idle + dt : 0; const got = (ax * ux + az * uz) / dt; a.slow = SV.car || got > v * .3 ? Math.max(0, a.slow - dt * 2) : a.slow + dt;
       if (a.slow > 3 && g > 2) a.gh = 1.2; if (a.slow > 5) { a.slow = 0; a.dir *= -1; a.f = 1 - a.f } if (g > 9) { a.x = PT.x; a.z = PT.z; if (a.m) for (const m of a.m) m.h = null }
     }

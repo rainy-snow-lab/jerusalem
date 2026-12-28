@@ -59,6 +59,23 @@ const modOf = b => { let i = 0; while (i < MD.length - 1 && b >= MD[i + 1].b0) i
 export function inTram(T, b, o, q) { const i = modOf(b), m = MD[i], J = T.J[i], k = clamp((b - m.b0) / m.L, 0, 1); let h = T.mod[i].h; const e = .45, to = (j, w) => { let d = T.mod[j].h - h; d -= Math.round(d / 6.28318) * 6.28318; h += d * w }; if (b - m.b0 < e && i && MD[i - 1].u === m.u) to(i - 1, .5 * (1 - (b - m.b0) / e)); else if (m.b0 + m.L - b < e && MD[i + 1]?.u === m.u) to(i + 1, .5 * (1 - (m.b0 + m.L - b) / e)); q.h = h; q.x = lerp(J[0], J[3], k) + Math.cos(h) * o; q.z = lerp(J[2], J[5], k) - Math.sin(h) * o; q.y = lerp(J[1], J[4], k) + FL - .03; return q }
 /** Где точка мира относительно состава: b, o или null, если не рядом. */
 export function toTram(T, x, z, q, R = 3) { let bo = R, ok = false; for (let i = 0; i < MD.length; i++) { const g = T.mod[i], m = MD[i], dx = x - g.position.x, dz = z - g.position.z, s = Math.sin(g.h), c = Math.cos(g.h), f = dx * s + dz * c, o = dx * c - dz * s; if (Math.abs(f) <= m.L / 2 + .05 && Math.abs(o) < bo) { bo = Math.abs(o); q.b = m.b0 + m.L / 2 - f; q.o = o; ok = true } } return ok ? q : null }
+// ---------- дорога поезда: люди и машины уступают ему, а не он им
+export const KEEP = 1.8; const ZC = 6, Z = new Map(), zk = (x, z) => (Math.floor(x / ZC) + 4096) * 8192 + Math.floor(z / ZC) + 4096; let zn = 0;
+/** Едет ли рядом поезд (или тот, в котором человек). */
+export const tramMoving = (p, R) => trams.some(T => T.v > .2 && (p.ride === T || Math.hypot(T.cx - p.x, T.cz - p.z) < R + TL / 2));
+/** Точки пути под поездом и перед ним на столько, сколько он проедет за шесть секунд: [x, z, вперёд x, z, метров до носа, поезд]. */
+function zones(pl) {
+  for (const l of Z.values()) l.length = 0; if (Z.size > 3000) Z.clear(); zn = 0;
+  for (const T of trams) { if (Math.hypot(T.cx - pl.x, T.cz - pl.z) > 190) continue; const st = T.run.stops.find(e => e.s > T.s + .02 && e !== T.stop); let F = T.wait > 5 ? 1.5 : T.wait > 0 ? 16 : clamp(T.v * 6.5 + 9, 18, 62); if (st && T.wait <= 0) F = Math.min(F, st.s - T.s + 2);
+    for (let d = -TL; d < F; d += 1.5) { const s = T.s + d; if (s > T.run.len) break; at(T.run.P, s, A); const k = zk(A.x, A.z); let l = Z.get(k); if (!l) Z.set(k, l = []); l.push([A.x, A.z, A.dx, A.dz, d, T]); zn++ } }
+}
+/** Ближайшая дорога едущего поезда: o.l вбок от оси, o.d метров до носа (меньше нуля рядом с вагонами), o.nx и o.nz вбок. */
+export function tramZone(x, z, R, o) { if (!zn) return null; let b = R * R, q = null; const i = Math.floor(x / ZC) + 4096, j = Math.floor(z / ZC) + 4096; for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) { const l = Z.get((i + u) * 8192 + j + v); if (l) for (const p of l) { const dx = x - p[0], dz = z - p[1], e = dx * dx + dz * dz; if (e < b) { b = e; q = p } } } if (!q) return null; o.nx = q[3]; o.nz = -q[2]; o.l = (x - q[0]) * o.nx + (z - q[1]) * o.nz; o.d = q[4]; o.T = q[5]; return o }
+/** Не пускает на пути перед поездом того, кто стоял в стороне. Возвращает true, если остановил. */
+const zq = {}; export function tramKeep(q, ox, oz) { const w = tramZone(q.x, q.z, 3, zq); if (!w || Math.abs(w.l) >= KEEP) return false; const l0 = w.l + (ox - q.x) * w.nx + (oz - q.z) * w.nz; if (Math.abs(l0) < KEEP - .02) return false; const k = Math.sign(l0) * KEEP - w.l; q.x += w.nx * k; q.z += w.nz * k; return true }
+/** Кто-то стоит на пути и не успеет уйти: P точка пути, d до неё от носа, v скорость поезда. */
+export const dbgWay = { o: null }; const inWay = (P, d, v) => { const nx = P.dz, nz = -P.dx; return crowd.near(P.x, P.z, 2.2, o => { const dx = o.x - P.x, dz = o.z - P.z; if (Math.abs(dx * P.dx + dz * P.dz) > .95) return false; const l = dx * nx + dz * nz, w = W + o.r * .6; if (Math.abs(l) > w) return false; const u = o.vx * nx + o.vz * nz; return !(Math.abs(u) > .3 && (w - l * Math.sign(u)) / Math.abs(u) < d / Math.max(v, 1.5) - .6) && (dbgWay.o = o) }) };
+const carWay = (P, d, v) => carsNear(P.x, P.z, 1.5, q => { const c = q[3], s = c.v || 0; if (s < 1) return true; const f = Math.abs(Math.sin(c.h) * P.dz - Math.cos(c.h) * P.dx); return !(f > .45 && (4 + (c.k?.startsWith('bus') ? 9 : 3)) / (s * f) < d / Math.max(v, 1.5) - .5) });
 // ---------- движение
 let bellT = 0, tick = 0;
 const open = T => T.wait > 0 && T.door > .85;
@@ -76,12 +93,13 @@ export function updateTrams(dt, pl) {
       let lim = 8.3; T.door = 0; if (st) { lim = Math.min(lim, Math.sqrt(Math.max(0, 1.7 * (st.s - T.s)))); T.led = st.i } const X = T.run; if (T.s > X.X0 - 12 && T.s - TL < X.X1 + 4) lim = Math.min(lim, 4.6);
       // не догоняет соседний поезд и не въезжает на занятую конечную
       for (const O of trams) if (O !== T) { let g = 1e9; if (O.ri === T.ri && O.s > T.s) g = O.s - TL - T.s - 14; else if (O.ri !== T.ri && O.s - TL < O.run.X1 + 6) g = T.run.len - (TL + 6 + (T.ri ? 46 : 36)) - 14 - T.s; if (g > -8 && g < 90) lim = Math.min(lim, Math.sqrt(Math.max(0, 1.6 * g))) }
-      let ob = 1e9; if (dn < 320 && (T.lk = !T.lk || T.v < 3)) { for (let d = .6; d < 26; d += 1.5) { at(P, Math.min(X.len, T.s + d), A); if (pl.ride !== T && Math.hypot(A.x - pl.x, A.z - pl.z) < 1.72 || carsNear(A.x, A.z, 1.5, () => true) || crowd.any(A.x, A.z, 1.42, .6)) { ob = d; break } } T.ob = ob } else ob = dn < 320 ? T.ob ?? 1e9 : 1e9; if (ob < 1e9) { lim = Math.min(lim, Math.max(0, (ob - 5.5) * .8)); if (bellT < 0 && dn < 200) { bellT = 2.6; bell(.8, T) } }
+      let ob = 1e9; if (dn < 320 && (T.lk = !T.lk || T.v < 3)) { for (let d = .6; d < 26; d += 1.5) { at(P, Math.min(X.len, T.s + d), A); if (pl.ride !== T && Math.hypot(A.x - pl.x, A.z - pl.z) < 1.72 || carWay(A, d, T.v) || inWay(A, d, T.v)) { ob = d; break } } T.ob = ob } else ob = dn < 320 ? T.ob ?? 1e9 : 1e9; if (ob < 1e9) { lim = Math.min(lim, Math.max(0, (ob - 5.5) * .8)); if (bellT < 0 && dn < 200) { bellT = 2.6; bell(.8, T) } }
       T.br = lim < T.v - .05 ? 1 : 0; T.v += clamp(lim - T.v, -2.4 * dt, .95 * dt); if (T.v < .02 && lim < .05) T.v = 0; if (T.ann > 0 && (T.ann -= dt) <= 0 && st) say(T, st.last ? 'last' : 'next', st.i);
       if (st && st.s - T.s < .06) { T.s = st.s; T.wait = st.last ? 38 : 17; T.el = 0; T.stop = st; T.met = T.turned = T.beep = T.dop = false; T.ds = (T.flip ? -1 : 1) * st.side; T.led = st.i; if (dn < 90) { bell(.4, T); if (pl.ride === T) say(T, st.last ? 'end' : 'here', st.i) } } else T.s = Math.min(st ? Math.max(T.s, st.s - .03) : X.len, T.s + Math.max(T.v, st && st.s - T.s < 1 && ob > 8 ? .12 : 0) * dt)
     }
     pose(T, pl); steps(T, dt, by)
   }
+  zones(pl);
   for (const p of plats) platform(p, dt, pl)
 }
 /** Конечная: поезд едет обратно, головной становится бывшая хвостовая кабина. */
