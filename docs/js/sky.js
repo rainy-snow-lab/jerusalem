@@ -4,7 +4,7 @@ import { MOBILE } from './gi.js';
 const C = h => new THREE.Color(h), R = Math.PI / 180;
 /** Опорные часы суток. el и az: высота и азимут светила; g: цветокоррекция [тени, света, насыщенность, контраст]. Между ними всё меняется плавно. */
 const KEYS = [
-  { h: 4.6, el: 20, az: 150, sun: 0x8fa8d8, i: .35, zen: 0x07112a, hor: 0x2b3553, glow: 0x20263c, cl: 0x2c3450, env: .5, exp: 1.15, fog: 0x232c44, night: 1, up: 0, g: [[.90, .97, 1.14], [1.05, 1, .92], 1.08, .08] },
+  { h: 4.6, el: 20, az: 150, sun: 0x8fa8d8, i: .20, zen: 0x040a18, hor: 0x1f2230, glow: 0x20202a, cl: 0x1d212e, env: .34, exp: 1.15, fog: 0x161a25, night: 1, up: 0, g: [[.90, .97, 1.14], [1.05, 1, .92], 1.08, .08] },
   { h: 5.35, el: 14, az: 158, sun: 0x8fa8d8, i: 0, zen: 0x1c315c, hor: 0x8c7f92, glow: 0x9c5a48, cl: 0x7a6a80, env: .46, exp: 1.02, fog: 0x565a74, night: .75, up: 0, g: [[.92, .97, 1.12], [1.04, 1, .95], 1.10, .10] },
   { h: 5.36, el: -1.2, az: 91, sun: 0xff8a50, i: 0, zen: 0x1c315c, hor: 0x8c7f92, glow: 0x9c5a48, cl: 0x7a6a80, env: .46, exp: 1.02, fog: 0x565a74, night: .75, up: 0, g: [[.92, .97, 1.12], [1.04, 1, .95], 1.10, .10] },
   { h: 6.1, el: 4, az: 96, sun: 0xffa468, i: 2.3, zen: 0x456fae, hor: 0xecc3a4, glow: 0xff9c60, cl: 0xffcfb4, env: .52, exp: .86, fog: 0xc6b3b0, night: .12, up: .8, g: [[.93, .98, 1.09], [1.04, .995, .93], 1.13, .12] },
@@ -15,8 +15,9 @@ const KEYS = [
   { h: 17.9, el: 3.2, az: 268, sun: 0xff9c64, i: 2.7, zen: 0x3f5f9e, hor: 0xf2a878, glow: 0xff7434, cl: 0xffb48c, env: .50, exp: .82, fog: 0xa992a4, night: .3, up: .8, g: [[.92, .97, 1.12], [1.05, .985, .92], 1.09, .14] },
   { h: 18.3, el: -1, az: 271, sun: 0xff7440, i: 0, zen: 0x2c4580, hor: 0xe08a70, glow: 0xf05a34, cl: 0xe88c80, env: .46, exp: .95, fog: 0x7f7494, night: .6, up: 0, g: [[.92, .96, 1.13], [1.05, .98, .92], 1.12, .13] },
   { h: 18.31, el: 12, az: 138, sun: 0x8fa8d8, i: 0, zen: 0x2c4580, hor: 0xe08a70, glow: 0xf05a34, cl: 0xe88c80, env: .46, exp: .95, fog: 0x7f7494, night: .6, up: 0, g: [[.92, .96, 1.13], [1.05, .98, .92], 1.12, .13] },
-  { h: 19, el: 16, az: 144, sun: 0x8fa8d8, i: .22, zen: 0x12224a, hor: 0x54557c, glow: 0x4c3850, cl: 0x4c4c6c, env: .48, exp: 1.08, fog: 0x3b4262, night: .95, up: 0, g: [[.90, .97, 1.14], [1.05, 1, .92], 1.10, .09] },
-  { h: 20, el: 20, az: 150, sun: 0x8fa8d8, i: .35, zen: 0x07112a, hor: 0x2b3553, glow: 0x20263c, cl: 0x2c3450, env: .5, exp: 1.15, fog: 0x232c44, night: 1, up: 0, g: [[.90, .97, 1.14], [1.05, 1, .92], 1.08, .08] }
+  { h: 18.65, el: 14, az: 141, sun: 0x8fa8d8, i: .10, zen: 0x1d3a6c, hor: 0x72707c, glow: 0xb0683c, cl: 0x484c60, env: .34, exp: 1.02, fog: 0x43465a, night: .85, up: 0, g: [[.92, .97, 1.12], [1.05, .99, .92], 1.10, .11] },
+  { h: 19, el: 16, az: 144, sun: 0x8fa8d8, i: .22, zen: 0x0d1d40, hor: 0x3c4058, glow: 0x5a3a34, cl: 0x2c3044, env: .34, exp: 1.12, fog: 0x262b3b, night: .95, up: 0, g: [[.90, .97, 1.14], [1.05, 1, .92], 1.10, .09] },
+  { h: 20, el: 20, az: 150, sun: 0x8fa8d8, i: .20, zen: 0x040a18, hor: 0x1f2230, glow: 0x20202a, cl: 0x1d212e, env: .34, exp: 1.15, fog: 0x161a25, night: 1, up: 0, g: [[.90, .97, 1.14], [1.05, 1, .92], 1.08, .08] }
 ];
 for (const k of KEYS) for (const c of ['sun', 'zen', 'hor', 'glow', 'cl', 'fog']) k[c] = C(k[c]);
 const mix = (a, b, k) => a + (b - a) * k;

@@ -26,9 +26,9 @@ vec2 wuv(vec2 p){return (p-uWorld.xy)/uWorld.zw;}
 float cGround(vec2 p){return texture2D(uGround,((p-uWorld.xy)/4.+.5)/vec2(textureSize(uGround,0))).r;}
 struct City{float ao;float sun;float cov;float hy;float lamp;}; City city;
 void cityInit(){
-  vec2 q=wuv(vWP.xz+vWN.xz*.9); { vec2 oq=abs(q-.5); if(max(oq.x,oq.y)>.5){ city.hy=9.; city.lamp=mix(.11,.012,smoothstep(70.,420.,distance(vWP,uCam))); /* вдали светят только настоящие фонари (js/around.js) */ city.cov=0.; city.ao=.60*(.62+.38*clamp(vWN.y*.5+.75,0.,1.)); city.sun=cloudSh(vWP); return; } } vec4 L=texture2D(uLight,q); float hy=vWP.y-cGround(vWP.xz);
+  vec2 q=wuv(vWP.xz+vWN.xz*.9); { vec2 oq=abs(q-.5); if(max(oq.x,oq.y)>.5){ city.hy=9.; city.lamp=mix(.035,.004,smoothstep(70.,420.,distance(vWP,uCam))); /* вдали светят только настоящие фонари (js/around.js) */ city.cov=0.; city.ao=.60*(.62+.38*clamp(vWN.y*.5+.75,0.,1.)); city.sun=cloudSh(vWP); return; } } vec4 L=texture2D(uLight,q); float hy=vWP.y-cGround(vWP.xz);
   float top=max(L.g*63.,3.); float k=clamp(hy/top,0.,1.); city.hy=hy;
-  city.cov=L.b*(1.-smoothstep(4.0,4.9,hy)); city.lamp=L.a*(1.-smoothstep(3.6,8.5,hy))*(.72+.28*vWN.y); if(uNight>.3){ /* издали город светится целиком: свет улиц поднимается по стенам */ float fd=smoothstep(260.,1000.,distance(vWP,uCam)); if(fd>0.) city.lamp+=fd*(L.a*.45+.055)*exp(-max(hy,0.)*.07)*(1.-.75*max(vWN.y,0.)); }
+  city.cov=L.b*(1.-smoothstep(4.0,4.9,hy)); city.lamp=L.a*(1.-smoothstep(3.6,8.5,hy))*(.72+.28*vWN.y); if(uNight>.3){ /* издали город светится целиком: свет улиц поднимается по стенам */ float fd=smoothstep(260.,1000.,distance(vWP,uCam)); if(fd>0.) city.lamp+=fd*(L.a*.45+.018)*exp(-max(hy,0.)*.07)*(1.-.75*max(vWN.y,0.)); }
   float a=mix(L.r,1.,k*k*(3.-2.*k)*.85); a=a*(.62+.38*clamp(vWN.y*.5+.75,0.,1.));
   city.ao=clamp(mix(a,.14,city.cov),.05,1.);
   float d=distance(vWP.xz,uEye.xz); float w=smoothstep(uShR*.72,uShR*.95,d);
@@ -86,7 +86,7 @@ const LAMPS = `
     reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse*ao,diffuseColor.rgb*(1.-metalnessFactor)*gi,gw); reflectedLight.indirectSpecular*=mix(mix(ao*ao,1.,.12)*.9,1.,cGloss);
     vec3 lit=uBounce*(uSunUp*.34*(1.-city.cov)*smoothstep(1.,.3,ao)*(1.1-.5*clamp(vWN.y,0.,1.)));
     float lp=(.5+.5*sin(vWP.x*.9)*sin(vWP.z*.9)); 
-    vec3 warm=mix(vec3(1.,.70,.40),vec3(1.,.74,.47),uNight)*(city.cov*(.30+.34*lp)*(.75+.25*vWN.y)+uNight*(1.-city.cov)*(.038+.045*(1.-smoothstep(0.,9.,city.hy))+1.35*city.lamp));
+    vec3 warm=mix(vec3(1.,.70,.40),vec3(1.,.74,.47),uNight)*(city.cov*(.30+.34*lp)*(.75+.25*vWN.y)+uNight*(1.-city.cov)*((.038+.045*(1.-smoothstep(0.,9.,city.hy)))*mix(1.,.15,smoothstep(40.,260.,distance(vWP,uCam)))+1.35*city.lamp));
     reflectedLight.indirectDiffuse+=diffuseColor.rgb*(lit*(1.-gw)+warm);
     if(gWet>0.){ float nv=saturate(dot(normalize(vWN+vec3(0.,.35,0.)),normalize(uCam-vWP))); float fr=(.05+.95*pow(1.-nv,4.))*gWet; reflectedLight.indirectDiffuse*=1.-fr; reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,radiance*mix(.75,1.,ao)*(1.-.55*city.cov),fr); }
     if(gSpk>0.||gSheen>0.||gPol>0.){ vec3 gV=normalize(uCam-vWP),gN=inverseTransformDirection(normal,viewMatrix),gH=normalize(gV+uSunD); float nl=max(dot(gN,uSunD),0.); float shd=clamp(dot(reflectedLight.directDiffuse,vec3(1.))/(dot(diffuseColor.rgb*uSunC,vec3(1.))*nl+1e-3),0.,1.);

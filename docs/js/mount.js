@@ -16,6 +16,9 @@ const DOMES = [[660.5, -188.3, 4.6], [670.2, -170.3, 3.6], [685.4, -166.8, 1.5],
 let arcs = [];
 /** Плоские навесы из общей застройки уступают место настоящим беседкам и аркадам. */
 export function tuneMount() {
+  // фонари в садах между куполом и восточной стеной, как на ночных снимках с Масличной горы
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 14; j++) { const x = 796 + i * 21 + hash(i, j) * 6, z = -232 + j * 18.5 + hash(j, i) * 6; D.city.lamps.push([x, z, hash(i * 7, j) * 6.28, 0]); (D.hl ||= []).push([x, LO + 6.4, z, 255, 164, 78, .85, 0], [x, LO + 5, z, 255, 158, 78, .4, 7]) }
+  for (let i = 0; i < 8; i++) { const q = k => { const a = Math.PI / 8 - .16 + k * Math.PI / 4; return [710 + Math.cos(a) * 27.02, -146 + Math.sin(a) * 27.02] }; (D.flood ||= []).push([...q(i + 1), ...q(i), UP + 5.3, 1.9, 1, UP]) } // белый свет на восьмиграннике Купола Скалы
   for (const b of D.bld) { if (!b[7]) continue; const [x, z] = mid(b[8]), near = l => l.some(q => Math.hypot(q[0] - x, q[1] - z) < 2.2); if (near(ARC)) { arcs.push(obb(b[8])); b.skip = true; b[1] = 0 } else if (near(DOMES)) { b.skip = true; b[1] = 0 } }
 }
 function gardens(g, V) {
@@ -73,7 +76,7 @@ export function buildMount() {
   const V = valeData(), M = D.city.mount; let g = new Geo(40000); cap(g, M.map(v => v * 10), [], LO, PAV, L.FLAG); for (let i = 0; i < M.length - 2; i += 2) wall(M[i], M[i + 1], M[i + 2], M[i + 3]);
   gardens(g, V); platform(g, V.up); for (const o of arcs) arcade(g, o); for (const [x, z, r] of DOMES) kiosk(g, x, z, r, x > 652 && x < 790 && z > -245 && z < -85 ? UP : LO); addMesh(g);
   g = new Geo(40000); domeOfRock(g); aqsa(g, V.aq); golden(g);
-  for (const [x, z] of [[616, -76], [663, 89], [566, -372], [740, -380]]) { g.box([x, LO - 2, z], X1, Z1, 5, 17, 5, ST, L.DRESS); g.box([x, LO + 15, z], X1, Z1, 5.5, .4, 5.5, CAP, L.SAWN); g.lathe(x, LO + 15.4, z, [[2, 0], [2, 9], [2.9, 10], [2.9, 11], [2.75, 11], [2.75, 10.2], [1.6, 10.2], [1.6, 15], [2, 15.4], [1.7, 17], [.8, 18.8], [.05, 19.6]], 14, ST, L.DRESS); g.lathe(x, LO + 34.8, z, [[.12, 0], [.05, 1], [.16, 1.4], [.02, 2.2]], 6, W, L.GOLD) }
+  for (const [x, z] of [[616, -76], [663, 89], [566, -372], [740, -380]]) { for (let k = 0; k < 30; k++) { const a = k / 30 * 6.2832; (D.hl ||= []).push([x + Math.cos(a) * 2.75, LO + 26.7, z + Math.sin(a) * 2.75, 150, 255, 170, .26, 6]) } g.box([x, LO - 2, z], X1, Z1, 5, 17, 5, ST, L.DRESS); g.box([x, LO + 15, z], X1, Z1, 5.5, .4, 5.5, CAP, L.SAWN); g.lathe(x, LO + 15.4, z, [[2, 0], [2, 9], [2.9, 10], [2.9, 11], [2.75, 11], [2.75, 10.2], [1.6, 10.2], [1.6, 15], [2, 15.4], [1.7, 17], [.8, 18.8], [.05, 19.6]], 14, ST, L.DRESS); g.lathe(x, LO + 34.8, z, [[.12, 0], [.05, 1], [.16, 1.4], [.02, 2.2]], 6, W, L.GOLD) }
   { const x = 729, z = -27; g.lathe(x, LO, z, [[6.4, 0], [6.4, .3], [5.6, .3], [5.6, 1.1], [5.2, 1.1], [5.2, .7], [.6, .7], [.5, 1.6], [1.3, 1.9], [.1, 1.9]], 24, ST, L.SAWN) } // фонтан Эль-Кас
   addMesh(g)
 }

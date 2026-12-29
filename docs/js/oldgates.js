@@ -2,7 +2,7 @@
 import { D, gy, lerp, clamp } from './core.js';
 import { Geo, L, sign } from './geo.js';
 import { wall, ray, hash, frame, crenel, cap, IRON, DARK } from './city.js';
-import { addMesh, segF } from './props.js';
+import { addMesh, segF, flood } from './props.js';
 import { vaultRun } from './passages.js';
 const STONE = [240, 234, 220], TRIM = [246, 243, 236], STEEL = [150, 156, 158];
 const N = [-.6606, -.7507], T = [.7507, -.6606], O = [238, -553], P = (u, v, y) => [O[0] + N[0] * u + T[0] * v, y, O[1] + N[1] * u + T[1] * v], YF = 56.7;
@@ -40,6 +40,7 @@ function damascus() {
   holeBack(g, F, S(5.6), S(-2.6), YF - 1, YF + 9.8, a2, b2, c2, -2.4, [232, 225, 210], L.DRESS);
   for (const y of [YF + 10.6, YF + 14.9]) g.box(F.p(l / 2, y, .05), F.t, F.n, l, .24, .22, TRIM, L.SAWN, false); crenel(g, F, l, top, { wallc: STONE, wall: L.OLD }); { const B = frame(...(q => [q[0], q[2]])(F.p(l, 0, -1.6)), -F.tx, -F.tz, -F.nx, -F.nz); g.quad(B.p(0, YF + 8), B.p(l, YF + 8), B.p(l, top), B.p(0, top), STONE, L.OLD, [0, 8, l, 8, l, 16.4, 0, 16.4]); g.quad(F.p(0, top, 0), F.p(l, top, 0), F.p(l, top, -1.6), F.p(0, top, -1.6), STONE, L.FLAG) }
   for (let i = -3; i <= 3; i++) { const p = F.p(S(vc) + i * 1.55, top, -.4), h = 2.3 - Math.abs(i) * .4; g.box(p, F.t, F.n, .62, h, .62, TRIM, L.DRESS); g.lathe(p[0], p[1] + h, p[2], [[.42, 0], [.3, .35], [.04, .95]], 8, TRIM, L.SAWN) }
+  { const e = (R, s, t, y1, y0) => { const p = R.p(s, 0, .06), q = R.p(t, 0, .06); flood([p[0], p[2]], [q[0], q[2]], y1, 1, 0, y0) }; e(F, 0, a, top - .2); e(F, b, l, top - .2); e(F, a, b, top - .2, YF + 9.7); for (const [v0, v1, u] of [[-21.2, vL, 1.6], [vR, 24.4, 1.4]]) { const q = P(u, v1, 0); e(frame(q[0], q[2], -T[0], -T[1], N[0], N[1]), 0, v1 - v0, YF + 15) } }
   machic(g, F, S(vc), YF + 11.4, 2.8); for (const v of [vc - 5.8, vc + 5.9]) { slit(g, F, S(v), YF + 7.2); const p = F.p(S(v), YF + 5.4, .06); g.cyl(F.p(S(v), YF + 5.4, 0), p, .42, TRIM, L.SAWN, 16); g.lathe(p[0], p[1], p[2], [[.01, 0]], 3, TRIM, L.SAWN) }
   { const uv = sign('שער שכם', 'Damascus Gate · باب العامود'), s = S(vc), y = YF + 6.05, d = -1.44; g.quad(F.p(s - 1.35, y, d), F.p(s + 1.35, y, d), F.p(s + 1.35, y + .7, d), F.p(s - 1.35, y + .7, d), [240, 236, 224], L.SIGN, [uv[0], uv[1], uv[2], uv[1], uv[2], uv[3], uv[0], uv[3]]); g.box(F.p(s, y - .12, d - .06), F.t, F.n, 3, .94, .08, TRIM, L.SAWN, false) }
   for (const [v0, v1, u] of [[-21.2, vL, 1.6], [vR, 24.4, 1.4]]) { const q = P(u, v1, 0), G = frame(q[0], q[2], -T[0], -T[1], N[0], N[1]), w = v1 - v0; machic(g, G, w * .5, YF + 11, 2.4); for (const s of [w * .2, w * .8]) for (const y of [4.2, 8.4]) slit(g, G, s, YF + y, 1.5); for (const y of [YF + 10.2]) g.box(G.p(w / 2, y, .04), G.t, G.n, w + .1, .2, .2, TRIM, L.SAWN, false) }

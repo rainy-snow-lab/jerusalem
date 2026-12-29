@@ -91,13 +91,13 @@ export const cityMat = patch(new THREE.MeshStandardMaterial({ roughness: 1, meta
       diffuseColor.rgb=c;
     } else if(cL==16||cL==23){ // стекло; 23 — плоское окно дальнего плана с рамой
       float id=vC.b; float on=step(.52,fract(id*37.7)); vec3 c=vec3(.028,.034,.04)*(1.+vC.r); cR=.06+.06*vC.g;
-      if(cL==23){ vec2 e=min(vT,1.-vT); float fr=step(min(e.x*1.3,e.y*1.7),.07)+step(abs(vT.x-.5),.025); c=mix(c,vec3(.42,.4,.36),clamp(fr,0.,1.)); cR=mix(.12,.8,clamp(fr,0.,1.)); c*=mix(.35,1.,smoothstep(1.,.86,vT.y)); cE=vec3(1.,.70,.38)*on*uNight*(.5+.5*fract(id*91.3))*.75*(1.-clamp(fr,0.,1.)); }
+      if(cL==23){ vec2 e=min(vT,1.-vT); float fr=step(min(e.x*1.3,e.y*1.7),.07)+step(abs(vT.x-.5),.025); c=mix(c,vec3(.42,.4,.36),clamp(fr,0.,1.)); cR=mix(.12,.8,clamp(fr,0.,1.)); c*=mix(.35,1.,smoothstep(1.,.86,vT.y)); cE=mix(vec3(1.,.70,.38),vec3(.76,.92,.96),step(.72,fract(id*57.1)))*on*uNight*(.3+.7*fract(id*91.3))*.75*(1.-clamp(fr,0.,1.)); }
       else { // занавеска и комната со смещением по взгляду
         vec3 V0=normalize(vWP-uCam); vec3 N0=normalize(vWN); vec3 T0=normalize(vec3(N0.z,0.,-N0.x)+1e-4); vec3 vl=vec3(dot(V0,T0),V0.y,max(-dot(V0,N0),.08)); vec2 pc=vT+vl.xy/vl.z*.12;
         float dep=2.6; vec2 rp=vT+vl.xy/vl.z*dep; vec2 lo=vec2(-1.3,-.9),hi=vec2(2.6,2.1); float k=1.; 
         vec2 tx=vec2(vl.x>0.?(hi.x-vT.x):(lo.x-vT.x),vl.y>0.?(hi.y-vT.y):(lo.y-vT.y))/(vl.xy+1e-4); float tz=dep/vl.z; float tm=min(tz,min(tx.x,tx.y)); vec3 hp=vec3(vT,0.)+vl*tm;
         vec3 wallc=mix(vec3(.34,.30,.24),vec3(.22,.26,.28),fract(id*13.3)); vec3 rc=wallc*(tm==tz?.9:tm==tx.y?(vl.y>0.?1.1:.45):.65); if(tm==tz){ vec2 f=fract(hp.xy*vec2(.7,.9)+id*3.); rc=mix(rc,mix(vec3(.16,.09,.05),vec3(.3,.12,.1),fract(id*71.)),step(.35,f.x)*step(f.x,.75)*step(f.y,.6)); }
-        float light=exp(-max(hp.z,0.)*.55)*.20; c=rc*(light+.015); vec3 warm=vec3(1.,.72,.42)*(.7+.6*fract(id*91.3));
+        float light=exp(-max(hp.z,0.)*.55)*.20; c=rc*(light+.015); vec3 warm=mix(vec3(1.,.72,.42),vec3(.82,.95,.98),step(.72,fract(id*57.1)))*(.7+.6*fract(id*91.3));
         float ck=step(.35,fract(id*5.7)); float cw=.16+.30*fract(id*23.); float ed=min(pc.x-.02,1.05-pc.x); float fold=.72+.28*sin(pc.x*62.+sin(pc.y*3.)*1.2); float lace=ck*(1.-smoothstep(cw,cw+.02,ed)); vec3 cc=mix(vec3(.62,.58,.50),mix(vec3(.45,.2,.16),vec3(.25,.33,.4),fract(id*3.3)),step(.7,fract(id*9.1)))*fold; c=mix(c,cc*.16,lace*.93);
         cE=(rc*warm*1.5*(1.-lace)+cc*warm*.6*lace)*on*uNight; }
       diffuseColor.rgb=c;
@@ -138,7 +138,7 @@ export const cityMat = patch(new THREE.MeshStandardMaterial({ roughness: 1, meta
     } else if(cL==24){ diffuseColor.rgb=vec3(.92,.58,.17); cE=vec3(.80,.42,.09)*uNight*.32; cM=1.; cR=.24; vec2 g=fract(vT*vec2(1.,1.)); cN.xy=(step(g,vec2(.03))-step(.97,g))*.25+(vec2(vn(vT*3.),vn(vT*3.+9.))-.5)*.10; gSpk=.5; cR=.2+.12*vn(vT*5.);
     } else if(cL==25){ // изразцы Купола Скалы
       vec2 g=vT; vec2 f=fract(g*2.)-.5; float a=length(f); float b=abs(f.x)+abs(f.y); vec3 c=vec3(.035,.14,.36); c=mix(c,vec3(.05,.36,.45),smoothstep(.02,0.,abs(a-.36)-.05)); c=mix(c,vec3(.75,.78,.74),smoothstep(.02,0.,abs(b-.3)-.02)); c=mix(c,vec3(.72,.5,.12),smoothstep(.02,0.,a-.09));
-      float band=fract(g.y/3.2); if(band<.09)c=mix(vec3(.02,.07,.25),vec3(.85),step(.5,vn(vec2(g.x*9.,g.y*7.)))); c=mix(c,vec3(.165,.27,.33)*(.86+.28*vn(g*.8)),smoothstep(.12,.8,fwidth(g.x)+fwidth(g.y))); diffuseColor.rgb=c*tint; cE=c*vec3(1.,.82,.58)*uNight*.8; cR=.13+.1*h21(floor(g*2.)); cN.xy=(vec2(h21(floor(g*2.)),h21(floor(g*2.)+5.))-.5)*.06; gSpk=.25;
+      float band=fract(g.y/3.2); if(band<.09)c=mix(vec3(.02,.07,.25),vec3(.85),step(.5,vn(vec2(g.x*9.,g.y*7.)))); c=mix(c,vec3(.165,.27,.33)*(.86+.28*vn(g*.8)),smoothstep(.12,.8,fwidth(g.x)+fwidth(g.y))); diffuseColor.rgb=c*tint; cE=(c*.75+.10)*vec3(.90,.95,1.)*uNight*1.6; cR=.13+.1*h21(floor(g*2.)); cN.xy=(vec2(h21(floor(g*2.)),h21(floor(g*2.)+5.))-.5)*.06; gSpk=.25;
     } else if(cL==28||cL==29){ // мембрана и стекло крыши рынка: свет проходит насквозь
       float f=fract(vT.x*1.34),sm=smoothstep(.0,.035,min(f,1.-f)); float day=uSunUp*(1.-uNight); vec3 t2=tint*tint; vec3 lt=uSunC*max(uSunD.y,.15)*(cL==28?.17:.30)+uAmbC*(cL==28?.30:.70); if(cL==28){ t2*=mix(.62,1.,sm)*(.90+.10*sin(f*3.14159))*(.90+.16*vn(vWP.xz*.6)); cN=vec3(cos(f*6.2832)*.10,0.,1.); } diffuseColor.rgb=t2*(cL==28?.55:.10); cR=cL==28?.55:.08; cE=t2*lt+t2*vec3(1.,.80,.56)*uNight*(cL==28?.10:.0);
     } else if(cL==26){ diffuseColor.rgb=vec3(.17,.185,.19)*(.85+.3*vn(vT*1.3)); cM=.55; cR=.45; vec2 g=fract(vT); cN.x=(step(g.x,.05)-step(.95,g.x))*.4;
