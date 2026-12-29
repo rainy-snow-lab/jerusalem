@@ -1,6 +1,8 @@
 // Дома улицы Яффо по снимкам 2023 года: каждый фасад размечен вручную (высоты, окна, арки, балконы, вывески), данные в jafdata.js.
 import { D, gy, lerp, clamp } from './core.js';
 import { L, sign } from './geo.js';
+import { shutter, candles } from './shabbat.js';
+import { mezuzah } from './signs.js';
 import { hash, hex, wallRow, fill, fillPh, phQuad, arcY, surround, balcony, goods, inside, edgeFrame, IRON, pick } from './city.js';
 import { shopSize, clutter } from './jaffa.js';
 import { FACES } from './jafdata.js';
@@ -61,10 +63,11 @@ function shopIn(g, F, o, G, y, seed, d) {
   const bar = (s0, s1, y0, y1, e = .05) => g.box(F.p(ct(s0, s1), y0, d + .04), F.t, F.n, s1 - s0, y1 - y0, e, fc, L.PAINT), dw = Math.min(1.1, w * .42), r = hash(seed, 5), da = r < .33 ? a : r < .66 ? b - dw : ct(a, b) - dw / 2, dt = Math.min(spr, y + 2.45);
   bar(a, a + .06, y, spr); bar(b - .06, b, y, spr); bar(da - .03, da + .03, y, dt); bar(da + dw - .03, da + dw + .03, y, dt); if (T - dt > .25) bar(a, b, dt, dt + .07); for (const [s0, s1] of [[a, da], [da + dw, b]]) if (s1 - s0 > .3) { bar(s0, s1, y, y + .38); if (s1 - s0 > 2.1) bar(ct(s0, s1) - .025, ct(s0, s1) + .025, y, T - (o.arch ? .3 : 0)) }
   g.cyl(F.p(da + .14, y + .85, d + .11), F.p(da + .14, y + 1.35, d + .11), .017, [200, 200, 200], L.PAINT, 5);
-  const k = GOOD[G.cat]; if (k && !G.fl.includes('no') && w > 2 && hash(seed, 10) < .4) goods(g, F, a + .15, b - .15, k, seed, .8)
+  const k = GOOD[G.cat]; if (k && !G.fl.includes('no') && w > 2 && hash(seed, 10) < .4) g.as(1, () => goods(g, F, a + .15, b - .15, k, seed, .8));
 }
 /** Окно верхнего этажа. Буквы: a арка, s пологая арка, r прямое; S наличник, l ставни, L закрытые ставни, R рольставня, B решётка, G лента стекла, w белая рама, C кондиционер, F цветы. */
 function winIn(g, F, o, W, sp, seed) {
+  if (o.s - sp.y > 2 && hash(seed, 61) < .22) candles(g, F, ct(o.a, o.b), o.s + .02, -(o.d - .02) + .07, seed);
   const w = o.b - o.a, h = o.t - o.s, d = -(o.d - .02), K = W.o, hv = hash(seed, 1), e = o.arch ? arcY(o, .05) : o.t, m = ct(o.a, o.b), fc = K.includes('w') ? [232, 231, 226] : K.includes('g') ? [54, 96, 90] : K.includes('n') ? [58, 52, 46] : pick([[232, 230, 224], [96, 78, 60], [70, 66, 62], [60, 92, 84]], hash(sp.a, sp.H, 3));
   if (K.includes('L') || (K.includes('l') && hv < .3)) fillPh(g, F, o, d, o.arch > .8 ? 'w_closed' : 'v_blue', K.includes('g') ? [150, 200, 190] : pick([[255, 255, 255], [196, 222, 236], [214, 236, 214], [236, 222, 196]], hash(sp.a, 5)));
   else { fill(g, F, o, d - .02, [hv * 80, 60, hash(seed, 2) * 255], L.GLASS); const bar = (a, b, y0, y1, q = .045) => { g.quad(F.p(a, y0, d + q), F.p(b, y0, d + q), F.p(b, y1, d + q), F.p(a, y1, d + q), fc, L.PAINT) };
@@ -91,7 +94,7 @@ export function jface(g, F, f, top, bi, i, ring) {
       const yl = s.g(clamp(G.x, s.a, s.b)), seed = seed0 + q * 7 + 1; let a = Math.max(s.a + .12, G.x - G.w / 2), b = Math.min(s.b - .12, G.x + G.w / 2); if (O.length) a = Math.max(a, O.at(-1).b + .12); if (b - a < .5) return;
       let t = Math.min(yl + G.t, y + g1 - .06), sy = yl - .02, arch = G.k === 'A' || G.k === 'd' ? (G.fl.includes('seg') ? .35 : G.fl.includes('low') ? .55 : 1) : 0, d = G.k === 'N' ? 2.6 : .34; if (G.k === 'B' || G.k === 'K') sy = yl + (+G.cat || 1.4); if (arch * (b - a) * .5 > t - sy - 1.4) arch = clamp((t - sy - 1.4) / ((b - a) * .5), .1, 1);
       if (G.ph) { const [w, h] = shopSize(G.ph), m = clamp(G.x, s.a + w / 2 + .1, s.b - w / 2 - .1); if (y + g1 > yl + h + .08) { a = Math.max(O.length ? O.at(-1).b + .1 : s.a + .1, m - w / 2); b = Math.min(s.b - .1, m + w / 2); t = yl + h; arch = 0; d = .22 } }
-      const o = { a, b, s: sy, t, arch, d, h: hash(seed, 3), k: 'ARVN'.includes(G.k) ? 'shop' : 'BK'.includes(G.k) ? 'win' : 'door', real: G.ph, ty: 25 + 51 * Math.floor(hash(seed, 8) * 4), G, yl, seed }; O.push(o) });
+      const o = { a, b, s: sy, t, arch, d, h: hash(seed, 3), k: 'ARVN'.includes(G.k) ? 'shop' : 'BK'.includes(G.k) ? 'win' : 'door', real: G.ph, ty: 25 + 51 * Math.floor(hash(seed, 8) * 4), G, yl, seed }; if (o.k === 'shop' && G.k !== 'V' && G.cat !== 'hall' && !G.fl.includes('shut') && !/gate|arch|hostel/.test(G.ph || '')) o.shut = (d, e = 0) => shutter(g, F, a + e, b - e, yl, Math.min(o.arch ? arcY(o, 0) : t, yl + 3) - .02, d, seed); O.push(o) });
     if (s.sc) for (const v of s.sc) if (v < s.H - .4) det.push(() => g.box(F.p(ct(s.a, s.b), y + v - .1, .05), F.t, F.n, l, .2, .15, trim, L.SAWN, false));
     const gm = s.gm ? MAT[s.gm] : wl; rows.push([bot, y + g1, O, gm]);
     // верхние ряды: окна с одинаковым низом образуют ряд
@@ -108,9 +111,9 @@ export function jface(g, F, f, top, bi, i, ring) {
     for (const x of s.X) extra(g, F, s, x, y, T, wc, wl, trim);
     if (g.lod) return;
     for (const d of det) d();
-    for (const o of O) { const G = o.G; if (G.ph) { fillPh(g, F, { ...o, s: o.yl }, -.20, G.ph, [255, 255, 255], true); g.box(F.p(ct(o.a, o.b), o.yl - .12, .06), F.t, F.n, o.b - o.a + .1, .14, .34, trim, L.SAWN); g.box(F.p(ct(o.a, o.b), o.t, .03), F.t, F.n, o.b - o.a + .3, .16, .12, trim, L.SAWN, false); continue }
+    for (const o of O) { const G = o.G; o.shut?.(G.ph ? -.10 : -.14, .02); if (G.ph) { fillPh(g, F, { ...o, s: o.yl }, -.20, G.ph, [255, 255, 255], true); g.box(F.p(ct(o.a, o.b), o.yl - .12, .06), F.t, F.n, o.b - o.a + .1, .14, .34, trim, L.SAWN); g.box(F.p(ct(o.a, o.b), o.t, .03), F.t, F.n, o.b - o.a + .3, .16, .12, trim, L.SAWN, false); continue }
       if (o.k === 'win') { winIn(g, F, o, { o: G.k === 'B' ? 'rBw' : 'r' }, s, o.seed); continue }
-      if (o.k === 'door') { fillPh(g, F, { ...o, s: o.yl }, -.3, G.cat.startsWith('d_') ? G.cat : pick(['d_dark', 'd_arm', 'd_old', 'd_grill', 'd_double', 'd_brown', 'd_light'], o.h)); surround(g, F, o, st); g.box(F.p(ct(o.a, o.b), o.s - .1, .18), F.t, F.n, o.b - o.a + .4, .16, .4, trim, L.SAWN); continue }
+      if (o.k === 'door') { fillPh(g, F, { ...o, s: o.yl }, -.3, G.cat.startsWith('d_') ? G.cat : pick(['d_dark', 'd_arm', 'd_old', 'd_grill', 'd_double', 'd_brown', 'd_light'], o.h)); surround(g, F, o, st); g.box(F.p(ct(o.a, o.b), o.s - .1, .18), F.t, F.n, o.b - o.a + .4, .16, .4, trim, L.SAWN); mezuzah(g, F, o.b, o.yl, o.seed); continue }
       if (G.k === 'N') { g.quad(F.p(o.a, o.yl, 0), F.p(o.b, o.yl, 0), F.p(o.b, o.yl, -2.6), F.p(o.a, o.yl, -2.6), [150, 146, 138], L.FLAG); const F2 = { ...F, p: (a, b, c = 0) => F.p(a, b, c - 2.6) }, o2 = { ...o, a: o.a + .1, b: o.b - .1, t: o.yl + 2.9, arch: 0 }; shopIn(g, F2, o2, G, o.yl, o.seed, .02); g.quad(F2.p(o.a, o.yl + 2.9, .02), F2.p(o.b, o.yl + 2.9, .02), F2.p(o.b, o.t, .02), F2.p(o.a, o.t, .02), wc, wl); if (G.uv) board(g, F2, ct(o.a, o.b), o.yl + 2.95, Math.min(o.b - o.a - .2, 3), .6, G.uv, C(G.bg || 'k'), .1); continue }
       shopIn(g, F, o, G, o.yl, o.seed, -(o.d - .04)); if (s.mat !== 'sheet' && !G.fl.includes('plain') && (G.k === 'A')) { surround(g, F, o, st); mould(g, F, o, trim, 1) } g.box(F.p(ct(o.a, o.b), o.yl - .12, .02), F.t, F.n, o.b - o.a, .13, .5, trim, L.SAWN) }
     if (!s.new && s.mat !== 'sheet' && s.mat !== 'plast') { let x = s.a; for (const o of [...O, { a: s.b, b: s.b, k: 'x' }]) { if (o.k === 'win') continue; if (o.a - x > .25) { const n = Math.max(1, Math.round((o.a - x) / 4)); for (let k = 0; k < n; k++) { const a = lerp(x, o.a, k / n), b = lerp(x, o.a, (k + 1) / n); g.box(F.p(ct(a, b), s.g(ct(a, b)) - .4, .03), F.t, F.n, b - a, .4 + .5, .12, trim, gm, false) } } x = o.b } }

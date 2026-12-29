@@ -3,10 +3,16 @@ import { THREE, D, U, Q, patch, clamp, gy } from './core.js';
 import { json, bitmap } from './net.js';
 export const L = { DRESS: 0, OLD: 1, SAWN: 2, KOTEL: 3, FLAG: 4, PAVE: 5, ASPH: 6, PLAST: 7, GRASS: 8, WOOD: 9, SHUT: 10, ROOF: 11, TILE: 12, PROD: 13, EARTH: 14, RUBBLE: 15, GLASS: 16, EMIS: 17, BARS: 18, SIGN: 19, PAINT: 20, CLOTH: 21, SHOP: 22, WIN: 23, GOLD: 24, FAIENCE: 25, LEAD: 26, ROCK: 27, MEMB: 28, SKYL: 29, COURSE: 30, WALL: 31, PH: 32, PHE: 140 };
 export const SCALE = [2.3, 3.75, 3.3, 8, 4, 3.6, 4, 3, 5, 1.6, 2, 4, 2.4, 1.1, 5, 3.1, 2.3, 1, 1, 2.42, 2.4];
+/** Когда видна деталь (Geo.cl): открыто по будням, закрыто в шаббат, то же для рынка (он закрыт и ночью), свечи шаббата, вечерние бары рынка, деталь снята в шаббат совсем. */
+export const W = { OPEN: 1, SHUT: 2, MOPEN: 3, MSHUT: 4, CAND: 5, BAR: 6 };
+export const uVis = { value: [1, 1, 0, 1, 0, 0, 0, 0] };
+const VISV = 'attribute float wk; uniform float uVis[8];', VISP = ' { int w_=int(wk+.5); if(w_>0&&uVis[w_]<.5) transformed=vec3(0.,-900.,0.); }';
 export class Geo {
-  constructor(n = 4096) { this.n = 0; this.cap = n; this.P = new Float32Array(n * 3); this.N = new Int8Array(n * 4); this.T = new Float32Array(n * 2); this.C = new Uint8Array(n * 4); this.I = []; this.lod = 0; this.wg = 0 }
+  /** Всё, что рисует f, получает метку c. */
+  as(c, f) { const o = this.cl; this.cl = c; const r = f(); this.cl = o; return r }
+  constructor(n = 4096) { this.n = 0; this.cap = n; this.P = new Float32Array(n * 3); this.N = new Int8Array(n * 4); this.T = new Float32Array(n * 2); this.C = new Uint8Array(n * 4); this.I = []; this.lod = 0; this.wg = 0; this.cl = 0; this.cls = 0 }
   grow() { const c = this.cap *= 2; for (const k of ['P', 'N', 'T', 'C']) { const o = this[k], m = new o.constructor(o.length * 2); m.set(o); this[k] = m } }
-  v(x, y, z, nx, ny, nz, u, w, c, l) { if (this.n >= this.cap) this.grow(); const i = this.n++; this.P[i * 3] = x; this.P[i * 3 + 1] = y; this.P[i * 3 + 2] = z; this.N[i * 4] = nx * 127; this.N[i * 4 + 1] = ny * 127; this.N[i * 4 + 2] = nz * 127; this.T[i * 2] = u; this.T[i * 2 + 1] = w; this.C[i * 4] = c[0]; this.C[i * 4 + 1] = c[1]; this.C[i * 4 + 2] = c[2]; this.C[i * 4 + 3] = l; return i }
+  v(x, y, z, nx, ny, nz, u, w, c, l) { if (this.n >= this.cap) this.grow(); const i = this.n++; this.P[i * 3] = x; this.P[i * 3 + 1] = y; this.P[i * 3 + 2] = z; this.N[i * 4] = nx * 127; this.N[i * 4 + 1] = ny * 127; this.N[i * 4 + 2] = nz * 127; if (this.cl) { this.N[i * 4 + 3] = this.cl; this.cls = 1 } this.T[i * 2] = u; this.T[i * 2 + 1] = w; this.C[i * 4] = c[0]; this.C[i * 4 + 1] = c[1]; this.C[i * 4 + 2] = c[2]; this.C[i * 4 + 3] = l; return i }
   /** Четырёхугольник a,b,c,d (против часовой стрелки), нормаль считается сама. */
   quad(a, b, c, d, col, l, uv) {
     let ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
@@ -40,12 +46,12 @@ export class Geo {
   /** Круглое дно трубы: c — центр, w — куда смотрит (по одной из осей x или z). */
   disc(c, w, r, col, l, seg = 10) { const P = i => { const a = i / seg * 6.2832; return [c[0] - w[2] * Math.cos(a) * r, c[1] + Math.sin(a) * r, c[2] + w[0] * Math.cos(a) * r] }; for (let i = 0; i < seg; i++) this.tri(c, P(i + 1), P(i), col, l) }
   geometry() {
-    const g = new THREE.BufferGeometry(), n = this.n; g.setAttribute('position', new THREE.BufferAttribute(this.P.slice(0, n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(this.N.slice(0, n * 4), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(this.T.slice(0, n * 2), 2)); g.setAttribute('acol', new THREE.BufferAttribute(this.C.slice(0, n * 4), 4, true));
+    const g = new THREE.BufferGeometry(), n = this.n; g.setAttribute('position', new THREE.BufferAttribute(this.P.slice(0, n * 3), 3)); if (this.cls) { const b = new THREE.InterleavedBuffer(this.N.slice(0, n * 4), 4); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(b, 3, 0, true)); g.setAttribute('wk', new THREE.InterleavedBufferAttribute(b, 1, 3, false)) } else g.setAttribute('normal', new THREE.BufferAttribute(this.N.slice(0, n * 4), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(this.T.slice(0, n * 2), 2)); g.setAttribute('acol', new THREE.BufferAttribute(this.C.slice(0, n * 4), 4, true));
     g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(this.I) : new Uint16Array(this.I), 1)); g.computeBoundingSphere(); return g
   }
   mesh(shadow = true) { if (!this.n) return null; const m = new THREE.Mesh(this.geometry(), cityMat); m.castShadow = shadow; m.receiveShadow = true; m.matrixAutoUpdate = false; m.customDepthMaterial = depthMat; return m }
 }
-const texU = { uCol: { value: null }, uNrm: { value: null }, uSign: { value: null }, uPh: { value: null }, uScale: { value: SCALE }, uDep: { value: null } };
+const texU = { uCol: { value: null }, uNrm: { value: null }, uSign: { value: null }, uPh: { value: null }, uScale: { value: SCALE }, uDep: { value: null }, uVis };
 export const TEXU = texU;
 const TBN = `mat3 cTBN(vec3 N,vec2 uv){vec3 dp1=dFdx(-vViewPosition),dp2=dFdy(-vViewPosition);vec2 a=dFdx(uv),b=dFdy(uv);vec3 p2=cross(dp2,N),p1=cross(N,dp1);vec3 T=p2*a.x+p1*b.x,B=p2*a.y+p1*b.y;float m=max(dot(T,T),dot(B,B));float s=m==0.?0.:inversesqrt(m);return mat3(T*s,B*s,N);}`;
 const STAR = `float tri(vec2 p){p.x=abs(p.x);return max(p.x*.866+p.y*.5,-p.y);} float star(vec2 p,float r,float w){float a=abs(tri(p)-r*.5),b=abs(tri(vec2(p.x,-p.y))-r*.5);return min(a,b)-w;}`;
@@ -61,7 +67,7 @@ export const POMF = `uniform float uDep[21]; float gFin=0.;
   float pomSun(vec2 q,float l,vec2 dir,float h,vec2 gx,vec2 gy){ float s=0.; for(int i=1;i<=POMS;i++){ float k=float(i)/float(POMS); k*=k; float y=h+(1.-h)*k; s=max(s,(textureGrad(uCol,vec3(q+dir*(1.-h)*k,l),gx,gy).a-y-.03)*(1.3-k)); } return 1.-smoothstep(0.,.16,s); }`;
 export const cityMat = patch(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, shadowSide: THREE.DoubleSide }), {
   key: 'cityA', refl: 1, uniforms: texU,
-  vPars: 'attribute vec4 acol; varying vec4 vC; varying vec2 vT;', vPos: 'vC=acol; vT=uv;',
+  vPars: 'attribute vec4 acol; varying vec4 vC; varying vec2 vT; uniform float uTime; ' + VISV, vPos: 'vC=acol; vT=uv;' + VISP + ' if(wk>4.5&&wk<5.5) vC.rgb*=.86+.14*sin(uTime*11.+position.x*7.)*sin(uTime*6.3+position.z*5.);',
   fPars: `
 #define POMN ${Q.mobile ? 10 : 22}\n#define POMS ${Q.mobile ? 4 : 9}\n#define POMR ${Q.mobile ? '7.' : '16.'}
     precision highp sampler2DArray; varying vec4 vC; varying vec2 vT; uniform sampler2DArray uCol,uNrm,uSign,uPh; uniform float uScale[21]; float gDet; ${TBN} ${STAR} ${POMF}
@@ -106,7 +112,7 @@ export const cityMat = patch(new THREE.MeshStandardMaterial({ roughness: 1, meta
       cN=vec3(nn,1.); gSpk=.35*smoothstep(.5,.95,t4.a); if(uWet>0.){ float wl=uWet*(.35+.65*smoothstep(.35,.7,vn(vec2(vWP.z*.7,vWP.y*.12)))); c*=1.-.34*wl; cR=mix(cR,.36,wl*.7); } diffuseColor.rgb=c; cE=c*vec3(1.,.80,.50)*uNight*.62*(.55+.6*exp(-pow((vWP.y-33.)/7.,2.)))*(.75+.35*vn(vec2(vWP.z*.12,3.)));
     } else if(cL>=32){ // фотографии настоящих дверей, лавок и товаров
       bool em=cL>=140; float ly=float(cL-(em?140:32)); vec3 t=texture(uPh,vec3(vT,ly)).rgb; vec2 e=vec2(1./512.,1./1024.)*1.5; const vec3 W=vec3(.33); float h0=dot(t,W),hx=dot(texture(uPh,vec3(vT+vec2(e.x,0.),ly)).rgb,W),hy=dot(texture(uPh,vec3(vT+vec2(0.,e.y),ly)).rgb,W); float near=1.-smoothstep(3.,16.,dist); cN=vec3((h0-hx)*2.2*near,(h0-hy)*2.2*near,1.);
-      diffuseColor.rgb=t*tint*tint; cR=em?(tint.b>.99?.07:.55):.62; if(em){ cE=t*vec3(1.,.86,.66)*(.10+uNight*.75); }
+      diffuseColor.rgb=t*tint*tint; cR=em?(tint.b>.99?.07:.55):.62; if(em){ cE=t*vec3(1.,.86,.66)*(.10+uNight*.75)*(tint.r<.8?.34:1.); }
     } else if(cL==21){ vec3 base=tint*tint; float s=vT.x>40.?.2:h21(floor(tint.rg*99.)); float fo=vT.x*(20.+s*14.)+sin(vT.y*2.3+s*9.)*1.2; cN=vec3(cos(fo)*.42,0.,.9); float st=0.; if(s>.45){ float r=fract(vT.y*(2.+s*5.)); st=step(.82,r)+.6*step(.4,r)*step(r,.46); } vec3 c2=mix(vec3(.9,.75,.35),vec3(.85),step(.7,s))*.7; diffuseColor.rgb=mix(base*(.84+.16*sin(fo)),c2,st*.55*step(.45,s)); vec2 w=vT*420.; diffuseColor.rgb*=1.-.12*(1.-smoothstep(2.,7.,dist))*step(0.,sin(w.x)*sin(w.y)); cR=s>.45?.42:.9; gSheen=s>.45?1.2:.7; if(s>.45) gSpk=.2;
     } else if(cL==22){ // витрина: полки с товаром и тёплый свет
       float sd=floor(vC.b*255.+.5); int ty=int(floor(vC.r*4.99)); vec3 c; vec3 wall=mix(vec3(.21,.16,.11),vec3(.30,.28,.24),h21(vec2(sd,2.)));
@@ -130,7 +136,7 @@ export const cityMat = patch(new THREE.MeshStandardMaterial({ roughness: 1, meta
 });
 cityMat.onBeforeCompile = (o => (s, r) => { o(s, r); s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', 'float metalnessFactor=cM;') })(cityMat.onBeforeCompile);
 export const depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
-depthMat.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 acol; varying vec4 vC; varying vec2 vT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvC=acol; vT=uv;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vC; varying vec2 vT;').replace('#include <map_fragment>', '#include <map_fragment>\n int cL=int(vC.a*255.+.5); if(cL==18&&fract(vT.x*7.)>.2&&fract(vT.y+.04)>.08) discard;') };
+depthMat.onBeforeCompile = s => { s.uniforms.uVis = uVis; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 acol; varying vec4 vC; varying vec2 vT; ' + VISV).replace('#include <begin_vertex>', '#include <begin_vertex>\nvC=acol; vT=uv;' + VISP); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vC; varying vec2 vT;').replace('#include <map_fragment>', '#include <map_fragment>\n int cL=int(vC.a*255.+.5); if(cL==18&&fract(vT.x*7.)>.2&&fract(vT.y+.04)>.08) discard;') };
 export async function loadTextures(prog) {
   const S = Q.mobile ? 512 : 1024, n = 21, cv = document.createElement('canvas'); cv.width = cv.height = S; const cx = cv.getContext('2d', { willReadFrequently: true });
   const A = new Uint8Array(S * S * 4 * n), B = new Uint8Array(S * S * 4 * n);
@@ -146,10 +152,12 @@ export async function loadTextures(prog) {
   }
   const mk = (d, srgb) => { const t = new THREE.DataArrayTexture(d, S, S, n); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = Q.mobile ? 4 : 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t };
   texU.uCol.value = mk(A, true); texU.uNrm.value = mk(B, false);
-  const J = D.ph = await json('tex/ph/ph.json'), w = Q.mobile ? 256 : 512, h = w * 2, H = new Uint8Array(w * h * 4 * J.n), c2 = document.createElement('canvas'); c2.width = w; c2.height = h; const x2 = c2.getContext('2d', { willReadFrequently: true });
+  const J = D.ph = await json('tex/ph/ph.json'), w = Q.mobile ? 256 : 512, h = w * 2, EX = D.phx || [], H = new Uint8Array(w * h * 4 * (J.n + EX.length)), c2 = document.createElement('canvas'); c2.width = w; c2.height = h; const x2 = c2.getContext('2d', { willReadFrequently: true });
   if (Q.mobile) { const [P, M] = await Promise.all([img('tex/m/ph.webp'), img('tex/m/phh.webp')]); for (let i = 0; i < J.n; i++) { const o = w * h * 4 * i, k = J.h?.indexOf(i) ?? -1; H.set(tile(x2, P, w, h, i % 16 * w, (i >> 4) * h), o); if (k >= 0) { const d = tile(x2, M, w, h, k % 8 * w, (k >> 3) * h); for (let q = 0; q < d.length; q += 4) H[o + q + 3] = d[q] } } P.close(); M.close(); prog?.() }
   else await Promise.all([...Array(J.n)].map(async (_, i) => { const im = await img(`tex/ph/${i}.jpg`); x2.setTransform(1, 0, 0, -1, 0, h); x2.drawImage(im, 0, 0, w, h); H.set(x2.getImageData(0, 0, w, h).data, w * h * 4 * i); im.close(); if (J.h?.includes(i)) { const m = await img(`tex/ph/${i}h.jpg`); x2.drawImage(m, 0, 0, w, h); m.close(); const d = x2.getImageData(0, 0, w, h).data, o = w * h * 4 * i; for (let q = 0; q < d.length; q += 4) H[o + q + 3] = d[q] } if (i % 3 === 0) prog?.() }));
-  const t = new THREE.DataArrayTexture(H, w, h, J.n); t.format = THREE.RGBAFormat; t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = Q.mobile ? 4 : 8; t.needsUpdate = true; texU.uPh.value = t;
+  // добавочные слои (D.phx) рисует сама игра: афиши и шторы рынка
+  for (const [i, f] of EX.entries()) { x2.setTransform(1, 0, 0, 1, 0, 0); x2.clearRect(0, 0, w, h); await f(c2, x2, J.n + i, J.m); const d = x2.getImageData(0, 0, w, h).data, o = w * h * 4 * (J.n + i); for (let y = 0; y < h; y++) H.set(d.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), o + y * w * 4) }
+  const t = new THREE.DataArrayTexture(H, w, h, J.n + EX.length); t.format = THREE.RGBAFormat; t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = Q.mobile ? 4 : 8; t.needsUpdate = true; texU.uPh.value = t;
 }
 // ---------- надписи: одна маска на все вывески и таблички
 const PW = 2048, PH = 4096, CW = 512, CH = 128; export const signs = { n: 0, pages: [], map: new Map() };
