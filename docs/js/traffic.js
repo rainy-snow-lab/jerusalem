@@ -6,13 +6,18 @@ import { number } from './plates.js';
 import { tracks, platAt } from './props.js';
 import { cars, SIZE, stepCars, carsNear } from './drive.js';
 import { block } from './ways.js';
+import { boxHit, inside } from './city.js';
 // ---------- машины
 const parked = []; const COL = [0xf2f2ef, 0xf2f2ef, 0xeceae4, 0xb4b8bc, 0xb4b8bc, 0x6a7076, 0x24262a, 0x101114, 0x7c1713, 0x16386e, 0x8a7a5c].map(c => new THREE.Color(c)); let PN = [], pt = 0; const TINT = { bike: [0x8c1512, 0x15365e, 0x1e5a34, 0x202020, 0xd8d8d4], vespa: [0xc92018, 0xe8e2d0, 0x9fc4c0, 0x20242a, 0xf0b41c, 0xf2f2ef] }; for (const k in TINT) TINT[k] = TINT[k].map(c => new THREE.Color(c));
 const pose = (x, z, h, l) => { const sx = Math.sin(h), sz = Math.cos(h), ya = gy(x + sx * l, z + sz * l), yb = gy(x - sx * l, z - sz * l); eu.set(-Math.atan2(ya - yb, 2 * l), h, 0); return M.compose(pv.set(x, (ya + yb) / 2 + .015, z), qt.setFromEuler(eu), one) };
 export const moving = cars, parkedCars = parked;
 export function buildCars() {
   const r = rng(17), KIND = ['suv', 'duster', 'sedan', 'suv', 'sedan', 'prius', 'duster', 'van']; const free = (x, z) => { if (platAt(x, z) > 0) return false; for (const t of tracks) for (let i = 0; i < t.P.length; i += 2) if (Math.abs(t.P[i][0] - x) < 9 && Math.hypot(t.P[i][0] - x, t.P[i][1] - z) < 9) return false; return Math.hypot(x + 341, z - 554) > 25 && !(x > -284 && x < -255 && z > 558 && z < 695) };
-  const add = (k, x, z, h, c, l) => { if (free(x, z)) parked.push({ k, x, z, c, h, l }) };
+  // дома по клеткам: машина не стоит ни в стене, ни внутри дома
+  const BG = new Map(); for (const b of D.bld) { if (!b || b.skip || b[7] || b[3] || b[0] === 7) continue; const p = b[8]; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]) } for (let i = Math.floor(x0 / 200); i <= x1 / 200; i++) for (let j = Math.floor(z0 / 200); j <= z1 / 200; j++) { const k = i + ',' + j; if (!BG.has(k)) BG.set(k, []); BG.get(k).push(p) } }
+  const clear = (k, x, z, h) => { const [L, w] = SIZE[k] || [1.7, .25]; return !boxHit(x, z, h, L / 2, w) && !(BG.get(Math.floor(x / 20) + ',' + Math.floor(z / 20)) || []).some(p => inside(p, x * 10, z * 10)) };
+  for (let i = parked.length; i--;) if (parked[i].k !== 'bike' && !clear(parked[i].k, parked[i].x, parked[i].z, parked[i].h)) parked.splice(i, 1);
+  const add = (k, x, z, h, c, l) => { if (free(x, z) && clear(k, x, z, h)) parked.push({ k, x, z, c, h, l }) };
   for (const e of D.city.edges) if (!e[4] && (e[2] === 'residential' || e[2] === 'tertiary') && e.len > 12) for (let s = 7; s < e.len - 7; s += 6) { const o = {}; walkAt(e, s, o); const sd = r() < .7 ? 1 : -1, w = e[3] - .1, x = o.x - o.dz * w * sd, z = o.z + o.dx * w * sd, h = Math.atan2(o.dx * sd, o.dz * sd), q = r(); if (q < .34) continue; if (q < .42) { const n = 2 + r() * 3 | 0; for (let i = 0; i < n; i++) { const u = (i - n / 2) * .9; add('vespa', x + o.dx * u, z + o.dz * u, h + 1.35 + r() * .2, TINT.vespa[r() * 6 | 0], .4) } } else { const k = KIND[r() * KIND.length | 0]; add(k, x, z, h + (r() - .5) * .04, k === 'van' ? COL[0] : COL[r() * COL.length | 0], 1.4) } }
   // велосипеды у стен на пешеходных улицах
   for (const e of D.city.edges) if (e[4] && !e[5] && e.len > 25 && r() < .30 && e[6][0] < 120) { const o = {}; walkAt(e, e.len * (.2 + r() * .6), o); const sd = r() < .5 ? 1 : -1, w = e[3] - .25; add('bike', o.x - o.dz * w * sd, o.z + o.dx * w * sd, Math.atan2(o.dx, o.dz) + (r() - .5) * .25, TINT.bike[r() * 5 | 0], .5) }

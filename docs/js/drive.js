@@ -2,6 +2,7 @@
 // Держит дистанцию, уступает на перекрёстках, пропускает людей и трамвай, соблюдает одностороннее движение.
 import { D, clamp } from './core.js';
 import { crowd, railDist } from './ways.js';
+import { boxHit } from './city.js';
 import { tramZone } from './tram.js';
 import { along } from './people.js';
 import { V } from './veh.js';
@@ -24,13 +25,22 @@ const twins = new Map(); function twin(i) {
 }
 // ---------- полоса ребра i в сторону dir; side выбирает ряд на улице с односторонним движением
 const lanesC = new Map();
+/** Дом стоит ближе, чем проходит полоса: сдвигает её вбок ровно настолько, чтобы машина прошла мимо стены. */
+function nudge(p) {
+  const n = p.length, q = new Float32Array(n), N = []; let any = false; if (n < 3) return p;
+  for (let k = 0; k < n; k++) { const a = p[Math.max(0, k - 1)], b = p[Math.min(n - 1, k + 1)], h = Math.atan2(b[0] - a[0], b[1] - a[1]), nx = -Math.cos(h), nz = Math.sin(h); N.push([nx, nz]); if (!boxHit(p[k][0], p[k][1], h, 1.4, 1.2)) continue; for (let d = .25; d <= 2.5; d += .25) { const s = [-d, d].find(v => !boxHit(p[k][0] + nx * v, p[k][1] + nz * v, h, 1.4, 1.2)); if (s) { q[k] = s; any = true; break } } }
+  if (!any) return p; let o = q.map((v, k) => { for (let j = Math.max(0, k - 3); j <= Math.min(n - 1, k + 3); j++) if (Math.abs(q[j]) > Math.abs(v)) v = q[j]; return v }); for (let t = 0; t < 6; t++) o = o.map((v, k) => (o[Math.max(0, k - 1)] + v * 2 + o[Math.min(n - 1, k + 1)]) / 4);
+  return p.map((v, k) => [v[0] + N[k][0] * o[k], v[1] + N[k][1] * o[k]])
+}
 function laneOf(i, dir, side) {
   const key = i * 4 + (dir > 0 ? 2 : 0) + (side > 0 ? 1 : 0); let L = lanesC.get(key); if (L) return L; const e = E[i], hw = e[3], ow = way(i);
   const off = ow ? (twin(i) ? .5 : hw > 3.6 ? side * hw * .42 : 0) : hw > 3.6 ? hw * .46 : 1.0, tr = n => adj.get(n).length > 2 ? Math.min(6.5, e.len * .36) : Math.min(1.5, e.len * .2), a = tr(dir > 0 ? e[0] : e[1]), b = tr(dir > 0 ? e[1] : e[0]), l = Math.max(.5, e.len - a - b), n = Math.max(1, Math.round(l / 1.5)); let p = [];
   for (let k = 0; k <= n; k++) { const s = a + l * k / n; along(e, dir > 0 ? s : e.len - s, O); const dx = O.dx * dir, dz = O.dz * dir; p.push([O.x - dz * off, O.z + dx * off]) }
   for (let q = 0; q < 6; q++) p = p.map((v, k) => k && k < p.length - 1 ? [(p[k - 1][0] + v[0] * 2 + p[k + 1][0]) / 4, (p[k - 1][1] + v[1] * 2 + p[k + 1][1]) / 4] : v);
-  L = { i, dir, p, to: dir > 0 ? e[1] : e[0], rank: RANK[e[2]] || 0 }; lanesC.set(key, L); return L
+  p = nudge(p); L = { i, dir, p, to: dir > 0 ? e[1] : e[0], rank: RANK[e[2]] || 0 }; lanesC.set(key, L); return L
 }
+/** Все полосы, по которым ездят машины: для проверки, что они не идут сквозь дома. */
+export function laneAll() { if (!E) initDrive(); const r = []; for (const i of new Set([...adj.values()].flat())) { const o = way(i); for (const d of o ? [o] : [1, -1]) for (const s of o ? [1, -1] : [1]) r.push({ ...laneOf(i, d, s), side: s }) } return r }
 const push = (c, x, z, rank) => { const P = c.P, q = P[P.length - 1]; if (q) { const d = Math.hypot(x - q[0], z - q[1]); if (d < .35) return; P.push([x, z, q[2] + d, 99, rank, railDist(x, z) < 2.3 ? 1 : 0]) } else P.push([x, z, 0, 99, rank, 0]) };
 const dirAt = (P, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l] };
 function addLane(c, L) {
@@ -42,11 +52,15 @@ function addLane(c, L) {
   for (const v of p) push(c, v[0], v[1], L.rank); c.L = L;
   for (let i = Math.max(2, n0 - 3); i < P.length - 2; i++) { const a = P[i - 2], b = P[i], d = P[i + 2], x1 = b[0] - a[0], z1 = b[1] - a[1], x2 = d[0] - b[0], z2 = d[1] - b[1], l1 = Math.hypot(x1, z1), l2 = Math.hypot(x2, z2), g = Math.abs(Math.atan2(x1 * z2 - z1 * x2, x1 * x2 + z1 * z2)), k = g / ((l1 + l2) / 2 || 1); b[3] = clamp(Math.sqrt(1.9 / Math.max(k, 1e-3)), 2, 99) }
 }
+/** Проходит ли весь кузов мимо стен от s0 до конца траектории. */
+function passes(c, s0) {
+  const g = { k: c.k, P: c.P, i: 0, s: 0 }, [L, w, a] = SIZE[c.k], e = c.P[c.P.length - 1][2] - a; for (g.s = Math.max(s0, c.P[0][2] + a); g.s < e; g.s += .8) { place(g); if (boxHit(g.x, g.z, g.h, L / 2, w)) return false; if (g.th !== undefined && boxHit(g.hx - Math.sin(g.th) * 3.1, g.hz - Math.cos(g.th) * 3.1, g.th, 3.1, w)) return false } return true
+}
 function extend(c) {
   while (!c.end && c.P[c.P.length - 1][2] - c.s < 65) {
-    const L = c.L, h = dirAt(L.p, L.p.length - 1); let bs = null, bv = -1e9;
-    for (const i of adj.get(L.to)) { if (i === L.i) continue; const e = E[i], dir = e[0] === L.to ? 1 : -1, ow = way(i); if (ow && ow !== dir) continue; if (c.k.startsWith('bus') && !MAIN.test(e[2])) continue; const N = laneOf(i, dir, c.side), q = dirAt(N.p, 0), dt = q[0] * h[0] + q[1] * h[1]; if (dt < -.35) continue; const v = dt + Math.random() * .8 - (MAIN.test(e[2]) ? 0 : 1.1); if (v > bv) { bv = v; bs = N } }
-    if (!bs) { c.end = true; break } addLane(c, bs)
+    const L = c.L, h = dirAt(L.p, L.p.length - 1); const cs = [], P = c.P, n0 = P.length, s0 = P[n0 - 1][2] - SIZE[c.k][2];
+    for (const i of adj.get(L.to)) { if (i === L.i) continue; const e = E[i], dir = e[0] === L.to ? 1 : -1, ow = way(i); if (ow && ow !== dir) continue; if (c.k.startsWith('bus') && !MAIN.test(e[2])) continue; const N = laneOf(i, dir, c.side), q = dirAt(N.p, 0), dt = q[0] * h[0] + q[1] * h[1]; if (dt < -.35) continue; const v = dt + Math.random() * .8 - (MAIN.test(e[2]) ? 0 : 1.1); cs.push([v, N]) }
+    c.end = !cs.sort((a, b) => b[0] - a[0]).some(q => { addLane(c, q[1]); if (passes(c, s0)) return true; P.length = n0; c.L = L; return false })
   }
   if (c.i > 120) { c.P.splice(0, c.i - 60); c.i = 60 }
 }
@@ -61,7 +75,7 @@ export function carsNear(x, z, r, f) { const a = Math.floor((x - r - 1.3) / GC),
 function spawn(c, pl, seen) {
   const i = near[Math.random() * near.length | 0], ow = way(i), dir = ow || (Math.random() < .5 ? 1 : -1); c.side = c.r < .5 ? 1 : -1; const L = laneOf(i, dir, c.side), k = Math.random() * L.p.length | 0, p = L.p[k], d = Math.hypot(p[0] - pl.x, p[1] - pl.z); if (d < 70 || d > 330 || d < 170 && seen(p[0], p[1], 4)) return false;
   const gap = c.k === 'bus2' ? 30 : c.k === 'bus' ? 20 : 13; if (cars.some(o => o.on && Math.hypot(o.x - p[0], o.z - p[1]) < gap + (o.k === 'bus2' ? 14 : o.k === 'bus' ? 7 : 0))) return false; if (L.p.length < 4) return false;
-  c.P = []; c.i = 0; c.end = false; addLane(c, L); c.s = clamp(c.P[Math.min(k, c.P.length - 1)][2], SIZE[c.k][2] + .1, 1e9); if (c.s > c.P[c.P.length - 1][2] - .5) return false; extend(c); c.lim = c.ax = c.th = undefined; c.v = 5; c.on = true; c.wait = 0; c.acc = 0; place(c); return true
+  c.P = []; c.i = 0; c.end = false; addLane(c, L); c.s = clamp(c.P[Math.min(k, c.P.length - 1)][2], SIZE[c.k][2] + .1, 1e9); if (c.s > c.P[c.P.length - 1][2] - .5) return false; if (!passes(c, c.s)) return false; extend(c); c.lim = c.ax = c.th = undefined; c.v = 5; c.on = true; c.wait = 0; c.acc = 0; place(c); return true
 }
 const F = {}, B = {}; function place(c) { const a = SIZE[c.k][2]; while (c.i < c.P.length - 2 && c.P[c.i + 1][2] <= c.s) c.i++; pos(c, c.s + a, F); pos(c, c.s - a, B); c.x = (F.x + B.x) / 2; c.z = (F.z + B.z) / 2; c.h = Math.atan2(F.x - B.x, F.z - B.z); c.fx = F.x; c.fz = F.z; c.bx = B.x; c.bz = B.z; if (c.k === 'bus2') trail(c) }
 /** Прицеп сочленённого автобуса: ось сочленения в 5,24 м за серединой базы, колёса прицепа тянутся за ней. */
