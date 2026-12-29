@@ -39,7 +39,7 @@ const pack = (g, x, y, z, h, c) => { g.lathe(x, y, z, [[.13, 0], [.16, .06], [.1
 /** Можно ли здесь расстелить плед: трава с запасом, почти ровно, рядом нет деревьев, скамеек и стен, и сюда можно дойти. */
 function fits(x, z, R) {
   const c = D.city, g = D.ground, im = g.d.data, B = (X, Z) => { const i = (Math.floor((Z - c.z0) * g.h / c.h) * g.w + Math.floor((X - c.x0) * g.w / c.w)) * 4; return im[i + 2] > 140 && im[i] < 120 && im[i + 1] < 120 && D.height[Math.floor(Z - c.z0) * c.w + Math.floor(X - c.x0)] < .5 };
-  if (!D.walk(x, z) || dens(x, z) < .8 || D.flora.some(f => Math.abs(f[1] - x) < R && Math.abs(f[2] - z) < R)) return false; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; if (!B(x + Math.cos(a) * R, z + Math.sin(a) * R)) return false } if (!B(x, z) || !clearAt(x, z, R)) return false;
+  if (!D.walk(x, z) || D.dig?.(x, z) || dens(x, z) < .8 || D.flora.some(f => Math.abs(f[1] - x) < R && Math.abs(f[2] - z) < R)) return false; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; if (!B(x + Math.cos(a) * R, z + Math.sin(a) * R)) return false } if (!B(x, z) || !clearAt(x, z, R)) return false;
   const h = gy(x, z); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; if (Math.abs(gy(x + Math.cos(a) * 1.5, z + Math.sin(a) * 1.5) - h) > .16) return false } return true
 }
 export function buildPicnics() {

@@ -135,6 +135,7 @@ const R = { verse: [[-.9, 0, .4], [-.3, 0, .4], [.3, 0, .4], [.9, 0, .4]], vase:
 const POTC = [[178, 104, 70], [160, 92, 62], [206, 196, 178], [66, 108, 150], [120, 132, 112]];
 /** Ставит всё по местам: рисунок уходит в кварталы, место отмечается для людей и машин. */
 export function buildFill() {
+  if (D.dig) { F.items = F.items.filter(q => !D.dig(q[1], q[2])); F.beds = F.beds.filter(([, ...p]) => { let i = 0; for (let k = 0; k < p.length; k += 2) if (D.dig(p[k], p[k + 1])) i++; return i * 4 < p.length }); F.trees = F.trees.filter(q => !D.dig(q[0], q[1])); F.sits = F.sits.filter(q => !D.dig(q[0], q[1])) } // раскопы: js/antiq.js
   make(); const rail = (a, b, r = .3) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(l / .55)); for (let i = 0; i <= n; i++) block(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, r) };
   for (const [t, x, z, a, s] of F.items) {
     const P = loc(x, z, a);
