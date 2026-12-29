@@ -4,6 +4,7 @@ import { moving } from './traffic.js';
 import { trams, doorSpot } from './tram.js';
 import { BANDS } from './music.js';
 import { sched } from './clap.js';
+import { SH } from './shabbat.js';
 let A = null, master, world, wet, alley, hall, inside, wind, muted = false; const B = {}, bed = {}, live = new Map();
 const noise = (s, k) => { const b = A.createBuffer(1, A.sampleRate * s, A.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; l = k ? (l + .02 * w) / 1.02 : w; d[i] = k ? l * 3.5 : w } return b };
 const G = v => { const g = A.createGain(); g.gain.value = v; return g }, to = (p, v, t = .3) => p.setTargetAtTime(v, A.currentTime, t);
@@ -39,7 +40,7 @@ export function tick(dt, me, s) {
   if (!A || A.state !== 'running') return; listen(); const c = camera.position, near = (x, z) => Math.hypot(x - c.x, z - c.z), ride = !!me.ride, open = s.covered ? 0 : s.sky, ins = ride ? .45 : 1;
   to(inside.frequency, ride ? 900 : s.covered ? 5200 : 18000, .5); to(alley.gain, s.covered ? .12 : clamp(.95 - s.sky, 0, .8) * .55, .6); to(hall.gain, s.covered ? .5 : 0, .6); to(wind.gain, (.012 + .05 * open * open) * (s.night ? .8 : 1) + (s.rain ? .02 : 0), 1); if (!B.ok) return;
   const day = s.night ? .4 : 1, quiet = s.rain ? .55 : 1; let road = 0; for (const m of moving) if (m.on) { const d = near(m.x, m.z); road += Math.max(0, 1 - d / 170) * .09 }
-  to(bed.market.gain, s.market * .5 * day * quiet * ins, .9); to(bed.crowd.gain, Math.min(.42, .03 + s.crowd * .014) * (1 - .5 * s.market) * day * quiet * ins, .9); to(bed.street.gain, Math.min(.5, road) * ins * (s.covered ? .3 : 1), 1.1); to(bed.birds.gain, s.night || s.rain ? 0 : open * .26 * ins, 1.2); to(bed.night.gain, s.night && !s.rain ? .02 + open * .13 : 0, 1.2); to(bed.rain.gain, s.rain ? (s.covered ? .14 : .5) : 0, .8);
+  const mkv = s.sh && s.market > s.souk ? 0 : s.market * (s.souk > .08 && !s.night ? .3 : 1); to(bed.market.gain, mkv * .5 * day * quiet * ins, .9); to(bed.crowd.gain, Math.min(.42, .03 + s.crowd * .014) * (1 - .5 * mkv) * (s.bars ? 1.1 : day) * quiet * ins, .9); to(bed.street.gain, Math.min(.5, road) * ins * (s.covered ? .3 : 1), 1.1); to(bed.birds.gain, s.night || s.rain ? 0 : open * .26 * ins, 1.2); to(bed.night.gain, s.night && !s.rain ? .02 + open * .13 : 0, 1.2); to(bed.rain.gain, s.rain ? (s.covered ? .14 : .5) : 0, .8);
   { const r = me.ride, v = r ? r.v / 8.3 : 0; if (bed.trin) { to(bed.trin.gain, r ? .85 * Math.pow(v, .8) : 0, r ? .35 : .2); to(bed.trins.playbackRate, .84 + .20 * v, .4); to(bed.tridle.gain, r ? .55 - .3 * v : 0, .4) } to(world.gain, r ? .62 : 1, .5) }
   bands(c);
   // движущийся транспорт
@@ -51,15 +52,43 @@ export function tick(dt, me, s) {
       const go = m.v > .25; if (go && !l.go && m.wait <= 0) at ? emit('trgi', bx, by, bz, .9, 6) : emit('trgo', bx, by, bz, .8, 7); l.go = go
     } else { const k = m.k.startsWith('bus') ? 'bus' : m.k === 'vespa' ? 'moped' : 'car', v = m.v / 8; if (!l) { const e = emit(k, m.x, c.y - .8, m.z, 0, k === 'bus' ? 6 : 4, { loop: 1 }); if (!e) break; live.set(m, l = { e, w: false }) } l.e.set(m.x, c.y - .8, m.z, k === 'bus' ? .35 + .45 * v : k === 'moped' ? .3 + .3 * v : .08 + .62 * v, k === 'car' ? .8 + .3 * v : .82 + .38 * v); if (oc) l.e.look(m.x, m.z); const w = m.v < .3; if (w && !l.w && k === 'bus') emit('hiss', m.x, c.y - .5, m.z, .3, 5); l.w = w } }
   // случайные звуки города
-  const go = (k, a, b) => { T[k] -= dt; if (T[k] < 0) { T[k] = rnd(a, b); return true } return false };
+  const go = (k, a, b) => { T[k] -= dt; if (T[k] < 0) { T[k] = rnd(a, b); return true } return false }; s.ride = ride; voices(dt, c, s, near, go);
   if (go('bell', 55, 120) && !s.night) { const l = BELLS.map(b => [near(b[0], b[2]), b]).sort((a, b) => a[0] - b[0]), b = l[Math.random() < .7 ? 0 : 1][1]; emit(b[3], b[0], b[1] + c.y, b[2], .9, 45, { send: .9, roll: 1 }) }
-  if (go('horn', 24, 70)) { const m = moving.filter(m => m.on && near(m.x, m.z) < 160).sort(() => Math.random() - .5)[0]; if (m && !s.night) emit('horn', m.x, c.y, m.z, .5, 7, { rate: rnd(.88, 1.1) }) }
+  if (!s.sh && go('horn', 24, 70)) { const m = moving.filter(m => m.on && near(m.x, m.z) < 160).sort(() => Math.random() - .5)[0]; if (m && !s.night) emit('horn', m.x, c.y, m.z, .5, 7, { rate: rnd(.88, 1.1) }) }
   if (go('meow', 9, 26)) { const q = D.cats?.filter(q => near(q.x, q.z) < 16)[0]; if (q) meow(q) } if (go('coo', 6, 14) && !s.rain && !s.night) { const f = s.flocks?.find(f => f.up <= 0 && near(f.x, f.z) < 38); if (f) emit('coo', f.x + rnd(-2, 2), c.y - 1.2, f.z + rnd(-2, 2), .5, 4) }
   if (go('sing', 9, 24) && open > .45 && !s.night && !s.rain) { const a = rnd(0, 6.28), d = rnd(9, 24); emit('sing', c.x + Math.cos(a) * d, c.y + 6, c.z + Math.sin(a) * d, .4, 7, { rate: rnd(.94, 1.08) }) }
   if (go('bike', 28, 70) && s.crowd > 3 && !s.night && !ride) { const a = rnd(0, 6.28); emit('bike', c.x + Math.cos(a) * 12, c.y - .6, c.z + Math.sin(a) * 12, .35, 4) }
   if (s.rain && go('thunder', 16, 42)) { const d = rnd(.5, 3), a = rnd(0, 6.28); s.thunder?.(d); emit(d < 1.3 ? 'thunder1' : 'thunder2', c.x + Math.cos(a) * 60, c.y + 50, c.z + Math.sin(a) * 60, d < 1.3 ? 1 : .8, 60, { delay: d, send: .8 }) }
   const cat = D.cats?.find(q => near(q.x, q.z) < 2.6); if (purr && purr.q0 !== cat) { purr.stop(); purr = null } if (cat && !purr) { purr = emit('purr', cat.x, c.y - 1.4, cat.z, 0, 1, { loop: 1 }); if (purr) { purr.q0 = cat; purr.set(cat.x, c.y - 1.4, cat.z, .5) } }
 }
+// ---------- голоса города: муэдзины с нескольких минаретов, сирена перед шаббатом, шофар и гул молитвы у Стены, базар, крики зазывал. Файлы v_*.b64.json берутся, только когда человек рядом
+const pend = {}, bytes = d => { const s = atob(d), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer };
+const VA = 'shofar1 shofar2 shofar3 cry1 cry2 swift1 swift2 shutter dice kids'.split(' ');
+/** Загружает голос; готов ли он уже. Короткие лежат одним файлом v_a. */
+function need(k) { if (B[k]) return true; const f = VA.includes(k) ? 'a' : k; if (!pend[f]) pend[f] = (async () => { try { const j = await (await fetch(`snd/v_${f}.b64.json`)).json(), C = Q.mobile ? new OfflineAudioContext(1, 1, 32000) : A; await Promise.all(Object.entries(f === 'a' ? j : { [k]: j }).map(async ([n, v]) => { const b = await C.decodeAudioData(bytes(v.d)); b.l = v.l; B[n] = b })) } catch (e) { console.warn('голоса', e) } finally { setTimeout(() => { delete pend[f] }, B[k] ? 0 : 60000) } })(); return false }
+const loops = {}; /** Постоянный голос в одном месте: звучит, пока on. */
+function spot(id, k, on, x, y, z, v, ref) { const l = loops[id]; if (!on) { if (l) { l.stop(); delete loops[id] } return } if (!l) { if (!need(k)) return; const e = emit(k, x, y, z, 0, ref, { loop: 1, roll: 1.3 }); if (e) loops[id] = e; return } l.set(x, y, z, v); if (T.oc < 0) l.look(x, z) }
+const MINARETS = [[199, 30, -144], [142, 30, -310], [640, 34, -60], [648, 34, -395], [830, 32, -330], [668, 32, 95], [330, 26, -470]];
+let mz = 0, mzk = '', queue = []; T.shof = 40; T.pil = 6; T.sw = 5; T.shut = 6; T.cry = 4;
+/** Азан: ближние минареты вступают один за другим, голоса разные и расходятся, как в городе. */
+function azan(c) { if (!need('muez1') | !need('muez2')) return false; const L = MINARETS.map(m => [Math.hypot(m[0] - c.x, m[2] - c.z), m]).sort((a, b) => a[0] - b[0]).slice(0, Q.mobile ? 3 : 4), k0 = Math.random() < .5 ? 0 : 1; L.forEach(([, m], i) => emit('muez' + ((i + k0) % 2 + 1), m[0], c.y + m[1], m[2], .8, 62, { delay: i ? i * rnd(2.6, 5) : 0, rate: rnd(.965, 1.03), send: .7, roll: 1.1 })); delete B.muez1; delete B.muez2; return true }
+/** Сирена, которой в Иерусалиме провожают неделю: ровный тон с крыш. */
+export function siren() { const f = () => { if (!A) return; if (!B.ok || !need('siren')) { if (n++ < 40) setTimeout(f, 300); return } const c = camera.position; emit('siren', c.x - 130, c.y + 55, c.z - 90, .75, 110, { send: .8, roll: 1 }); emit('siren', c.x + 420, c.y + 60, c.z + 160, .5, 110, { send: .8, roll: 1, delay: .9, rate: .99 }); delete B.siren }; let n = 0; f() }
+function voices(dt, c, s, near, go) {
+  const X = c.x, Z = c.z, y = c.y, old = near(330, -60) < 520, day = s.tk === 'day', eve = s.tk === 'gold', wall = near(618, -8), mk = near(-1415, -900) < 110, ride = s.ride;
+  if (mzk !== s.tk) { mz = mzk ? rnd(20, 40) : rnd(45, 75); mzk = s.tk } if (s.tk !== 'morning' && near(420, -150) < 1500 && !ride) { mz -= dt; if (mz < 6) { need('muez1'); need('muez2') } if (mz < 0 && azan(c)) mz = rnd(380, 520) }
+  spot('souk', 'souk', s.souk > .08 && !s.night && !ride, X, y + .4, Z - 3, s.souk * .5, 4);
+  spot('pray', 'pray', wall < 62 && !s.rain && !ride, 619, y - .2, -10, s.night ? .55 : .75, 7);
+  spot('kids', 'kids', near(366, 167) < 60 && !s.night && !s.rain, 366, y - .4, 167, .5, 6);
+  const q = !ride && !s.sh && !s.night && D.seats?.find(q => !q.dice0 && near(q.x, q.z) < 13); if (q && !dq) dq = q; if (dq && (s.sh || s.night || ride || near(dq.x, dq.z) > 17)) { spot('dice', 'dice', false); dq = null } if (dq) spot('dice', 'dice', true, dq.x, y - .7, dq.z, .5, 2.2);
+  if (ride) return;
+  if (wall < 130 && !s.sh && !s.night && go('shof', 95, 210)) { if (need('shofar1')) emit('shofar' + (1 + Math.random() * 3 | 0), 612 + rnd(-5, 5), y, -14 + rnd(-9, 9), .8, 11, { send: .9 }); else T.shof = 3 }
+  if (near(420, -350) < 260 && !s.night && !s.rain && go('pil', 150, 260)) { const p = [[550, -399], [470, -372], [395, -330], [300, -290], [330, -400]].sort((a, b) => near(...a) - near(...b))[0]; if (near(...p) < 95) { if (need('pilgrim')) { emit('pilgrim', p[0], y, p[1], .8, 8, { send: .8 }); delete B.pilgrim } else T.pil = 3 } else T.pil = 5 }
+  if ((s.tk === 'morning' || eve) && !s.rain && (old || wall < 200) && s.sky > .4 && !s.covered && go('sw', 5, 15)) { if (need('swift1')) { const a = rnd(0, 6.28); emit('swift' + (Math.random() < .5 ? 1 : 2), X + Math.cos(a) * 16, y + 22, Z + Math.sin(a) * 16, .5, 14, { rate: rnd(.95, 1.06) }) } else T.sw = 3 }
+  if (mk && !s.sh && (day || s.tk === 'morning') && go('cry', 6, 15)) { if (need('cry1')) { const a = rnd(0, 6.28), d = rnd(6, 17); emit('cry' + (Math.random() < .5 ? 1 : 2), X + Math.cos(a) * d, y, Z + Math.sin(a) * d, .75, 5, { rate: rnd(.9, 1.1), send: .7 }) } else T.cry = 2 }
+  if (mk && !s.sh && (eve || s.night) && go('shut', 14, 38)) { if (need('shutter')) { const a = rnd(0, 6.28), d = rnd(9, 24); emit('shutter', X + Math.cos(a) * d, y, Z + Math.sin(a) * d, .6, 5, { rate: rnd(.92, 1.08), send: .8 }) } else T.shut = 2 }
+}
+let dq = null;
 // ---------- музыка: группы на улицах играют каждая на своём месте, по кругу; можно включить мелодию и для себя
 const cache = new Map(); let mm = 'street', radio = null, say = () => { }, last = '';
 export const music = { get mode() { return mm }, set mode(v) { mm = v; if (v === 'off') stopBands() }, get now() { return radio?.k || null }, onsay(f) { say = f } };
@@ -67,7 +96,7 @@ async function track(k) { if (!cache.has(k)) cache.set(k, (async () => { const v
 const drop = b => { if (b.on) { b.on.e.stop(); b.on = null } }, stopBands = () => BANDS.forEach(drop), trim = () => { const u = new Set([radio?.k, ...BANDS.map(b => b.want)]); for (const k of cache.keys()) if (!u.has(k)) cache.delete(k) };
 function bands(c) {
   const R = Q.mobile ? 62 : 85, L = BANDS.filter(b => b.px !== undefined).map(b => [Math.hypot(b.px - c.x, b.pz - c.z), b]).sort((a, b) => a[0] - b[0]);
-  L.forEach(([d, b], i) => { const go = mm === 'street' && !radio && i < (Q.mobile ? 1 : 2) && d < (b.want ? R + 14 : R); if (!go) { if (b.want) { b.want = null; drop(b); trim() } return } const [k, t, len] = sched(b); if (b.want !== k) { drop(b); b.want = k; trim() } if (b.on && Math.abs(b.on.time() - t) > .9) drop(b); /* вкладку прятали: звук отстал от расписания */ if (b.on) { b.on.e.set(b.px, c.y - .3, b.pz, .95); if (T.oc < 0) b.on.e.look(b.px, b.pz); if (d < 13 && last !== b.k + k) { last = b.k + k; say(k) } return } if (t > len - 2 || b.ld) return; b.ld = true; track(k).then(u => { b.ld = false; if (!u || b.want !== k || b.on || radio || mm !== 'street') return; const t = sched(b); if (t[0] !== k || t[1] > u.duration - 1) return; B.m_ = u; const e = emit('m_', b.px, c.y - .3, b.pz, 0, 6.5, { loop: 1, roll: 1.25, send: .35, at: t[1] }); if (e) { const t0 = A.currentTime - t[1]; b.on = { e, k, time: () => A.currentTime - t0 - (A.outputLatency || 0) }; const f = e.s.onended; e.s.onended = () => { f?.(); if (b.on?.e === e) b.on = null } } }) });
+  L.forEach(([d, b], i) => { const go = mm === 'street' && !radio && !SH.on && i < (Q.mobile ? 1 : 2) && d < (b.want ? R + 14 : R); if (!go) { if (b.want) { b.want = null; drop(b); trim() } return } const [k, t, len] = sched(b); if (b.want !== k) { drop(b); b.want = k; trim() } if (b.on && Math.abs(b.on.time() - t) > .9) drop(b); /* вкладку прятали: звук отстал от расписания */ if (b.on) { b.on.e.set(b.px, c.y - .3, b.pz, .95); if (T.oc < 0) b.on.e.look(b.px, b.pz); if (d < 13 && last !== b.k + k) { last = b.k + k; say(k) } return } if (t > len - 2 || b.ld) return; b.ld = true; track(k).then(u => { b.ld = false; if (!u || b.want !== k || b.on || radio || mm !== 'street') return; const t = sched(b); if (t[0] !== k || t[1] > u.duration - 1) return; B.m_ = u; const e = emit('m_', b.px, c.y - .3, b.pz, 0, 6.5, { loop: 1, roll: 1.25, send: .35, at: t[1] }); if (e) { const t0 = A.currentTime - t[1]; b.on = { e, k, time: () => A.currentTime - t0 - (A.outputLatency || 0) }; const f = e.s.onended; e.s.onended = () => { f?.(); if (b.on?.e === e) b.on = null } } }) });
 }
 /** Включает мелодию для слушателя без места в городе. k: имя из TRACKS или файл человека. */
 export async function play(k, buf, ended) { quiet(); if (!A) startAudio(); const my = radio = { k }; stopBands(); BANDS.forEach(b => b.want = null); const u = buf ? await A.decodeAudioData(buf).catch(() => null) : await track(k); if (radio !== my) return false; if (!u) { radio = null; return false } trim(); const s = A.createBufferSource(), g = G(0); s.buffer = u; s.connect(g).connect(master); to(g.gain, .34, .3); s.start(); my.s = s; my.g = g; s.onended = () => { if (radio === my) { radio = null; ended?.(k) } }; return true }

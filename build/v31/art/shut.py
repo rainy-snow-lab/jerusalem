@@ -15,7 +15,7 @@ D = {
  'bialik':     dict(c=(142, 112), f=128, x=.42, pal='14213d 27548a 3f9b7a f2b632 fff6da', bg='c8553d', b2='588b8b', inv=0),
  'sholem':     dict(c=(204, 72), f=72, x=.53, pal='231942 5e548e be5a83 f2a65a fff0c9', bg='8ab17d', b2='e9c46a', inv=0),
  'benyehuda':  dict(c=(158, 182), f=236, x=.54, pal='0b2545 13519c 2d9cdb f2c94c fff8e1', bg='d7263d', b2='f46036', inv=0),
- 'benyehuda2': dict(c=(160, 78), f=112, x=.40, pal='2d1e2f 6b3a5b c8553d f28f3b ffeed0', bg='4d9de0', b2='e1bc29', inv=0)}
+ 'kook':       dict(c=(158, 105), f=150, x=.48, pal='14213d 2a6f97 4fb3a5 f2c14e fff4d2', bg='b5446e', b2='f49d37', inv=0)}
 R = []
 for q, (k, o) in enumerate(D.items()):
     im = ImageOps.exif_transpose(Image.open(f'{S}/im_{k}.jpg')).convert('L'); a = np.asarray(im, float) / 255; s = H * .66 / o['f']; a = zoom(a, s, order=3).clip(0, 1); a = G(a, s * .42)
@@ -23,7 +23,7 @@ for q, (k, o) in enumerate(D.items()):
     ins = ~np.isnan(g); face = g[int(H * .2):int(H * .75), int(W * o['x'] - H * .28):int(W * o['x'] + H * .28)]; lo, hi = np.nanpercentile(face, [3, 97]); v = np.clip((np.nan_to_num(g, nan=lo) - lo) / (hi - lo), 0, 1)
     v = v + (v - G(v, 26)) * .55; n1 = noise(5, q * 9 + 1); n2 = noise(60, q * 9 + 2); v = np.clip(v + (n1 - .5) * .05, 0, 1)
     # пять красок трафаретом, край чуть размыт, как у баллончика
-    pal = [hx(c) for c in o['pal'].split()]; T = [.17, .36, .56, .78]; c = np.broadcast_to(pal[0], (H, W, 3)).copy()
+    pal = [hx(c) for c in o['pal'].split()]; T = [.20, .42, .66, .90]; c = np.broadcast_to(pal[0], (H, W, 3)).copy()
     for t, p in zip(T, pal[1:]): m = G((v > t).astype(float), 1.3)[..., None]; c = c * (1 - m) + p * m
     # фон: две краски широкими мазками, вокруг портрета ореол
     yy, xx = np.mgrid[0:H, 0:W]; bg = hx(o['bg']); b2 = hx(o['b2']); st = 1 / (1 + np.exp(-((xx * .55 + yy) / 90 + (n2 - .5) * 9 - 6.4) * 3)); st = (np.sin((xx * .5 + yy * .9) / 74 + (n2 - .5) * 7) > .35).astype(float); st = G(st, 3)[..., None]; b = bg * (1 - st) + b2 * st

@@ -1,7 +1,8 @@
 // Брацлавские хасиды пляшут у своего фургона, хабадники зовут прохожих наложить тфилин.
 import { D, gy, rng, scene } from './core.js';
-import { Geo, L, sign } from './geo.js';
-import { block, clearAt, railDist } from './ways.js';
+import { Geo, L, W, sign } from './geo.js';
+import { block, reblock, clearAt, railDist } from './ways.js';
+import { SH } from './shabbat.js';
 import { cells } from './props.js';
 import { BANDS } from './music.js';
 const VAN = { x: -1078, z: -872, w: 7, d: 8.6 }, STAND = [{ k: 'kotel', x: 578, z: 3, w: 4, d: 4.6 }, { k: 'jaffa', x: -905, z: -672, w: 3.4, d: 4 }, { k: 'mahane', x: -1262, z: -842, w: 3.4, d: 4 }];
@@ -16,7 +17,7 @@ function place({ x: X, z: Z, w, d }, R, rail) {
 }
 const quad = (g, F, x, y, w, h, z, back, col, u) => { const s = back ? -1 : 1, a = [F(x - s * w / 2, y, z), F(x + s * w / 2, y, z), F(x + s * w / 2, y + h, z), F(x - s * w / 2, y + h, z)]; g.quad(...a, col, u ? L.SIGN : L.PAINT, u ? [u[0], u[1], u[2], u[1], u[2], u[3], u[0], u[3]] : undefined) };
 export function buildGroups() {
-  const g = new Geo(6000);
+  const g = new Geo(6000), BK = []; g.cl = W.OPEN; // в шаббат ни музыки, ни столиков
   // ---------- фургон с колонками на крыше, перед ним круг танцующих
   const V = GROUPS.van = place(VAN, 60, 5.4); if (V) {
     const { x, z, h, at } = V, s = Math.sin(h), c = Math.cos(h), y = gy(x, z), T = [c, 0, -s], N = [s, 0, c], F = (u, v, w) => { const q = at(u, w); return [q[0], y + v, q[1]] };
@@ -36,9 +37,9 @@ export function buildGroups() {
     g.box(F(.05, .785, .98), T, N, .2, .11, .16, [52, 30, 84], L.PAINT); for (let i = 0; i < 5; i++) g.box(F(.42 + (i % 2) * .008, .785 + i * .026, 1.15), T, N, .13, .024, .18, [[120, 28, 34], [24, 44, 92], [30, 74, 52], [92, 60, 30], [40, 40, 44]][i], L.PAINT); for (let i = 0; i < 3; i++) g.box(F(.68, .785 + i * .02, 1.05), T, N, .15, .018, .21, [[232, 196, 70], [240, 238, 230], [60, 96, 160]][i], L.PAINT);
     // щит на ножках рядом со столом
     const X = 1.45; for (const b of [0, 1]) quad(g, F, X, .5, .92, .72, (b ? 1.0 : 1.2), b, [30, 48, 104], w); g.box(F(X, .46, 1.1), T, N, .98, .04, .2, [180, 182, 186], L.PAINT); g.box(F(X, 1.2, 1.1), T, N, .98, .04, .2, [180, 182, 186], L.PAINT); for (const k of [-.46, .46]) g.box(F(X + k, 0, 1.1), T, N, .05, 1.2, .2, [180, 182, 186], L.PAINT);
-    for (const k of [-.6, 0, .6]) block(...at(k, 1.1), .42); block(...at(X, 1.1), .45)
+    for (const k of [-.6, 0, .6]) BK.push([block(...at(k, 1.1), .42), .42]); BK.push([block(...at(X, 1.1), .45), .45])
   }
-  const m = g.mesh(true); if (m) { scene.add(m); m.geometry.computeBoundingSphere(); cells.push([m, 0, 0, 1e9]) }
+  SH.f.push(s => reblock(BK.map(([e, r]) => [e, s.on ? -9 : r]))); const m = g.mesh(true); if (m) { scene.add(m); m.geometry.computeBoundingSphere(); cells.push([m, 0, 0, 1e9]) }
 }
 /** Люди этих групп. add(x, z, поворот, кто, движение, прочее) */
 export function groupPeople(P, add) {

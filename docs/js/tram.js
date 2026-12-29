@@ -81,7 +81,10 @@ const carWay = (P, d, v) => carsNear(P.x, P.z, 1.5, q => { const c = q[3], s = c
 let bellT = 0, tick = 0;
 const open = T => T.wait > 0 && T.door > .85;
 export { open as doorsOpen };
+const depot = []; // в шаббат вагоны стоят в депо, платформы пустые
+export const tramsOff = off => { if (off === !!depot.length || off && !trams.length) return; off ? depot.push(...trams.splice(0)) : trams.push(...depot.splice(0)); if (off) { for (const p of plats) p.near = false; for (const l of Z.values()) l.length = 0; zn = 0 } };
 export function updateTrams(dt, pl) {
+  if (depot.length) return;
   bellT -= dt; tick++;
   for (const T of trams) {
     const P = T.run.P, st = T.run.stops.find(e => e.s > T.s + .02 && e !== T.stop); const dn = Math.min(Math.hypot(T.cx - pl.x, T.cz - pl.z), Math.hypot(T.fx - pl.x, T.fz - pl.z)) || 1e9, by = dn < (Q.mobile ? 95 : 140);

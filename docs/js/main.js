@@ -7,11 +7,11 @@ import { draw, post, grade } from './post.js';
 import { buildFx, updateFx, wetNow } from './fx.js';
 import { updateGI } from './gi.js';
 import * as Pr from './props.js';
-import { refill, loadPeople, initGraph, initPeople, updatePeople, setCrowd, route, along, P as PP } from './people.js';
+import { refill, settleAway, loadPeople, initGraph, initPeople, updatePeople, setCrowd, route, along, P as PP } from './people.js';
 import { loadVeh } from './veh.js';
 import { buildGroups, GROUPS } from './groups.js';
 import { buildCars, updateCars, moving, parkedCars } from './traffic.js';
-import { buildTrams, updateTrams, trams, setBell, setSay, setYou, walkTram, inTram, tramWall, nearDoor, doorsOpen, freeSeat, seatAt, doorFor, way, toTram, tramMoving, STOPS } from './tram.js';
+import { tramsOff, buildTrams, updateTrams, trams, setBell, setSay, setYou, walkTram, inTram, tramWall, nearDoor, doorsOpen, freeSeat, seatAt, doorFor, way, toTram, tramMoving, STOPS } from './tram.js';
 import * as Li from './life.js';
 import { buildStreet, streetNear } from './street.js';
 import { buildTrees, treesNear } from './trees.js';
@@ -41,6 +41,7 @@ import { PHOTOS, SOUNDS, MODELS, STREETS } from './credits.js';
 import * as Au from './audio.js';
 import { SH, setShabbat } from './shabbat.js';
 import { initVibe } from './vibe.js';
+import { buildSmall, updateSmall } from './small.js';
 import { TRACKS } from './music.js';
 import { axes, turnStep, stop, bindTouch, bindMouse, lock as grab, unlock, inp, keys, joy, prefs, save } from './input.js';
 const $ = i => document.getElementById(i), TEST = location.hash === '#test'; 
@@ -81,7 +82,7 @@ async function boot() {
   say('Пишу вывески на иврите…', .33); await nap(); makeSigns(); for (const p of PLACES) sign(p.h, ''); say('Насыпаю холмы…', .36); await nap(); tuneGate(); tuneJaffa(); tuneFacades(); tuneSundial(); tuneMarket(); tuneOld(); tuneKotel(); tunePassages(); tuneMill(); tuneVale(); tuneMount(); tuneOlives(); tuneOlivet(); buildTerrain(); D.flats = D.flats_; buildAround(); await nap();
   for (const k of buildCity()) { say('Строю дома: ' + Math.round(k * D.bld.length) + ' из ' + D.bld.length, .38 + .3 * k); await nap() }
   const st = [['Возвожу стены Старого города…', Pr.buildWalls], ['Ставлю Стену Плача…', buildKotel], ['Золочу Купол Скалы…', () => { buildMount(); buildVale() }], ['Ставлю мельницу Монтефиоре…', () => { Pr.buildLandmarks(); buildMill(); buildSundial(); buildOlives(); buildOlivet() }], ['Перекрываю базары сводами…', () => { Pr.buildSteps(); buildPassages(); buildOldGates() }], ['Развешиваю товар на базаре…', buildOld], ['Кладу рельсы…', Pr.buildRails], ['Зажигаю фонари…', Pr.buildLamps], ['Расставляю столики, велосипеды и витрины…', buildStreet], ['Собираю площадь у Яффских ворот…', buildGate], ['Натягиваю крышу над рынком…', buildMarket], ['Сажаю сосны и оливы…', buildTrees], ['Вывешиваю флаги…', () => { Pr.placeFlags(); buildFlags() }], ['Развешиваю бугенвиллеи…', () => { Li.buildPlants(); buildFlora() }], ['Тяну провода и бельё…', Li.buildCables], ['Восстанавливаю Храм Гроба Господня…', Li.buildSepulchre], ['Зову кошек и голубей…', () => { buildCats(); Li.buildBirds() }], ['Вывожу трамваи…', () => { buildTramsAll(); buildGroups() }]]; say('Выгоняю трамвай и машины из депо…', .67); await Promise.all([loadVeh(), loadCat(), loadFlag(), J('data/oneway.json').then(o => D.oneway = o)]); initGraph(); let q = 0; for (const [t, f] of st) { say(t, .68 + .16 * q++ / st.length); await nap(); f() }
-  buildGrass();
+  buildGrass(); buildSmall();
   signTexture(); buildCars(); n = 0; say('Зову прохожих…', .85); await loadPeople(() => say('Зову прохожих…', .85 + .12 * ++n / 40)); initPeople(Q.mobile ? 62 : 190); setBell(Au.tramBell); setSay(announce); setYou(me); Li.setFlap(Au.flap); buildFinds(snap, onFind); buildFx();
   buildPicnics();
   if (Q.mobile) setDetail(100); path = route(TOUR.map(k => PLACES.find(p => p.k === k)).map(p => [p.x, p.z])).concat(TAIL); sky(); makeMap(); ui(); size(); arrive(); say('Город готов', 1); stream(me, 0, TEST ? false : false);
@@ -103,7 +104,7 @@ let at0 = ''; function arrive() { const k = START.k, p = prefs.pos; if (at0 === 
 const follow = v => { auto = v; $('auto').classList.toggle('on', v); $('auto').setAttribute('aria-pressed', v); $('auto').firstChild.data = v ? 'Стоп' : 'Вести меня' };
 const snap = (x, z) => { let b = 1e9, r = { x, z }; for (const e of D.city.edges) { if (Math.abs(e[6][0] - x) > e.len + 60) continue; for (let s = 0; s <= e.len; s += .5) { const o = along(e, s, {}), d = Math.hypot(o.x - x, o.z - z); if (d < b) { b = d; r = o } } } return r };
 const nearestPath = () => { let b = 1e9, r = 0; path.forEach((p, i) => { const d = Math.hypot(p[0] - me.x, p[1] - me.z); if (d < b) { b = d; r = i } }); return r };
-const sky = () => { setTime(tk, wet_); setShabbat(SH.on, tk); grade(wet_ && tk !== 'night' ? 'rain' : tk); post.reset() };
+const sky = () => { setTime(tk, wet_); setShabbat(SH.on, tk); if (PP.people.length) settleAway(); grade(wet_ && tk !== 'night' ? 'rain' : tk); post.reset() };
 // Графика: авто подстраивается под устройство, максимум включает всё, быстро отключает тяжёлое.
 const QN = ['auto', 'max', 'fast'], QT = { auto: 'Авто', max: 'Максимум', fast: 'Быстро' }; let gq = 'auto'; try { gq = localStorage.getItem('jer-gq') || 'auto' } catch { }
 function setQ(k) { gq = QN.includes(k) ? k : 'auto'; try { localStorage.setItem('jer-gq', gq) } catch { } const m = gq === 'max', f = gq === 'fast'; qual.auto = !m; qual.pr = m ? 2 : f ? (Q.mobile ? .85 : 1) : 1.5; Q.cap = m ? 2 : 1.25; post.dof = !f && (!Q.mobile || m); post.depth = m; post.mb = !f; post.lens = !f; post.ao = !f; U.uPom.value = f ? .5 : 1; setGrass(f ? .45 : 1); setCrowd(Q.mobile ? (f ? 36 : m ? 90 : 62) : f ? 100 : 190); setDetail(Q.mobile ? (f ? 75 : m ? 130 : 100) : f ? 100 : 140); if (renderer) size() }
@@ -116,7 +117,7 @@ let last = 0, sh = 0, clock = 0, warm = 6; // до старта рисуем т�
 const solid = () => pan && pan !== 'menu';
 export function frame(dt, show = true) {
   turnStep(dt, look); if (splat.on) { const { f, r, run } = axes(); stepSplat(camera, dt, f, r, run); if (show) drawSplat(camera); return }
-  clock += dt; U.uTime.value = clock; /* сначала вагон, потом камера в нём: иначе камера отстаёт на кадр и салон дёргается */ updateTrams(dt, me); move(dt); zoomStep(dt); camera.updateMatrixWorld(); stream(me, started ? 4 : 12); Pr.cullCells(me); updateOlivet(me); treesNear(me); updateGrass(me); updatePicnics(clock, me); oldNear(me); streetNear(me); updatePeople(dt, clock, me); updateCars(dt, me); Li.updateLife(dt, clock, me); updateCats(dt, me, camera); if (started) updateFinds(dt, clock, me); updateMill(dt);
+  clock += dt; U.uTime.value = clock; /* сначала вагон, потом камера в нём: иначе камера отстаёт на кадр и салон дёргается */ updateTrams(dt, me); move(dt); zoomStep(dt); camera.updateMatrixWorld(); stream(me, started ? 4 : 12); Pr.cullCells(me); updateOlivet(me); treesNear(me); updateGrass(me); updatePicnics(clock, me); oldNear(me); streetNear(me); updatePeople(dt, clock, me); updateCars(dt, me); Li.updateLife(dt, clock, me); updateCats(dt, me, camera); if (started) updateFinds(dt, clock, me); updateMill(dt); updateSmall(clock, me, camera, tk, wet_);
   const sy = Math.max(me.y, gy(me.x, me.z)); { /* рядом с едущим трамваем тени считаются каждый кадр, иначе они отстают от вагона и дрожат */ const fast = dt > 0 && tramMoving(me, 50), full = sh++ % (Q.mobile ? fast ? 2 : 3 : fast ? 1 : 2) === 0; if (full || fast) { const far = updateSun({ x: me.x, y: sy, z: me.z }); sun.shadow.autoUpdate = full || far; renderer.shadowMap.needsUpdate = true } } updateGI(me); U.uCam.value.copy(camera.position); post.rain = updateFx(dt, wet_, cover, tk === 'night'); if (flash > 0) { flash = Math.max(0, flash - dt * 2.4); post.flash = flash * (.6 + .4 * Math.sin(clock * 47)) } post.still = !!me.ride; if (show) draw(camera, dt)
 }
 function loop(t) { requestAnimationFrame(loop); const raw = t - last; last = t; if (paused) return; const dt = Math.min(.05, raw / 1000); frame(dt, !solid() && (started || warm-- > 0)); fa = fa * .97 + Math.min(raw, 200) * .03; if (started && ++fr % 90 === 0 && qual.auto !== false) { if (fa > 30 && qual.pr > .7) { qual.pr = Math.max(.7, Math.min(Q.mobile ? Q.cap || 1.25 : 9, qual.pr, devicePixelRatio) - .2); size(); fa = 22; if (qual.pr < 1.1 && Q.mobile) U.uPom.value = .5; if (qual.pr < 1.1) { setGrass(.5); setCrowd(Q.mobile ? 30 : 80); setDetail(Q.mobile ? 75 : 100) } } } if (started && fr % 6 === 0 && !splat.on) hud(); if (started && fr % 240 === 0) keep(); if (fr % 4 === 1 && started) sound() }
@@ -133,7 +134,8 @@ const look = (dx, dy, k = 1) => { if (splat.on) return turnSplat(dx, dy, k * .75
 function toast(p, force) { if (!force && seen.has(p.k)) return; seen.add(p.k); card(p.h, p.n, p.t) }
 function onFind(k, f, i) { if (k === 'cat') { Au.meow(); note(`Кошек встречено: ${FS.cats}`) } else { Au.chime(); card(`Находка ${FS.n} из ${FINDS.length}`, f.n, f.t, 22000); if (FS.n === FINDS.length) setTimeout(() => note('Вы нашли все двадцать мест. Иерусалим ваш!'), 6000) } count() }
 let at_ = 0; const MK = [[-1415, -910, 95], [150, 0, 90], [297, -80, 75], [235, -470, 90]];
-function sound() { const n = performance.now(), dt = Math.min(.5, (n - at_) / 1000); at_ = n; Au.tick(dt, me, { ...aud, night: tk === 'night', rain: !!wet_, covered: cover, market: Math.max(...MK.map(q => clamp(1.3 - Math.hypot(q[0] - me.x, q[1] - me.z) / q[2], 0, 1))), flocks: Li.flocks, thunder: d => { flash = clamp(1.3 - d * .3, .3, 1) } }) }
+const mkd = q => clamp(1.3 - Math.hypot(q[0] - me.x, q[1] - me.z) / q[2], 0, 1);
+function sound() { const n = performance.now(), dt = Math.min(.5, (n - at_) / 1000); at_ = n; Au.tick(dt, me, { ...aud, night: tk === 'night', rain: !!wet_, covered: cover, market: Math.max(...MK.map(mkd)), souk: Math.max(...MK.slice(1).map(mkd)), sh: SH.on, bars: SH.bars && mkd(MK[0]) > .2, tk, flocks: Li.flocks, thunder: d => { flash = clamp(1.3 - d * .3, .3, 1) } }) }
 let nt = 0; const note = t => { const e = $('note'); e.textContent = t; e.classList.add('on'); clearTimeout(nt); nt = setTimeout(() => e.classList.remove('on'), 3200) };
 const count = () => { $('fb').textContent = `Находки: ${FS.n} из ${FINDS.length}` };
 function card(h, n, t, ms = 13000) { $('ph').textContent = h; $('ph').dir = /[\u0590-\u05ff]/.test(h) ? 'rtl' : 'ltr'; $('pn').textContent = n; $('pt').textContent = t; $('card').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('card').classList.remove('on'), ms) }
@@ -215,6 +217,8 @@ function ui() {
   sel.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k) go(b.dataset.k); resume(); if (b.dataset.g) photo3d(b.dataset.g) }; $('gx').onclick = photoOut; $('zm').onclick = () => { zoomTo(zoom.to > 1.05 ? 1 : 4); lock() }; $('c').addEventListener('wheel', e => { if (!atOlives(me.x) || pan) return; e.preventDefault(); zoomTo(zoom.to * Math.exp(-clamp(e.deltaY, -120, 120) * .0022)) }, { passive: false }); if (!Q.mobile) $('gx').textContent = 'Вернуться в игру (E)';
   if (TIMES[prefs.tk]) { tk = prefs.tk } wet_ = !!prefs.wet; sky(); const setT = seg('time', Object.keys(TIMES).map(k => [k, TIMES[k].n]), tk, k => { tk = k; sky(); save({ tk }) });
   const rain = v => { wet_ = v; $('rn').classList.toggle('on', v); $('rn').setAttribute('aria-pressed', v); sky(); save({ wet: v }) }; $('rn').classList.toggle('on', wet_); $('rn').onclick = () => rain(!wet_);
+  // шаббат: лавки закрыты, трамвай не ходит. Начинается на закате с сирены; между запусками не запоминается
+  const shab = v => { if (v && (tk === 'morning' || tk === 'day')) { tk = 'gold'; setT(tk) } if (v) offTram(); tramsOff(v); SH.on = v; sky(); refill(); $('shb').classList.toggle('on', v); $('shb').setAttribute('aria-pressed', v); if (v) { Au.siren(); resume(); card('שבת שלום', 'Шабат шалом', 'Прозвучала сирена, и город затих: лавки опустили железные шторы, трамвай ушёл в депо, в окнах горят по две свечи. Арабский рынок Старого города торгует как обычно. Вернуть будни можно в меню.', 16000) } }; $('shb').onclick = () => shab(!SH.on);
   const snd = v => { Au.mute(!v); $('snd').classList.toggle('on', v); $('snd').setAttribute('aria-pressed', v); $('snd').textContent = v ? 'Звук включён' : 'Звук выключен'; save({ mute: !v }) }; snd(!prefs.mute); $('snd').onclick = () => snd(!!prefs.mute);
   Au.music.mode = prefs.mus || 'street'; seg('mw', [['street', 'Играют на улицах'], ['off', 'Молчат']], Au.music.mode, k => { Au.music.mode = k; save({ mus: k }) }); Au.music.onsay(k => note('Играют: ' + TRACKS[k].n)); $('mub').onclick = () => panel('mus'); $('mup').onclick = resume; $('mof').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) { own = f; tune('own') } };
   seg('gq', QN.map(k => [k, QT[k]]), gq, setQ); setQ(gq); inp.sens = +prefs.sens || 1; $('sens').value = inp.sens; $('sens').oninput = e => { inp.sens = +e.target.value; save({ sens: inp.sens }) };

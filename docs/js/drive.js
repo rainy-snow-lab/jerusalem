@@ -5,6 +5,7 @@ import { crowd, railDist } from './ways.js';
 import { boxHit } from './city.js';
 import { tramZone } from './tram.js';
 import { along } from './people.js';
+import { SH } from './shabbat.js';
 import { V } from './veh.js';
 
 // длина, половина ширины, половина колёсной базы, крейсерская скорость
@@ -101,7 +102,7 @@ function trail(c) { const q = Math.sin(c.h), w = Math.cos(c.h), R = 3.62; c.hx =
 const ZQ = {}, onRail = c => { const s = Math.sin(c.h), q = Math.cos(c.h), h = SIZE[c.k][0] / 2; for (const f of [-h, 0, h]) if (railDist(c.x + s * f, c.z + q * f) < 2.1) return true; return false };
 export function stepCars(dt, pl, trams, seen) {
   if (!E) initDrive(); now.t += dt; tick++; nt -= dt; if (nt < 0) { nt = 1.5; near = main.filter(i => { const p = E[i][6]; return Math.hypot(p[0] - pl.x, p[1] - pl.z) < 330 }) }
-  for (const c of cars) { if (c.on && Math.hypot(c.x - pl.x, c.z - pl.z) > 380) c.on = false; if (!c.on && near.length) spawn(c, pl, seen) } index();
+  for (const c of cars) { if (SH.on && (c.r > .4 || c.k.startsWith('bus'))) { c.on = false; continue } if (c.on && Math.hypot(c.x - pl.x, c.z - pl.z) > 380) c.on = false; if (!c.on && near.length) spawn(c, pl, seen) } index();
   if (dt > 0) cars.forEach((c, ci) => {
     if (!c.on) return; extend(c); const [L, w, a, vm] = SIZE[c.k], P = c.P, ov = L / 2, far = clamp(c.v * c.v / 5 + 9, 14, 32), dp = Math.hypot(c.x - pl.x, c.z - pl.z); let lim = vm * (.92 + c.r * .16), i = c.i; const look = (tick + ci) % (dp < 60 ? 2 : 4) === 0 || c.lim === undefined; const stop = (d, m) => { lim = Math.min(lim, d <= m ? 0 : Math.sqrt(2 * 2.4 * (d - m))) }; let why = null;
     const slack = c.wait > 9 || c.wait > 2.5 && (c.why?.why === c || onRail(c)) ? -.4 : .12, crowdy = dp < 130; let last = -9, g0 = -1, g1 = -1, gb = -1; const on = look && onRail(c); /* переезд впереди: начало и конец рельсов, место затора за ними */
