@@ -84,7 +84,7 @@ export const beginVeh = () => { for (const k in pools) pools[k].n = [0, 0, 0] };
 const ONE = new THREE.Color(1, 1, 1);
 /** d — расстояние до игрока, st — [угол колёс, поворот, стоп-сигнал, включён ли свет]. */
 export function putVeh(k, mat, d, col, st, pl) {
-  const p = pools[k], S = k.startsWith('tram') || k.startsWith('bus') ? 2.2 : 1; let l = d < (Q.mobile ? 9 : 24) * S && p.n[0] < p.near ? 0 : d < (Q.mobile ? 34 : 75) * S && p.n[1] < p.mid ? 1 : 2; if (l === 2 && p.n[2] >= p.cap) return; const i = p.n[l]++, put = m => { if (!m) return; m.setMatrixAt(i, mat); m.setColorAt(i, col || ONE); m.geometry.attributes.ist.setXYZW(i, st[0], st[1], st[2], st[3]) };
+  const p = pools[k], S = k.startsWith('tram') || k.startsWith('bus') ? 2.2 : 1; let l = d < (Q.mobile ? 9 : 24) * S && p.n[0] < p.near ? 0 : d < (Q.mobile ? 34 : 75) * S && p.n[1] < p.mid ? 1 : 2; if (l === 2 && S > 2 && k[0] === 't' && p.n[1] < p.mid) l = 1; if (l === 2 && p.n[2] >= p.cap) return; const i = p.n[l]++, put = m => { if (!m) return; m.setMatrixAt(i, mat); m.setColorAt(i, col || ONE); m.geometry.attributes.ist.setXYZW(i, st[0], st[1], st[2], st[3]) };
   if (l === 0) { put(p.l[0]); put(p.l[1]) } else put(p.l[l + 1]); if (l < 2 && p.l[4]) { const m = p.l[4], q = l === 0 ? i : p.near + i; m.setMatrixAt(q, mat) } if (l < 2 && p.l[5] && pl) { const m = p.l[5], q = l === 0 ? i : p.near + i; m.setMatrixAt(q, mat); m.geometry.attributes.iPl.setXYZW(q, pl[0], pl[1], pl[2], pl[3]) }
 }
 const Z = new THREE.Matrix4().makeScale(0, 0, 0);

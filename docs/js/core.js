@@ -26,9 +26,9 @@ vec2 wuv(vec2 p){return (p-uWorld.xy)/uWorld.zw;}
 float cGround(vec2 p){return texture2D(uGround,((p-uWorld.xy)/4.+.5)/vec2(textureSize(uGround,0))).r;}
 struct City{float ao;float sun;float cov;float hy;float lamp;}; City city;
 void cityInit(){
-  vec2 q=wuv(vWP.xz+vWN.xz*.9); { vec2 oq=abs(q-.5); if(max(oq.x,oq.y)>.5){ city.hy=9.; city.lamp=.12; city.cov=0.; city.ao=.60*(.62+.38*clamp(vWN.y*.5+.75,0.,1.)); city.sun=cloudSh(vWP); return; } } vec4 L=texture2D(uLight,q); float hy=vWP.y-cGround(vWP.xz);
+  vec2 q=wuv(vWP.xz+vWN.xz*.9); { vec2 oq=abs(q-.5); if(max(oq.x,oq.y)>.5){ city.hy=9.; city.lamp=mix(.11,.012,smoothstep(70.,420.,distance(vWP,uCam))); /* вдали светят только настоящие фонари (js/around.js) */ city.cov=0.; city.ao=.60*(.62+.38*clamp(vWN.y*.5+.75,0.,1.)); city.sun=cloudSh(vWP); return; } } vec4 L=texture2D(uLight,q); float hy=vWP.y-cGround(vWP.xz);
   float top=max(L.g*63.,3.); float k=clamp(hy/top,0.,1.); city.hy=hy;
-  city.cov=L.b*(1.-smoothstep(4.0,4.9,hy)); city.lamp=L.a*(1.-smoothstep(3.6,8.5,hy))*(.72+.28*vWN.y);
+  city.cov=L.b*(1.-smoothstep(4.0,4.9,hy)); city.lamp=L.a*(1.-smoothstep(3.6,8.5,hy))*(.72+.28*vWN.y); if(uNight>.3){ /* издали город светится целиком: свет улиц поднимается по стенам */ float fd=smoothstep(260.,1000.,distance(vWP,uCam)); if(fd>0.) city.lamp+=fd*(L.a*.45+.055)*exp(-max(hy,0.)*.07)*(1.-.75*max(vWN.y,0.)); }
   float a=mix(L.r,1.,k*k*(3.-2.*k)*.85); a=a*(.62+.38*clamp(vWN.y*.5+.75,0.,1.));
   city.ao=clamp(mix(a,.14,city.cov),.05,1.);
   float d=distance(vWP.xz,uEye.xz); float w=smoothstep(uShR*.72,uShR*.95,d);
