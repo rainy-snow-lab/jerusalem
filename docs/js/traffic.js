@@ -1,5 +1,6 @@
 // Машины: стоящие и едущие.
 import { THREE, D, U, Q, gy, rng, lerp, clamp, scene, camera } from './core.js';
+import { beginRiders, putRider, endRiders } from './rider.js';
 import { putVeh, beginVeh, endVeh, prams } from './veh.js';
 import { trams, drawTrams } from './tram.js';
 import { number } from './plates.js';
@@ -30,12 +31,12 @@ for (const p of [...D.olivePark || [], ...D.groupPark || []]) parked.push({ ...p
 const walkAt = (e, s, o) => { const c = e.cum, p = e[6]; let i = 0; while (i < c.length - 2 && c[i + 1] < s) i++; const l = c[i + 1] - c[i] || 1, t = clamp((s - c[i]) / l, 0, 1); o.x = lerp(p[i * 2], p[i * 2 + 2], t); o.z = lerp(p[i * 2 + 1], p[i * 2 + 3], t); o.dx = (p[i * 2 + 2] - p[i * 2]) / l; o.dz = (p[i * 2 + 3] - p[i * 2 + 1]) / l; return o };
 const ST = [0, 0, 0, 0], cdv = new THREE.Vector3(); const M = new THREE.Matrix4(), qt = new THREE.Quaternion(), eu = new THREE.Euler(0, 0, 0, 'YXZ'), one = new THREE.Vector3(1, 1, 1), pv = new THREE.Vector3();
 export function updateCars(dt, pl) {
-  beginVeh(); const cd = camera.getWorldDirection(cdv), vis = (x, z, r) => { const dx = x - camera.position.x, dz = z - camera.position.z; return dx * cd.x + dz * cd.z > -r - 5 || dx * dx + dz * dz < 900 };
+  beginVeh(); beginRiders(); const cd = camera.getWorldDirection(cdv), vis = (x, z, r) => { const dx = x - camera.position.x, dz = z - camera.position.z; return dx * cd.x + dz * cd.z > -r - 5 || dx * dx + dz * dz < 900 };
   stepCars(dt, pl, trams, (x, z, r) => { const dx = x - camera.position.x, dz = z - camera.position.z; return dx * cd.x + dz * cd.z > Math.hypot(dx, dz) * .25 - r });
-  for (const c of cars) { if (!c.on || !vis(c.x, c.z, 7)) continue; const ya = gy(c.fx, c.fz), yb = gy(c.bx, c.bz), wb = SIZE[c.k][2] * 2; eu.set(-Math.atan2(ya - yb, wb) + clamp(-c.acc * .0065, -.02, .03) * (c.k === 'vespa' ? .3 : 1), c.h, c.k === 'vespa' ? -clamp(c.v * c.v * Math.tan(c.st) / wb / 9.8, -.5, .5) : clamp(c.v * c.v * Math.tan(c.st) / wb * .008, -.03, .03)); ST[0] = c.spin % 6.28318; ST[1] = c.st; ST[2] = c.br; ST[3] = 1; putVeh(c.k === 'bus2' ? 'bus2a' : c.k, M.compose(pv.set(c.x, (ya + yb) / 2 + .015, c.z), qt.setFromEuler(eu), one), Math.hypot(c.x - pl.x, c.z - pl.z), c.c, ST, c.pl);
+  for (const c of cars) { if (!c.on || !vis(c.x, c.z, 7)) continue; const ya = gy(c.fx, c.fz), yb = gy(c.bx, c.bz), wb = SIZE[c.k][2] * 2; eu.set(-Math.atan2(ya - yb, wb) + clamp(-c.acc * .0065, -.02, .03) * (c.k === 'vespa' ? .3 : 1), c.h, c.k === 'vespa' ? -clamp(c.v * c.v * Math.tan(c.st) / wb / 9.8, -.5, .5) : clamp(c.v * c.v * Math.tan(c.st) / wb * .008, -.03, .03)); ST[0] = c.spin % 6.28318; ST[1] = c.st; ST[2] = c.br; ST[3] = 1; putVeh(c.k === 'bus2' ? 'bus2a' : c.k, M.compose(pv.set(c.x, (ya + yb) / 2 + .015, c.z), qt.setFromEuler(eu), one), Math.hypot(c.x - pl.x, c.z - pl.z), c.c, ST, c.pl); if (c.k === 'vespa') putRider(c, M, Math.hypot(c.x - pl.x, c.z - pl.z), performance.now() / 1000);
     if (c.k === 'bus2') { const yh = ya + (yb - ya) * (2.95 + 5.24) / 5.9, yw = gy(c.ax, c.az); eu.set(-Math.atan2(yh - yw, 3.62), c.th, 0); let th = c.h - c.th; th -= Math.round(th / 6.28318) * 6.28318; ST[1] = th; putVeh('bus2b', M.compose(pv.set(c.hx, yh + .015, c.hz), qt.setFromEuler(eu), one), Math.hypot(c.hx - pl.x, c.hz - pl.z), c.c, ST, c.pl) } }
   // стоящие машины и вагоны трамвая
   ST[0] = ST[1] = ST[2] = ST[3] = 0; pt -= dt; if (pt < 0) { pt = .4; PN = parked.filter(p => { p.d = Math.hypot(p.x - pl.x, p.z - pl.z); return p.d < (Q.mobile ? 130 : 210) }).sort((a, b) => a.d - b.d); for (const p of PN) if (!p.m) p.m = pose(p.x, p.z, p.h, p.l).clone() } for (const p of PN) if (vis(p.x, p.z, 4)) putVeh(p.k, p.m, Math.hypot(p.x - pl.x, p.z - pl.z), p.c, ST, p.pl);
-  ST[0] = ST[1] = ST[2] = ST[3] = 0; for (const q of prams) if (vis(q[1], q[2], 1)) putVeh(q[0], pose(q[1], q[2], q[3], .32), Math.hypot(q[1] - pl.x, q[2] - pl.z) * 1.4, q[4], ST);
-  drawTrams(pl, vis); endVeh();
+  ST[0] = ST[1] = ST[2] = ST[3] = 0; ST[2] = -1; for (const q of prams) if (vis(q[1], q[2], 1)) putVeh(q[0], pose(q[1], q[2], q[3], .32), Math.hypot(q[1] - pl.x, q[2] - pl.z) * 1.4, q[4], (ST[0] = q[5] || 0, ST)); ST[0] = ST[2] = 0;
+  drawTrams(pl, vis); endVeh(); endRiders();
 }
