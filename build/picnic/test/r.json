@@ -1,0 +1,2 @@
+[{"n":"rain","js":"(async()=>{const c=await import('./js/core.js');const q=c.D.picnics.filter(e=>e[3]==='family')[3];m.x=q[0]+1;m.z=q[1]+3.6;m.y=G.gy(m.x,m.z);const A=G.PP.stat.length;G.wet=true;for(let i=0;i<120;i++)G.frame(.05,false);const B=G.PP.stat.length;console.log('PICNIC дождь людей',A,B,'вода',c.U.uWet.value)})()","yaw":0.2,"pitch":-0.3,"t":1},
+{"n":"dry","js":"(async()=>{G.wet=false;const u=(await import('./js/core.js')).U.uWet;for(let i=0;i<400&&u.value>.2;i++)G.frame(.05,false);console.log('PICNIC сухо',G.PP.stat.length)})()","yaw":0.2,"pitch":-0.3,"t":3}]

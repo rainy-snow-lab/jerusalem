@@ -7,7 +7,9 @@ function rails() { rg = new Map(); for (const t of tracks) for (let i = 0; i < t
 /** Расстояние до оси ближайшего пути (не дальше 8 м, иначе 99) и направление рельсов. */
 export function railDist(x, z, o) { if (!rg) rails(); let b = 99; for (const s of rg.get(nk(Math.floor(x / RC), Math.floor(z / RC))) || []) { const dx = s[2] - s[0], dz = s[3] - s[1], l = dx * dx + dz * dz || 1, t = clamp(((x - s[0]) * dx + (z - s[1]) * dz) / l, 0, 1), d = Math.hypot(x - s[0] - dx * t, z - s[1] - dz * t); if (d < b) { b = d; if (o) { const m = Math.sqrt(l); o.dx = dx / m; o.dz = dz / m } } } return b }
 const fc = new Map(), pk = new Map();
-export const block = (x, z, r) => { const k = nk(Math.floor(x / OC), Math.floor(z / OC)); if (!ob.has(k)) ob.set(k, []); ob.get(k).push([x, z, r]); fc.clear(); pk.clear() };
+export const block = (x, z, r) => { const k = nk(Math.floor(x / OC), Math.floor(z / OC)); if (!ob.has(k)) ob.set(k, []); const e = [x, z, r]; ob.get(k).push(e); fc.clear(); pk.clear(); return e };
+/** Меняет радиус уже стоящей помехи: пледы в дождь убирают, и место снова свободно. */
+export const reblock = l => { for (const [e, r] of l) e[2] = r; fc.clear(); pk.clear() };
 /** Выталкивает точку из мебели; возвращает true, если пришлось сдвинуть. */
 export function shove(p, r) { const cx = Math.floor(p.x / OC), cz = Math.floor(p.z / OC); let h = false; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = ob.get(nk(cx + i, cz + j)); if (l) for (const o of l) { const dx = p.x - o[0], dz = p.z - o[1], m = o[2] + r, d = Math.hypot(dx, dz); if (d < m) { const k = d > .01 ? m / d : 1; p.x = o[0] + (d > .01 ? dx * k : m); p.z = o[1] + dz * k; h = true } } } return h }
 /** Газон у стены от ворот до площади Цахаль: там ничего не стоит. */

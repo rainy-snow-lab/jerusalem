@@ -1,4 +1,5 @@
 // Рельеф, дома, фасады, лавки, столкновения.
+import { GRASSF } from './grass.js';
 import { marketShop, marketSize, marketGoods, stall, hasStall, crates } from './market.js';
 import { oldFacade } from './oldhouse.js';
 import { oldShop, oldSize, isDoor, display } from './oldcity.js';
@@ -17,10 +18,11 @@ export function buildTerrain() {
   const { x0, z0 } = D.city, W = D.tw, H = D.th, T = 32, mat = patch(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), {
     key: 'ground', refl: 1, uniforms: { ...TEXU, uGnd: { value: D.gndTex }, uOldT: U.uOld, uJaf: { value: D.jafTex }, uOlp: { value: D.oldTex }, ...valeU },
     fPars: `precision highp sampler2DArray; uniform sampler2DArray uCol,uNrm; uniform float uScale[21]; uniform sampler2D uGnd,uOldT; uniform highp sampler2D uJaf,uOlp; 
+#define GNR ${Q.mobile ? '17.' : '60.'}
 #define POMN ${Q.mobile ? 9 : 20}
 #define POMS ${Q.mobile ? 3 : 8}
 #define POMR ${Q.mobile ? '6.' : '15.'}
-${POMF} ${VALE} vec2 gX,gY; float gH; vec3 gN; float gR;
+${POMF} ${VALE} ${GRASSF} vec2 gX,gY; float gH; vec3 gN; float gR;
       float gSc(int l){return l==19?2.42:l==20?2.4:uScale[l];}
       void lay(int l,vec2 p,out vec3 c,out vec3 n){float s=gSc(l); vec3 q=vec3(p/s,float(l)); vec4 t=textureGrad(uCol,q,gX/s,gY/s); c=t.rgb; gH=t.a; n=textureGrad(uNrm,q,gX/s,gY/s).rgb;}`,
     fMap: `
@@ -42,7 +44,7 @@ ${POMF} ${VALE} vec2 gX,gY; float gH; vec3 gN; float gR;
       n.xy=((n.xy*2.-1.)*RT)*.5+.5; 
       float inPed=smoothstep(-aa,aa,sd.g); float yard=(1.-inPed)*(1.-old)*smoothstep(1.8,3.6,-sd.r)*(1.-smoothstep(-4.,-1.,sd.g)); 
       vec3 ce,ne; lay(11,P,ce,ne); c=mix(c,ce*vec3(.80,.76,.68),yard*.85*smoothstep(.35,.65,vn(P*.12)+.12)); lay(14,P,ce,ne); 
-      float gr=smoothstep(-.15,.15,sd.b+wob); if(gr>.0){vec3 cg,ng;lay(8,P,cg,ng); vec3 cg2=mix(cg*vec3(.86,1.,.62),ce,smoothstep(.5,.75,vn(P*.16)*.7+vn(P*.9)*.3)); c=mix(c,cg2,gr); n=mix(n,ng,gr);}
+      float gr=smoothstep(-.15,.15,sd.b+wob); if(gr>.0){vec3 cg,ng;lay(8,P,cg,ng); float gl=clamp(dot(cg,vec3(.35,.55,.10))/.214,.25,2.2),gw_=gWild(P); vec3 soil=mix(ce*vec3(.50,.44,.38),vec3(.150,.112,.070)*(.55+.45*gl),.72); vec3 cg2=mix(soil,gTint(P,gw_)*mix(1.,gl,mix(.35,.8,smoothstep(3.,GNR,gd)))*mix(.50,.95,smoothstep(3.,GNR*.5,gd)),gDens(P)); c=mix(c,cg2,gr); n=mix(n,ng,gr);}
       float rd=smoothstep(-aa,aa,sd.r)*(1.-inPed); if(rd>.0){vec3 ca,na;lay(6,P,ca,na); ca*=.82+.35*vn(P*.35); c=mix(c,ca,rd); n=mix(n,na,rd);}
       float curb=(1.-smoothstep(.0,.05+aa,abs(sd.r+.10)-.09))*(1.-inPed)*(1.-old)*(1.-gr); c=mix(c,vec3(.55,.53,.49)*(.9+.2*step(.5,fract((P.x+P.y)*.7))),curb*.9);
       c*=(jaf?vec3(1.24,1.12,.98)*mix(vec3(1.13,1.,.84),vec3(1.),clamp(city.sun,0.,1.)):mix(vec3(.90,.86,.80),vec3(.90,.85,.78),old))*(.93+.14*(vn(P*.09)*.5+vn(P*.6)*.5)); { float sp=smoothstep(.72,.78,vn(P*2.3+40.))*smoothstep(.6,.8,vn(P*.21+11.)); c*=1.-sp*.12; } float wear=smoothstep(.45,.8,vn(P*.33+9.))*old; 

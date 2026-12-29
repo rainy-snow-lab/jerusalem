@@ -1,5 +1,6 @@
 // Загрузка файлов: всё нужное до старта качается сразу и параллельно, счёт идёт в байтах, оборванный файл запрашивается снова.
 import { FILES } from './files.js';
+import { PACKS } from './packs.js';
 const wait = new Map(), Q = []; let run = 0;
 export const net = { got: 0, total: 1, on: null };
 const nap = ms => new Promise(r => setTimeout(r, ms));
@@ -17,7 +18,14 @@ async function grab(u, size) {
 const pump = () => { while (run < 20 && Q.length) { const [u, s, ok, no] = Q.shift(); run++; grab(u, s).then(ok, no).finally(() => { run--; pump() }) } };
 /** Начинает качать весь список для этого устройства. */
 export function preload(mobile) { const L = FILES[mobile ? 'm' : 'd']; net.total = L.reduce((a, f) => a + f[1], 0); for (const [u, s] of L) { const p = new Promise((ok, no) => Q.push([u, s, ok, no])); p.catch(() => { }); wait.set(u, p) } pump() }
-export const get = u => { const p = wait.get(u); if (p) { wait.delete(u); return p } return grab(u, 0) };
+const take = u => { const p = wait.get(u); if (p) { wait.delete(u); return p } return grab(u, 0) };
+/** Мелкие картинки склеены в несколько файлов (build/pack): вырезаем нужную, а когда разобраны все, склейку забываем. */
+const IN = new Map(), open = new Map(); for (const [f, l] of PACKS) { let o = 0; for (const [u, n] of l) { IN.set(u, [f, o, n, l.length]); o += n } }
+const unb = t => { const s = atob(t), g = new Uint8Array(s.length); for (let i = 0; i < g.length; i++) g[i] = s.charCodeAt(i); return g };
+export const get = u => {
+  const k = IN.get(u); if (!k) return take(u); const [f, o, n, all] = k; let q = open.get(f); if (!q) open.set(f, q = { left: all, b: take(f).then(r => r.json()).then(unb) });
+  if (!--q.left) open.delete(f); return q.b.then(b => new Response(b.subarray(o, o + n), { headers: { 'content-type': 'image/jpeg' } }))
+};
 export const json = async u => (await get(u)).json();
 export const bitmap = async (u, o = {}) => createImageBitmap(await (await get(u)).blob(), { colorSpaceConversion: 'none', ...o });
 
