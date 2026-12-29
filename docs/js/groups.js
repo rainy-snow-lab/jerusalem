@@ -25,7 +25,7 @@ export function buildGroups() {
     for (const b of [0, 1]) { const o = b ? -1.035 : 1.035; quad(g, F, -.95, 1.30, 3, .62, o, b, [28, 66, 160], u) }
     for (const k of [-.75, .75]) { g.box(F(k - .7, 2.78, 0), T, N, .52, .62, .5, [30, 30, 32], L.PAINT); for (const [r, yy] of [[.19, .22], [.09, .48]]) for (const f of [1]) { const n = 14, cc = F(k - .7, 2.78 + yy, .256 * f); for (let i = 0; i < n; i++) { const a = i / n * 6.283, b = (i + 1) / n * 6.283, P = q => [cc[0] + T[0] * Math.cos(q) * r, cc[1] + Math.sin(q) * r, cc[2] + T[2] * Math.cos(q) * r]; g.tri(cc, P(a), P(b), [92, 94, 98], L.PAINT, [0, 0, .1, 0, .1, .1]) } } }
     g.box(F(-.7, 2.70, 0), T, N, 2.6, .06, .9, [70, 72, 76], L.PAINT); V.y = y; V.c = at(0, 4.6);
-    BANDS.push(V.band = { k: 'nanach', x, z, px: x, pz: z, h, who: [], tr: ['freylekhs', 'hava'], v: 1.35, ls: 0 })
+    BANDS.push(V.band = { k: 'nanach', x, z, px: x, pz: z, h, who: [], tr: ['nacht', 'lchaim'], v: 1.35, ls: 0 })
   }
   // ---------- столики хабадников
   for (const S of STAND) {
