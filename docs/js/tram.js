@@ -1,4 +1,5 @@
 // Трамвай Красной линии: составы из двух вагонов Citadis 302, конечные с оборотом, двери, места, пассажиры, машинист и посадка.
+import { RIDE } from './folk.js';
 import { THREE, D, Q, gy, rng, lerp, clamp, camera } from './core.js';
 import { putVeh, initPools } from './veh.js';
 import { tracks, plats, platAt } from './props.js';
@@ -28,7 +29,7 @@ export function planTrams() {
   runs.push(makeRun(B, sB, A, sA, 46), makeRun(A, sA, B, sB, 36));
   runs.forEach((r, k) => { const t = k ? B : A; for (const p of plats) { const isl = p.t !== t; if (isl && p.t2 !== t) continue; const m = at(p.t.P, (p.s0 + p.s1) / 2, {}), last = p.i === (k ? 0 : 5); if (!last && p.i === (k ? 5 : 0)) continue; const s = last ? r.len : near(r.P, m.x, m.z).s + TL / 2, c = at(r.P, s - TL / 2, {}), q = p.at((p.s0 + p.s1) / 2, 3, {}); r.stops.push({ s, i: p.i, p, last, side: (q.x - c.x) * c.dz - (q.z - c.z) * c.dx > 0 ? 1 : -1 }) } r.stops.sort((a, b) => a.s - b.s); r.dest = k ? 0 : 5 }); return runs
 }
-const SIT = 'tour1 tour2 tour3 tour4 fem1 fem2 fem3 fem4 fem5 local1 local2 local3 local4 local5 dati1 dati2 dati3 dati4 dati5 dati6 habad1 habad3 mom1 mom2 mom3 haredi1 haredi2 haredi3 rabbi1 rabbi2 rabbi3 idf1 idf2 idf3 idf4 breslov1'.split(' ');
+const SIT = [...'tour1 tour2 tour3 tour4 fem1 fem2 fem3 fem4 fem5 local1 local2 local3 local4 local5 dati1 dati2 dati3 dati4 dati5 dati6 habad1 habad3 mom1 mom2 mom3 haredi1 haredi2 haredi3 rabbi1 rabbi2 rabbi3 idf1 idf2 idf3 idf4 breslov1'.split(' '), ...RIDE];
 const person = o => { let av = null; for (let i = 0; i < 9 && !av; i++) av = PP.byId[pk(SIT)]; return { av: av || PP.av[0], ph: R(), t: R(), sc: .97 + R() * .06, tr: 1, clip: 'idle', hp: 0, hb: 0, ...o } };
 export function buildTrams() {
   initPools(); planTrams(); const N = 7, tot = runs[0].len + runs[1].len - TL * 2;
