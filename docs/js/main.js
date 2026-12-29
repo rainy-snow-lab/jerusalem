@@ -9,7 +9,7 @@ import { buildFx, updateFx, wetNow } from './fx.js';
 import { updateGI } from './gi.js';
 import { settleScene, liteTick } from './lite.js';
 import * as Pr from './props.js';
-import { refill, settleAway, loadPeople, initGraph, initPeople, updatePeople, setCrowd, route, along, P as PP } from './people.js';
+import { mixUp, refill, settleAway, loadPeople, initGraph, initPeople, updatePeople, setCrowd, route, along, P as PP } from './people.js';
 import { loadVeh } from './veh.js';
 import { buildGroups, GROUPS } from './groups.js';
 import { buildCars, updateCars, moving, parkedCars } from './traffic.js';
@@ -91,7 +91,7 @@ async function boot() {
   const st = [['Возвожу стены Старого города…', Pr.buildWalls], ['Ставлю Стену Плача…', buildKotel], ['Золочу Купол Скалы…', () => { buildMount(); buildVale() }], ['Ставлю мельницу Монтефиоре…', () => { Pr.buildLandmarks(); buildMill(); buildSundial(); buildOlives(); buildOlivet() }], ['Перекрываю базары сводами…', () => { Pr.buildSteps(); buildPassages(); buildOldGates() }], ['Развешиваю товар на базаре…', buildOld], ['Кладу рельсы…', Pr.buildRails], ['Зажигаю фонари…', Pr.buildLamps], ['Расставляю столики, велосипеды и витрины…', buildStreet], ['Собираю площадь у Яффских ворот…', buildGate], ['Натягиваю крышу над рынком…', buildMarket], ['Сажаю сосны и оливы…', buildTrees], ['Вывешиваю флаги…', () => { Pr.placeFlags(); buildFlags() }], ['Развешиваю бугенвиллеи…', () => { Li.buildPlants(); buildFlora() }], ['Тяну провода и бельё…', Li.buildCables], ['Восстанавливаю Храм Гроба Господня…', Li.buildSepulchre], ['Зову кошек и голубей…', () => { buildCats(); Li.buildBirds() }], ['Вывожу трамваи…', () => { buildTramsAll(); buildGroups() }]]; say('Выгоняю трамвай и машины из депо…', .67); await Promise.all([loadVeh(), loadCat(), loadFlag(), J('data/oneway.json').then(o => D.oneway = o)]); initGraph(); let q = 0; for (const [t, f] of st) { say(t, .68 + .16 * q++ / st.length); await nap(); f() }
   bakeGlow(); buildGrass(); buildSmall(); fillCars(); buildFill(); buildRoadSigns();
   signTexture(); buildCars(); n = 0; say('Зову прохожих…', .85); await loadPeople(() => say('Зову прохожих…', .85 + .12 * ++n / 40)); initPeople(Q.mobile ? 62 : 190); setBell(Au.tramBell); setSay(announce); setYou(me); Li.setFlap(Au.flap); buildFinds(snap, onFind); buildFx();
-  buildPicnics();
+  buildPicnics(); mixUp();
   if (Q.mobile) setDetail(100); path = route(TOUR.map(k => PLACES.find(p => p.k === k)).map(p => [p.x, p.z])).concat(TAIL); sky(); makeMap(); ui(); size(); arrive(); say('Город готов', 1); settleScene(); stream(me, 0, TEST ? false : false);
   const t1 = performance.now(); while (performance.now() - t1 < (TEST ? 0 : 2500) && stream(me, 40)) await nap(); console.log('BOOT', Math.round(performance.now() - T0), 'ms'); window.READY = true; if (!TEST) requestAnimationFrame(loop); if (START.go) begin()
 }
