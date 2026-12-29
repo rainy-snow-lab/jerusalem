@@ -46,7 +46,7 @@ ${POMF} ${VALE} ${GRASSF} vec2 gX,gY; float gH; vec3 gN; float gR;
       vec3 ce,ne; lay(11,P,ce,ne); c=mix(c,ce*vec3(.80,.76,.68),yard*.85*smoothstep(.35,.65,vn(P*.12)+.12)); lay(14,P,ce,ne); 
       float gr=smoothstep(-.15,.15,sd.b+wob); if(gr>.0){vec3 cg,ng;lay(8,P,cg,ng); float gl=clamp(dot(cg,vec3(.35,.55,.10))/.214,.25,2.2),gw_=gWild(P); vec3 soil=mix(ce*vec3(.50,.44,.38),vec3(.150,.112,.070)*(.55+.45*gl),.72); vec3 cg2=mix(soil,gTint(P,gw_)*mix(1.,gl,mix(.35,.8,smoothstep(3.,GNR,gd)))*mix(.50,.95,smoothstep(3.,GNR*.5,gd)),gDens(P)); c=mix(c,cg2,gr); n=mix(n,ng,gr);}
       float rd=smoothstep(-aa,aa,sd.r)*(1.-inPed); if(rd>.0){vec3 ca,na;lay(6,P,ca,na); ca*=.82+.35*vn(P*.35); c=mix(c,ca,rd); n=mix(n,na,rd);}
-      float curb=(1.-smoothstep(.0,.05+aa,abs(sd.r+.10)-.09))*(1.-inPed)*(1.-old)*(1.-gr); c=mix(c,vec3(.55,.53,.49)*(.9+.2*step(.5,fract((P.x+P.y)*.7))),curb*.9);
+      float curb=(1.-smoothstep(.0,.05+aa,abs(sd.r+.10)-.09))*(1.-inPed)*(1.-old)*(1.-gr); curb*=smoothstep(${Q.mobile ? '45.,65.' : '125.,150.'},gd); /* вблизи камень настоящий, js/curb.js */ c=mix(c,vec3(.55,.53,.49)*(.9+.2*step(.5,fract((P.x+P.y)*.7))),curb*.9);
       c*=(jaf?vec3(1.24,1.12,.98)*mix(vec3(1.13,1.,.84),vec3(1.),clamp(city.sun,0.,1.)):mix(vec3(.90,.86,.80),vec3(.90,.85,.78),old))*(.93+.14*(vn(P*.09)*.5+vn(P*.6)*.5)); { float sp=smoothstep(.72,.78,vn(P*2.3+40.))*smoothstep(.6,.8,vn(P*.21+11.)); c*=1.-sp*.12; } float wear=smoothstep(.45,.8,vn(P*.33+9.))*old; 
       c*=mix(1.,.80+.24*hT,fd*(1.-gr)*(1.-rd)); float pv=(1.-gr)*(1.-rd);
       gN=vec3(n.xy*2.-1.,0.); gN.xy*=mix(1.,.7,wear); float nr=(1.-smoothstep(2.,rd>.5?16.:10.,gd))*(1.-gr); if(nr>0.){ float ms=rd>.5?.62:.72; vec3 mq=vec3(Pr/ms,rd>.5?18.:17.); vec3 dc=textureGrad(uCol,mq,gX/ms,gY/ms).rgb,dn=textureGrad(uNrm,mq,gX/ms,gY/ms).rgb; c*=mix(vec3(1.),rd>.5?pow(dc/.150,vec3(.34)):vec3(dot(dc,vec3(.333))/.30),nr*(jaf?.45:rd>.5?.7:.75)); gN.xy+=((dn.xy*2.-1.)*RT)*nr*(rd>.5?.42:.75); n.b+=(dn.b-(rd>.5?.80:.74))*nr*.8; } float tp=smoothstep(.45,.9,hT)*pv; gR=clamp(n.b-wear*.30-old*.08-uNight*.12-tp*.16*(.4+vn(P*1.3)),.16,1.); gSpk=.45*(pv*(.4+tp)+rd*.32)*(1.-uWet); gPol=.65*(pv*(.30+.70*tp)*mix(.7,1.1,old)*(.55+.9*vn(P*.8+3.)))*(1.-uWet); 
@@ -55,12 +55,13 @@ ${POMF} ${VALE} ${GRASSF} vec2 gX,gY; float gH; vec3 gN; float gR;
       diffuseColor.rgb=valeC(vWP.xz,c,gd,.45*(1.-inPed)*(1.-rd));`,
     fRough: 'roughnessFactor=mix(gR,max(gR,.9),smoothstep(70.,220.,distance(vWP,uCam))); gPol*=1.-smoothstep(70.,220.,distance(vWP,uCam));', fNormal: `{ vec3 N=normalize(vWN+vec3(gN.x,0.,gN.y)*.95); normal=normalize((viewMatrix*vec4(N,0.)).xyz); }`
   });
+  D.gndMat = mat; const up = D.lift; D.lift = null; // подъём тротуара кладёт curb.js
   for (let j = 0; j < H - 1; j += T) for (let i = 0; i < W - 1; i += T) {
     const nx = Math.min(T, W - 1 - i), nz = Math.min(T, H - 1 - j), P = [], N = [], I = [];
     for (let b = 0; b <= nz; b++) for (let a = 0; a <= nx; a++) { const x = x0 + (i + a) * 4, z = z0 + (j + b) * 4; P.push(x, gy(x, z), z); const n = new THREE.Vector3(gy(x - 4, z) - gy(x + 4, z), 8, gy(x, z - 4) - gy(x, z + 4)).normalize(); N.push(n.x, n.y, n.z) }
     for (let b = 0; b < nz; b++) for (let a = 0; a < nx; a++) { const k = b * (nx + 1) + a, m = k + nx + 1; I.push(k, m, k + 1, k + 1, m, m + 1) }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m)
-  }
+  } D.lift = up
 }
 // ---------- столкновения
 const CELL = 6, grid = new Map(); export function wall(x1, z1, x2, z2) { const s = [x1, z1, x2, z2], n = Math.ceil(Math.hypot(x2 - x1, z2 - z1) / 3) + 1; let last = ''; for (let i = 0; i <= n; i++) { const k = Math.floor(lerp(x1, x2, i / n) / CELL) + ',' + Math.floor(lerp(z1, z2, i / n) / CELL); if (k !== last) { last = k; let g = grid.get(k); if (!g) grid.set(k, g = []); g.push(s) } } }

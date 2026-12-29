@@ -209,7 +209,7 @@ export function gy(x, z) {
   if (D.flats) for (const f of D.flats) if (x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1) { const y = f.y(x, z); if (y !== null) return y }
   if (D.gyo && (x < D.city.x0 || z < D.city.z0 || x > D.city.x0 + D.city.w || z > D.city.z0 + D.city.h)) return D.gyo(x, z);
   const T = D.terr, W = D.tw, fx = (x - D.city.x0) / 4, fz = (z - D.city.z0) / 4; let i = Math.floor(fx), j = Math.floor(fz); i = i < 0 ? 0 : i > W - 2 ? W - 2 : i; j = j < 0 ? 0 : j > D.th - 2 ? D.th - 2 : j;
-  const a = Math.min(1, Math.max(0, fx - i)), b = Math.min(1, Math.max(0, fz - j)), k = j * W + i; return (T[k] * (1 - a) + T[k + 1] * a) * (1 - b) + (T[k + W] * (1 - a) + T[k + W + 1] * a) * b;
+  const a = Math.min(1, Math.max(0, fx - i)), b = Math.min(1, Math.max(0, fz - j)), k = j * W + i; return (T[k] * (1 - a) + T[k + 1] * a) * (1 - b) + (T[k + W] * (1 - a) + T[k + W + 1] * a) * b + (D.lift ? D.lift(x, z) : 0);
 }
 export function rng(s) { let a = (s * 2654435761) >>> 0 || 1; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
 export const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
