@@ -1,0 +1,7 @@
+const {D,gy,scene,THREE}=await import('/js/core.js');const c=D.city,w=c.w,h=c.h,o=new Uint8Array(w*h);let n=0,ms=0;const v=new THREE.Vector3(),M=new THREE.Matrix4(),t0=performance.now();
+const C=await import('/js/city.js');const skip=new Set([...C.chunks.values()].map(q=>q.m||q.mesh));
+scene.traverse(m=>{if(!m.isMesh||!m.geometry||!m.geometry.attributes.position||m.isInstancedMesh)return;if(m.geometry.isInstancedBufferGeometry)return;const p=m.geometry.attributes.position;if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();m.updateMatrixWorld();if(m.material?.customProgramCacheKey?.toString().includes('ground'))return;ms++;
+const I=m.geometry.index,cnt=I?I.count:p.count;const P=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
+const mark=(x,y,z)=>{const i=Math.floor(x-c.x0),j=Math.floor(z-c.z0);if(i<0||j<0||i>=w||j>=h)return;const d=y-gy(x,z);if(d>.10&&d<2.4){o[j*w+i]=1;n++}};
+for(let k=0;k+2<cnt;k+=3){for(let q=0;q<3;q++){P[q].fromBufferAttribute(p,I?I.getX(k+q):k+q).applyMatrix4(m.matrixWorld)}const e=Math.max(P[0].distanceTo(P[1]),P[1].distanceTo(P[2]),P[0].distanceTo(P[2]));if(e>60)continue;const s=Math.min(24,Math.ceil(e/.7));for(let a=0;a<=s;a++)for(let b=0;a+b<=s;b++){const u=a/s,r=b/s,t=1-u-r;mark(P[0].x*t+P[1].x*u+P[2].x*r,P[0].y*t+P[1].y*u+P[2].y*r,P[0].z*t+P[1].z*u+P[2].z*r)}}});
+let s='';for(let i=0;i<o.length;i+=8192)s+=String.fromCharCode(...o.subarray(i,i+8192));return JSON.stringify({m:btoa(s),n,ms,T:performance.now()-t0,cells:o.reduce((a,b)=>a+b,0)})

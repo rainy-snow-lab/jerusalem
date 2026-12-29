@@ -62,6 +62,8 @@ export function buildPicnics() {
       else toss(x, z, h, 3.6 + r() * 1.2, holy ? ['m', 'm'] : r() < .45 ? ['dad', 'boy'] : r() < .5 ? ['boy', 'boy'] : ['m', 'f'], holy ? [1, 1] : [1, 1]);
     }
   }
+  // дети и взрослые с мячом на площадках (js/fill.js)
+  for (const [k, x, z, h, d] of D.fillFolk || []) if (k !== 'sell' && !shunned(x, z)) { holy = false; toss(x, z, h, d, k === 'kids' ? ['boy', 'boy'] : r() < .5 ? ['m', 'boy'] : ['m', 'm'], [1, 1]) }
   for (const o of balls) for (const a of S) if (a.clip === 'toss' && /^(boy|kid)/.test(a.av.id) && Math.hypot(a.x - o.x, a.z - o.z) < 4) { a.sc = .84; if (Math.hypot(a.x - o.A[0], a.z - o.A[1]) < .1) o.sa = .84; else o.sb = .84 }
   for (const a of S) if (a.pic) stills.add({ x: a.x, z: a.z, vx: 0, vz: 0, r: .3 });
   for (const g of G_.values()) { const m = addMesh(g); if (m) meshes.push(m) } flatten(flats = flat);
