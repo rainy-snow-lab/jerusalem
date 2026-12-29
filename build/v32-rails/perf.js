@@ -1,0 +1,6 @@
+(async()=>{const c=(await import('./js/core.js')),{jafD}=await import('./js/jaffa.js');const m=G.me;m.x=-700;m.z=-541;m.y=G.gy(m.x,m.z);G.frame(0,false);let n=0;while(G.stream(m,400)&&n++<200);for(let k=0;k<4;k++)G.frame(.05,false);
+const R=c.scene.children.filter(o=>['rails','railbed'].includes(o.material?.customProgramCacheKey?.()));let tri=0;R.forEach(o=>tri+=o.geometry.index.count/3);
+const T=(await import('./js/props.js')).tracks[0].P;const i=T.findIndex(p=>p[0]<-700);c.camera.position.set(T[i][0],m.y+1.6,T[i][1]);c.camera.lookAt(T[i+5][0],m.y,T[i+5][1]);c.camera.updateMatrixWorld();
+const rt=new c.THREE.WebGLRenderTarget(640,360,{type:c.THREE.FloatType});const px=new Float32Array(640*360*4);const run=v=>{R.forEach(o=>o.visible=v);const t=performance.now();for(let k=0;k<1;k++){c.renderer.setRenderTarget(rt);c.renderer.render(c.scene,c.camera);c.renderer.readRenderTargetPixels(rt,0,0,640,360,px)}return (performance.now()-t)};run(true);const off=[],on=[];for(let k=0;k<3;k++){off.push(run(false));on.push(run(true))}
+const bad={};for(const tm of ['day','gold','night']){G.setTime(tm);run(true);let b=0,h=0;for(let j=0;j<px.length;j++){if(!isFinite(px[j]))b++;else if(px[j]>60)h++}bad[tm]=[b,h]}
+return {meshes:R.length,tri,off,on,bad,err:c.renderer.info.programs.length}})()

@@ -1,0 +1,2 @@
+[{"n":"a","x":-700,"z":-541,"js":"(async()=>{const T=(await import('./js/props.js')).tracks[0].P;let i=T.findIndex(p=>p[0]<-700);const p=T[i],q=T[i+6];m.x=p[0];m.z=p[1];s.at=[p[0]+1,1.6,p[1]];s.to=[q[0],0,q[1]];s.rel=1;})()","t":3},
+{"n":"b","js":"(async()=>{const T=(await import('./js/props.js')).tracks[0].P;let i=T.findIndex(p=>p[0]<-700);const p=T[i],q=T[i+1];m.x=p[0];m.z=p[1];s.at=[p[0]+.9,.7,p[1]+.9];s.to=[q[0]+.5,0,q[1]+.5];s.rel=1;})()","t":3}]
