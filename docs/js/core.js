@@ -21,7 +21,7 @@ ${COVER}
 float cloudSh(vec3 p){ return uCld.w<=0.?1.:1.-uCld.w*cloudW(p.xz+uSunD.xz/max(uSunD.y,.14)*1900.); }
 float gWet=0.; float gSpk=0.,gSheen=0.,gPol=0.,gThin=0.;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float vn(vec2 p){return in2(p);}
 vec2 wuv(vec2 p){return (p-uWorld.xy)/uWorld.zw;}
 float cGround(vec2 p){return texture2D(uGround,((p-uWorld.xy)/4.+.5)/vec2(textureSize(uGround,0))).r;}
 struct City{float ao;float sun;float cov;float hy;float lamp;}; City city;

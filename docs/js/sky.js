@@ -30,10 +30,12 @@ export const HOURS = { morning: 8, day: 15, gold: 17.1, night: 20 };
 export const partOf = h => h >= 5.4 && h < 10.5 ? 'morning' : h >= 10.5 && h < 16.3 ? 'day' : h >= 16.3 && h < 18.45 ? 'gold' : 'night';
 
 // ---------- облака
+/** Случайное число для клетки шума. Считается в целых числах: дробная формула на видеокартах телефонов давала у соседних клеток разные значения, и небо шло плитками. */
+export const IH = `float ih(ivec2 p){uvec2 q=uvec2(p)*uvec2(1597334673u,3812015801u);uint n=(q.x^q.y)*1597334673u;n^=n>>15;return float(n>>8)/16777216.;}
+float in2(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(ih(i),ih(i+ivec2(1,0)),f.x),mix(ih(i+ivec2(0,1)),ih(i+ivec2(1,1)),f.x),f.y);}`;
 /** Где стоят облака. Одна формула и для неба, и для их теней на городе. uCld: сдвиг ветром (x, z), порог, сила тени. */
-export const COVER = `float cvh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float cvn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(cvh(i),cvh(i+vec2(1,0)),f.x),mix(cvh(i+vec2(0,1)),cvh(i+vec2(1,1)),f.x),f.y);}
-float cloudW(vec2 p){ p=(p-uCld.xy)/2100.+50.; float n=cvn(p)*.52+cvn(p*2.17+17.)*.32+cvn(p*4.9+5.)*.16; return smoothstep(uCld.z,uCld.z+.26,n); }`;
+export const COVER = `${IH}
+float cloudW(vec2 p){ p=(p-uCld.xy)/2100.+50.; float n=in2(p)*.52+in2(p*2.17+17.)*.32+in2(p*4.9+5.)*.16; return smoothstep(uCld.z,uCld.z+.26,n); }`;
 export const cld = { value: new THREE.Vector4(0, 0, .555, .72) };
 const LOW = 1500, TOP = 2450, W = MOBILE ? 1024 : 2048, H = MOBILE ? 288 : 512, PARTS = MOBILE ? 72 : 96;
 let A, B, P, qs, cam, mat, part = 0, renderer, fresh = true;
@@ -59,7 +61,7 @@ function initClouds() {
       if(t0<90000.) for(int i=0;i<N;i++){ vec3 p=d*t; float r=length(p.xz); p.y+=r*r/(2.*ER); p.xz+=at; float w=cloudW(p.xz); float q=den(p,w,true);
         if(q>0.){ float o=0.,s=70.; vec3 z=p; for(int k=0;k<${MOBILE ? 4 : 6};k++){ z+=sd*s; o+=den(z,cloudW(z.xz),false)*s; s*=1.55; } float h=clamp((p.y-LO)/(HI-LO),0.,1.); float sh=exp(-o*.009)*.72+exp(-o*.0022)*.28; float pw=1.-.55*exp(-q*9.); vec3 c=sun*sh*pw*ph+mix(hor*.62,zen*.55+hor*.45,h)*(.45+.55*h); float x=exp(-q*.021*st); L+=c*T*(1.-x); T*=x; if(T<.015) break; } t+=st; }
       float fade=exp(-t0/24000.)*smoothstep(.0,.05,e); vec3 col=L*fade; float A=1.-(1.-T)*fade;
-      { /* перистые облака высоко над остальными */ float tc=shell(d,8200.); vec2 p=(d.xz*tc+at-uCld.xy*1.7)/vec2(5200.,2300.); p.x+=cvn(p*.7)*1.6; float f=0.,k=.5; vec2 q=p; for(int i=0;i<5;i++){ f+=k*cvn(q); q=mat2(1.6,1.2,-1.2,1.6)*q+3.1; k*=.5; } float c=smoothstep(.50,.86,f)*.42*smoothstep(.02,.35,e)*smoothstep(.35,.65,cvn(p*.31+9.)); col+=A*c*(sun*(.55+1.1*pow(max(m,0.),6.))*.62+hor*.35); A*=1.-c; }
+      { /* перистые облака высоко над остальными */ float tc=shell(d,8200.); vec2 p=(d.xz*tc+at-uCld.xy*1.7)/vec2(5200.,2300.); p.x+=in2(p*.7)*1.6; float f=0.,k=.5; vec2 q=p; for(int i=0;i<5;i++){ f+=k*in2(q); q=mat2(1.6,1.2,-1.2,1.6)*q+3.1; k*=.5; } float c=smoothstep(.50,.86,f)*.42*smoothstep(.02,.35,e)*smoothstep(.35,.65,in2(p*.31+9.)); col+=A*c*(sun*(.55+1.1*pow(max(m,0.),6.))*.62+hor*.35); A*=1.-c; }
       gl_FragColor=vec4(max(col,0.),clamp(A,0.,1.)); }` });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2)); const q = new THREE.Mesh(g, mat); q.frustumCulled = false; qs.add(q)
 }
@@ -78,9 +80,8 @@ export function stepClouds(r, dt, x, z, all) {
 }
 /** Шейдер небесного купола. */
 export const SKYF = `varying vec3 d;uniform vec3 sd,zen,hor,glow,cl,md;uniform float disc,night,t,ov,cK,mo,rot,pa; uniform sampler2D cA,cB;
-    float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-    float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-    float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.;a*=.5;}return s;}
+    ${IH}
+    float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*in2(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.;a*=.5;}return s;}
     vec3 h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
     /* звёзды: точки в клетках пространства, размер всегда около точки экрана, яркие встречаются редко */
     vec3 stars(vec3 v,float s,float keep,float gain){ vec3 g=v*s,b=floor(g),o=vec3(0.); for(int i=0;i<8;i++){ vec3 c=b+vec3(i&1,(i>>1)&1,(i>>2)&1)-step(fract(g),vec3(.5)); vec3 r=h3(c); if(r.z>keep) continue; vec3 q=c+.2+.6*h3(c+17.); float l=length(q); if(abs(l-s)>.5) continue; float a=length(v-q/l); float m=r.z/keep; float lum=gain*(.05+.95*pow(1.-m,6.)); float w=pa*(.62+.5*lum); float tw=.82+.18*sin(t*(2.+r.x*4.)+r.y*40.); o+=mix(vec3(.72,.83,1.),vec3(1.,.86,.68),r.x*r.x)*lum*tw*exp(-a*a/(w*w)); } return o; }
