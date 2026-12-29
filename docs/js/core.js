@@ -2,18 +2,23 @@
 import * as THREE from 'three';
 import { bitmap } from './net.js';
 import { GIF, initGI, giSky, MOBILE } from './gi.js';
+import { hourLight, HOURS, partOf, COVER, cld, skyU, SKYF, cloudLight, stepClouds } from './sky.js';
+export { HOURS, partOf, stepClouds };
 export const D = {};                       // загруженные данные города
 export const Q = { mobile: MOBILE, high: true };
 export const U = {                         // общие uniform-переменные всех материалов
   uLight: { value: null }, uGround: { value: null }, uShH: { value: null }, uOld: { value: null },
   uWorld: { value: new THREE.Vector4() }, uTime: { value: 0 }, uNight: { value: 0 }, uSunUp: { value: 1 },
-  uBounce: { value: new THREE.Color(0xffd9a0) }, uShR: { value: 70 }, uEye: { value: new THREE.Vector3() }, uTop: { value: null }, uSunC: { value: new THREE.Color() }, uAmbC: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uGlow: { value: new THREE.Color() }, uCam: { value: new THREE.Vector3() }, uPom: { value: 1 }, uWet: { value: 0 }, uHaze: { value: .000055 }, uGI: { value: null }, uGIo: { value: new THREE.Vector4() }, uShN: { value: new THREE.Vector4(14, 72, 0, 0) }
+  uBounce: { value: new THREE.Color(0xffd9a0) }, uShR: { value: 70 }, uEye: { value: new THREE.Vector3() }, uTop: { value: null }, uSunC: { value: new THREE.Color() }, uAmbC: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uGlow: { value: new THREE.Color() }, uCam: { value: new THREE.Vector3() }, uPom: { value: 1 }, uWet: { value: 0 }, uHaze: { value: .000055 }, uCld: cld, uGI: { value: null }, uGIo: { value: new THREE.Vector4() }, uShN: { value: new THREE.Vector4(14, 72, 0, 0) }
 };
 const COMMON_V = `varying vec3 vWP; varying vec3 vWN;
 `;
 const COMMON_F = `
 varying vec3 vWP; varying vec3 vWN;
-uniform sampler2D uLight,uGround,uShH; uniform vec4 uWorld; uniform float uTime,uNight,uSunUp,uShR; uniform vec3 uBounce,uEye,uSunC,uAmbC,uSunD,uGlow,uCam; uniform sampler2D uTop; uniform float uPom,uWet; uniform vec4 uShN; uniform float uHaze;
+uniform sampler2D uLight,uGround,uShH; uniform vec4 uWorld; uniform float uTime,uNight,uSunUp,uShR; uniform vec3 uBounce,uEye,uSunC,uAmbC,uSunD,uGlow,uCam; uniform sampler2D uTop; uniform float uPom,uWet; uniform vec4 uShN; uniform float uHaze; uniform vec4 uCld;
+${COVER}
+/* Тени облаков плывут по городу: где облако закрывает солнце, там прямой свет слабее. */
+float cloudSh(vec3 p){ return uCld.w<=0.?1.:1.-uCld.w*cloudW(p.xz+uSunD.xz/max(uSunD.y,.14)*1900.); }
 float gWet=0.; float gSpk=0.,gSheen=0.,gPol=0.,gThin=0.;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
@@ -21,7 +26,7 @@ vec2 wuv(vec2 p){return (p-uWorld.xy)/uWorld.zw;}
 float cGround(vec2 p){return texture2D(uGround,((p-uWorld.xy)/4.+.5)/vec2(textureSize(uGround,0))).r;}
 struct City{float ao;float sun;float cov;float hy;float lamp;}; City city;
 void cityInit(){
-  vec2 q=wuv(vWP.xz+vWN.xz*.9); { vec2 oq=abs(q-.5); if(max(oq.x,oq.y)>.5){ city.hy=9.; city.lamp=.12; city.cov=0.; city.ao=.60*(.62+.38*clamp(vWN.y*.5+.75,0.,1.)); city.sun=1.; return; } } vec4 L=texture2D(uLight,q); float hy=vWP.y-cGround(vWP.xz);
+  vec2 q=wuv(vWP.xz+vWN.xz*.9); { vec2 oq=abs(q-.5); if(max(oq.x,oq.y)>.5){ city.hy=9.; city.lamp=.12; city.cov=0.; city.ao=.60*(.62+.38*clamp(vWN.y*.5+.75,0.,1.)); city.sun=cloudSh(vWP); return; } } vec4 L=texture2D(uLight,q); float hy=vWP.y-cGround(vWP.xz);
   float top=max(L.g*63.,3.); float k=clamp(hy/top,0.,1.); city.hy=hy;
   city.cov=L.b*(1.-smoothstep(4.0,4.9,hy)); city.lamp=L.a*(1.-smoothstep(3.6,8.5,hy))*(.72+.28*vWN.y);
   float a=mix(L.r,1.,k*k*(3.-2.*k)*.85); a=a*(.62+.38*clamp(vWN.y*.5+.75,0.,1.));
@@ -29,7 +34,7 @@ void cityInit(){
   float d=distance(vWP.xz,uEye.xz); float w=smoothstep(uShR*.72,uShR*.95,d);
   float s=1.;
   if(w>0.){float sh=texture2D(uShH,wuv(vWP.xz+vWN.xz*1.2)).r; s=smoothstep(-.7,.7,vWP.y+.35-sh);}
-  city.sun=mix(1.,s,w)*(1.-smoothstep(.35,.7,city.cov));
+  city.sun=mix(1.,s,w)*(1.-smoothstep(.35,.7,city.cov)); if(city.sun>0.) city.sun*=cloudSh(vWP);
 }
 /* Отражение настоящих домов: луч идёт по карте высот города. */
 vec4 cRefl(vec3 p,vec3 r){ float t=1.1; vec3 q=p; float h=0.,mn=9.,al0=1.; vec3 qm=p; float tm=1.; bool hit=false;
@@ -73,8 +78,9 @@ float cPcss(sampler2D m,vec3 c,float R,float sz,float bias,float sr,float tn){ i
 #endif`;
 const FOGF = `
 #ifdef USE_FOG
-  { float fd=vFogDepth; float fh=max(vWP.y,uCam.y)-60.; float fq=min(fd,1500.); /* вблизи дымка прежняя, вдали растёт медленно: в ясный день видно холмы и горы за Мёртвым морем */ float fk=min(1.-exp(-fogDensity*fogDensity*fq*fq-((1.-exp(-fd/700.))*.224+fd*uHaze)*exp(-max(fh,-60.)*.004)),.95); vec3 fv=normalize(vWP-uCam); float m=max(dot(fv,uSunD),0.); vec3 fc=fogColor+uGlow*(pow(m,6.)*.55+pow(m,40.)*.5); gl_FragColor.rgb=mix(gl_FragColor.rgb,fc,clamp(fk,0.,1.)); }
-#endif`;
+  { float fd=vFogDepth; float fh=max(vWP.y,uCam.y)-60.; float fq=min(fd,1500.); /* вблизи дымка прежняя, вдали растёт медленно: в ясный день видно холмы и горы за Мёртвым морем */ float fk=min(1.-exp(-fogDensity*fogDensity*fq*fq-((1.-exp(-fd/700.))*.224+fd*uHaze)*exp(-max(fh,-60.)*.004)),.95); vec3 fv=normalize(vWP-uCam); float m=max(dot(fv,uSunD),0.); vec3 fc=fogColor+uGlow*(pow(m,6.)*.30+pow(m,40.)*.5); gl_FragColor.rgb=mix(gl_FragColor.rgb,fc,clamp(fk,0.,1.)); }
+#endif
+  if(gWet>0.&&vWN.y>.7) gl_FragColor.a=1.-min(gWet,1.)*(1.-smoothstep(25.,70.,distance(vWP,uCam))); /* мокрое: здесь js/post.js рисует отражения */`;
 const LAMPS = `
   { float ao=city.ao,gw=0.; vec3 gi=vec3(0.); if(city.cov<1.){ vec3 wN=inverseTransformDirection(normal,viewMatrix); gi=cGI(vWP,normalize(mix(vWN*(gl_FrontFacing?1.:-1.),wN,.7)),city.hy,gw); gw*=1.-city.cov; gi*=1.+.85*(1.-ao)*uSunUp; /* свет ещё несколько раз отражается от светлого камня узкого переулка */ }
     reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse*ao,diffuseColor.rgb*(1.-metalnessFactor)*gi,gw); reflectedLight.indirectSpecular*=mix(mix(ao*ao,1.,.12)*.9,1.,cGloss);
@@ -135,61 +141,47 @@ export function initCore(canvas) {
   scene.fog = new THREE.FogExp2(0xcfd8e0, .00022);
   skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { sd: { value: new THREE.Vector3() }, zen: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, glow: { value: new THREE.Color() }, cl: { value: new THREE.Color() }, disc: { value: 1 }, ov: { value: 0 }, night: U.uNight, t: U.uTime },
-    vertexShader: `varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}`,
-    fragmentShader: `varying vec3 d;uniform vec3 sd,zen,hor,glow,cl;uniform float disc,night,t,ov;
-    float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-    float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-    float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.;a*=.5;}return s;}
-    void main(){vec3 v=normalize(d);float y=max(v.y,0.);float m=max(dot(v,sd),0.);
-      vec3 c=mix(hor,zen,pow(y,.48)); c+=glow*(pow(m,5.)*.35*(1.-y*.6)+pow(m,60.)*.6);
-      vec2 p=v.xz/(v.y+.12)*1.15+t*.002; float a=fb(p),b=fb(p+sd.xz*.16); float k=mix(smoothstep(.50,.80,a)*smoothstep(.02,.22,v.y),smoothstep(.0,.3,v.y)*(.55+.45*smoothstep(.3,.6,a)),ov);
-      vec3 cc=cl*(1.02+clamp((a-b)*2.6,-.34,.42))+glow*pow(m,8.)*.5; c=mix(c,cc,k*.85*(1.-night*.75));
-      c+=vec3(1.,.93,.8)*smoothstep(.99985,.99993,m)*40.*disc*(1.-k)*(1.-ov);
-      if(night>.5&&ov<.5&&v.y>0.){vec2 g=floor(v.xz/(v.y+.4)*190.);c+=step(.9965,h(g))*h(g+3.)*.55*smoothstep(.05,.4,v.y);}
-      if(v.y<0.)c=mix(c,hor*.55,smoothstep(0.,-.12,v.y));
-      gl_FragColor=vec4(c,1.);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }` });
+    uniforms: { sd: { value: new THREE.Vector3() }, zen: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, glow: { value: new THREE.Color() }, cl: { value: new THREE.Color() }, disc: { value: 1 }, ov: { value: 0 }, night: U.uNight, t: U.uTime, ...skyU },
+    vertexShader: `varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}`, fragmentShader: SKYF });
   sky = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), skyMat); sky.frustumCulled = false; sky.renderOrder = -5; scene.add(sky);
   pmrem = new THREE.PMREMGenerator(renderer); initGI(U, renderer);
 }
-export const TIMES = {
-  morning: { n: 'Утро', el: 24, az: 112, sun: 0xffdca8, i: 4.6, zen: 0x4a86c8, hor: 0xd4dfe6, glow: 0xffd9a6, cl: 0xfff4e6, env: .62, exp: .80, fog: 0xc6d3df, night: 0 },
-  day: { n: 'День', el: 43, az: 232, sun: 0xffefd2, i: 5.2, zen: 0x3b7cc8, hor: 0xcfdfea, glow: 0xfff0d0, cl: 0xffffff, env: .62, exp: .74, fog: 0xbccfdf, night: 0 },
-  gold: { n: 'Закат', el: 13, az: 262, sun: 0xffb068, i: 5.0, zen: 0x4a78b4, hor: 0xf0cfa6, glow: 0xffa050, cl: 0xffdcb8, env: .55, exp: .74, fog: 0xd9c4ae, night: .12 },
-  night: { n: 'Вечер', el: 20, az: 150, sun: 0x8fa8d8, i: .35, zen: 0x07112a, hor: 0x2b3553, glow: 0x20263c, cl: 0x2c3450, env: .5, exp: 1.15, fog: 0x232c44, night: 1 }
-};
-export const sunDir = new THREE.Vector3(); export let timeKey = 'morning'; let envRT = null;
+export const TIMES = { morning: { n: 'Утро', h: HOURS.morning }, day: { n: 'День', h: HOURS.day }, gold: { n: 'Закат', h: HOURS.gold }, night: { n: 'Вечер', h: HOURS.night } };
+export const sunDir = new THREE.Vector3(); export let timeKey = 'morning', hour = HOURS.morning, light = null; let envRT = null, envT = 0; const baked = new THREE.Vector3();
 /** Те же часы суток, но под сплошными облаками. */
-const wetSky = t => { const n = t.night > .5, m = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k).getHex(); return { ...t, sun: m(t.sun, 0xdfe6ee, .8), i: t.i * (n ? .5 : .09), zen: n ? 0x0b1018 : m(t.zen, 0x5d6771, .92), hor: n ? 0x2a2c33 : m(t.hor, 0x99a2a9, .85), glow: n ? 0x14161c : m(t.glow, 0x6a6f74, .92), cl: n ? 0x23262e : 0x8e979f, env: n ? t.env : t.env * 1.12, exp: n ? t.exp : t.exp * 1.18, fog: n ? 0x1b2028 : m(t.fog, 0x929ba3, .85), over: 1 } };
-export function setTime(k, rain) {
-  timeKey = k; const t = rain ? wetSky(TIMES[k]) : TIMES[k], e = t.el * Math.PI / 180, a = t.az * Math.PI / 180;
-  sunDir.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); // азимут от севера, -z = север
-  sun.color.set(t.sun); sun.intensity = t.i; const u = skyMat.uniforms; u.sd.value.copy(sunDir); u.zen.value.set(t.zen); u.hor.value.set(t.hor); u.glow.value.set(t.glow); u.cl.value.set(t.cl); u.ov.value = t.over || 0; scene.fog.density = t.over ? .0011 : .00022; u.disc.value = t.night > .5 ? .04 : 1;
-  U.uNight.value = t.night; U.uSunUp.value = t.night > .5 ? 0 : 1; U.uBounce.value.set(t.sun); renderer.toneMappingExposure = t.exp * 1.0; scene.fog.color.set(t.fog); U.uHaze.value = t.over ? .0011 : .000055;
-  const es = new THREE.Scene(), m = sky.clone(); es.add(m); m.scale.setScalar(50); const tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; u.disc.value = 0;
+const wetSky = (t, k) => { const n = t.night, C = v => new THREE.Color(v), m = (a, b, d, q) => a.clone().lerp(C(b), q * k).lerp(C(d), n * k); return { ...t, sun: m(t.sun, 0xdfe6ee, 0x9fb0d0, .8), i: lerp(t.i, t.i * lerp(.09, .5, n), k), zen: m(t.zen, 0x5d6771, 0x0b1018, .92), hor: m(t.hor, 0x99a2a9, 0x2a2c33, .85), glow: m(t.glow, 0x6a6f74, 0x14161c, .92), cl: m(t.cl, 0x8e979f, 0x23262e, 1), env: lerp(t.env, t.env * lerp(1.12, 1, n), k), exp: lerp(t.exp, t.exp * lerp(1.18, 1, n), k), fog: m(t.fog, 0x929ba3, 0x1b2028, .85), over: k } };
+/** Ставит час (0…24) или время суток по имени. soft: солнце само чуть сдвинулось, тяжёлые карты обновляются понемногу. */
+export function setTime(k, rain = 0, soft = false) {
+  hour = typeof k === 'number' ? (k % 24 + 24) % 24 : HOURS[k]; timeKey = partOf(hour); rain = +rain; const t = light = rain > 0 ? wetSky(hourLight(hour), rain) : hourLight(hour), e = t.el * Math.PI / 180, a = t.az * Math.PI / 180, ov = t.over || 0;
+  sunDir.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); const moon = t.up === 0 && t.el > 5; // азимут от севера, -z = север
+  sun.color.copy(t.sun); sun.intensity = t.i; const u = skyMat.uniforms; u.sd.value.copy(sunDir); u.zen.value.copy(t.zen); u.hor.value.copy(t.hor); u.glow.value.copy(t.glow); u.cl.value.copy(t.cl); u.ov.value = ov; scene.fog.density = lerp(.00022, .0011, ov); u.disc.value = moon ? 0 : 1;
+  if (moon) skyU.md.value.copy(sunDir); skyU.mo.value = moon ? clamp((t.night - .6) / .35, 0, 1) * (1 - ov) : 0; skyU.rot.value = hour / 24 * 6.2832; U.uNight.value = t.night; U.uSunUp.value = t.up; U.uBounce.value.copy(t.sun); renderer.toneMappingExposure = t.exp; scene.fog.color.copy(t.fog); U.uHaze.value = lerp(.000055, .0011, ov); cloudLight(sunDir, t, ov > .5);
+  U.uSunD.value.copy(sunDir); U.uSunC.value.copy(t.sun).multiplyScalar(t.i / Math.PI); U.uAmbC.value.copy(t.zen).lerp(t.hor, .6).multiplyScalar(t.env * 2.1); U.uGlow.value.copy(t.glow).multiplyScalar(lerp(.9, .1, clamp(t.night * 1.2 - .2, 0, 1)));
+  scene.environmentIntensity = t.env * 2.3; const n = performance.now(); if (soft && n - envT < (Q.mobile ? 9000 : 5000)) return; envT = n; if (!soft) stepClouds(renderer, 0, camera.position.x, camera.position.z, true);
+  const es = new THREE.Scene(), m = sky.clone(); es.add(m); m.scale.setScalar(50); const tm = renderer.toneMapping, dv = u.disc.value, mo = skyU.mo.value; renderer.toneMapping = THREE.NoToneMapping; u.disc.value = skyU.mo.value = 0;
   const cs = renderer.outputColorSpace; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-  const rt = pmrem.fromScene(es, 0, .1, 100); renderer.outputColorSpace = cs; renderer.toneMapping = tm; u.disc.value = t.night > .5 ? .04 : 1;
-  if (envRT) envRT.dispose(); envRT = rt; scene.environment = rt.texture; scene.environmentIntensity = t.env * 2.3;
-  U.uSunD.value.copy(sunDir); U.uSunC.value.set(t.sun).multiplyScalar(t.i / Math.PI); U.uAmbC.value.set(t.zen).lerp(new THREE.Color(t.hor), .6).multiplyScalar(t.env * 2.1); U.uGlow.value.set(t.glow).multiplyScalar(t.night > .5 ? .1 : .9);
-  buildShadowHeight(); giSky(u.zen.value, u.hor.value, u.glow.value, t.env * 2.3); renderer.shadowMap.needsUpdate = true;
+  const rt = pmrem.fromScene(es, 0, .1, 100); renderer.outputColorSpace = cs; renderer.toneMapping = tm; u.disc.value = dv; skyU.mo.value = mo;
+  if (envRT) envRT.dispose(); envRT = rt; scene.environment = rt.texture; giSky(t.zen, t.hor, t.glow, t.env * 2.3, soft);
+  if (!soft) { shJob = null; buildShadowHeight(); renderer.shadowMap.needsUpdate = true }
 }
+/** Дальние тени города догоняют солнце понемногу, без рывков. */
+export function stepShadowHeight(ms = 2) { if (!shJob && baked.dot(sunDir) < .9994 && D.height && sunDir.y > .02) shJob = shadowSweep(); if (!shJob) return; const t = performance.now(); do if (shJob.next().done) { shJob = null; break } while (performance.now() - t < ms) }
+let shJob = null;
 /** Тень всего города за один проход: для каждой клетки хранится высота, ниже которой темно. */
 let shArr = null, shTex = null, topT = null;
 function buildTop() { const { w, h } = D.city, hf = new Uint16Array(w * h), T = THREE.DataUtils.toHalfFloat; for (let i = 0; i < hf.length; i++) hf[i] = T(D.base1[i] + D.height[i]); topT = new THREE.DataTexture(hf, w, h, THREE.RedFormat, THREE.HalfFloatType); topT.minFilter = topT.magFilter = THREE.LinearFilter; topT.needsUpdate = true; U.uTop.value = topT }
-function buildShadowHeight() {
+function buildShadowHeight() { if (D.height) for (const _ of shadowSweep()); }
+function* shadowSweep() {
   const { w, h } = D.city, H = D.height, B = D.base1; if (!H) return; if (!topT) buildTop(); if (!shArr) shArr = new Float32Array(w * h);
-  const sx = sunDir.x, sz = sunDir.z, l = Math.hypot(sx, sz), tan = sunDir.y / l; let dx = sx / l, dz = sz / l; const S = shArr;
+  baked.copy(sunDir); const sx = sunDir.x, sz = sunDir.z, l = Math.hypot(sx, sz), tan = Math.max(.03, sunDir.y) / l; let dx = sx / l, dz = sz / l; const S = shArr;
   const horiz = Math.abs(dx) > Math.abs(dz), step = 1 / Math.max(Math.abs(dx), Math.abs(dz)), drop = tan * step; dx *= step; dz *= step;
   const go = (x, z) => { const px = x + dx, pz = z + dz, i = z * w + x; let v = -999; const x0 = Math.floor(px), z0 = Math.floor(pz), x1 = Math.min(x0 + 1, w - 1), z1 = Math.min(z0 + 1, h - 1);
     if (x0 >= 0 && z0 >= 0 && x0 < w && z0 < h) { if (horiz) { const f = pz - z0, a = z0 * w + Math.round(px), b = z1 * w + Math.round(px); v = Math.max(S[a], B[a] + H[a]) * (1 - f) + Math.max(S[b], B[b] + H[b]) * f - drop } else { const f = px - x0, r = Math.round(pz) * w; v = Math.max(S[r + x0], B[r + x0] + H[r + x0]) * (1 - f) + Math.max(S[r + x1], B[r + x1] + H[r + x1]) * f - drop } }
     S[i] = v };
-  if (horiz) for (let a = 0; a < w; a++) { const x = dx > 0 ? w - 1 - a : a; for (let z = 0; z < h; z++) go(x, z) }
-  else for (let a = 0; a < h; a++) { const z = dz > 0 ? h - 1 - a : a; for (let x = 0; x < w; x++) go(x, z) }
-  const hf = new Uint16Array(w * h), T = THREE.DataUtils.toHalfFloat; for (let i = 0; i < hf.length; i++) hf[i] = T(Math.max(-300, S[i]));
-  if (shTex) shTex.dispose(); shTex = new THREE.DataTexture(hf, w, h, THREE.RedFormat, THREE.HalfFloatType); shTex.minFilter = shTex.magFilter = THREE.LinearFilter; shTex.needsUpdate = true; U.uShH.value = shTex;
+  if (horiz) for (let a = 0; a < w; a++) { const x = dx > 0 ? w - 1 - a : a; for (let z = 0; z < h; z++) go(x, z); if (a % 16 === 0) yield }
+  else for (let a = 0; a < h; a++) { const z = dz > 0 ? h - 1 - a : a; for (let x = 0; x < w; x++) go(x, z); if (a % 16 === 0) yield }
+  const hf = new Uint16Array(w * h), T = THREE.DataUtils.toHalfFloat; for (let i = 0; i < hf.length; i++) { hf[i] = T(Math.max(-300, S[i])); if (i % 65536 === 0) yield }
+  if (shTex) { shTex.image.data = hf; shTex.needsUpdate = true; return } shTex = new THREE.DataTexture(hf, w, h, THREE.RedFormat, THREE.HalfFloatType); shTex.minFilter = shTex.magFilter = THREE.LinearFilter; shTex.needsUpdate = true; U.uShH.value = shTex;
 }
 const v3 = new THREE.Vector3();
 let lastS = new THREE.Vector3(1e9, 0, 0);

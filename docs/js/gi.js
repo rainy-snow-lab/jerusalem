@@ -3,7 +3,7 @@ import * as THREE from 'three';
 export const MOBILE = matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches; let U, renderer;
 const NX = MOBILE ? 32 : 48, NY = MOBILE ? 7 : 10, NZ = NX, C = 2, DY = 1.8, W = NX * NY, H = NZ * 3;
 const mk = () => new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
-let A, B, mat, qs, cam, job = null, done = null; const sky = { zen: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, glow: { value: new THREE.Color() }, si: { value: 1 } }, org = { value: new THREE.Vector2() };
+let A, B, mat, qs, cam, job = null, done = null, dirty = false; const sky = { zen: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, glow: { value: new THREE.Color() }, si: { value: 1 } }, org = { value: new THREE.Vector2() };
 /** Вклад в материалы: излучённость, делённая на π, с направленностью (сферические гармоники первого порядка). */
 export const GIF = `
 uniform sampler2D uGI; uniform vec4 uGIo;
@@ -38,9 +38,9 @@ const PARTS = MOBILE ? 24 : 8;
 function part(k, n) { const y0 = Math.floor(H * k / n), y1 = Math.floor(H * (k + 1) / n); B.scissorTest = true; B.scissor.set(0, y0, W, y1 - y0); const r = renderer.getRenderTarget(), sm = renderer.shadowMap.needsUpdate, ac = renderer.autoClear; renderer.shadowMap.needsUpdate = false; renderer.autoClear = false; renderer.setRenderTarget(B); renderer.render(qs, cam); renderer.setRenderTarget(r); renderer.autoClear = ac; renderer.shadowMap.needsUpdate = sm }
 const start = (x, z) => { org.value.set(x, z); job = { x, z, k: 0 } }, swap = () => { [A, B] = [B, A]; U.uGI.value = A.texture; U.uGIo.value.set(job.x, job.z, 0, 1); done = job; job = null };
 /** Небо сменилось: считаем заново. env — сила света неба в этой сцене. */
-export function giSky(zen, hor, glow, si) { sky.zen.value.copy(zen); sky.hor.value.copy(hor); sky.glow.value.copy(glow); for (const c of [sky.zen.value, sky.hor.value]) { const l = c.r * .3 + c.g * .59 + c.b * .11; c.r += (l - c.r) * .22; c.g += (l - c.g) * .22; c.b += (l - c.b) * .22 } sky.si.value = si; done = null }
+export function giSky(zen, hor, glow, si, soft) { sky.zen.value.copy(zen); sky.hor.value.copy(hor); sky.glow.value.copy(glow); for (const c of [sky.zen.value, sky.hor.value]) { const l = c.r * .3 + c.g * .59 + c.b * .11; c.r += (l - c.r) * .22; c.g += (l - c.g) * .22; c.b += (l - c.b) * .22 } sky.si.value = si; if (soft) dirty = true; else done = null }
 export function updateGI(me, all) {
   if (!A) return; const s = 8, x = Math.round(me.x / s) * s - NX * C / 2, z = Math.round(me.z / s) * s - NZ * C / 2;
   if (all || !done || Math.abs(x - done.x) + Math.abs(z - done.z) > 60) { start(x, z); part(0, 1); swap(); return }
-  if (!job && (x !== done.x || z !== done.z)) start(x, z); if (job) { part(job.k++, PARTS); if (job.k === PARTS) swap() }
+  if (!job && (dirty || x !== done.x || z !== done.z)) { dirty = false; start(x, z) } if (job) { part(job.k++, PARTS); if (job.k === PARTS) swap() }
 }

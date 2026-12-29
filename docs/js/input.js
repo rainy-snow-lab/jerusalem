@@ -42,7 +42,7 @@ export function bindMouse(c, look, ok, left) {
   let dr = null; const turn = (x, y) => { inp.looked += Math.abs(x) + Math.abs(y); look(x * .0021 * inp.sens, y * .0021 * inp.sens) };
   c.addEventListener('mousedown', e => { if (!ok()) return; if (!document.pointerLockElement) lock(c); dr = [e.clientX, e.clientY] }); addEventListener('mouseup', () => dr = null);
   addEventListener('mousemove', e => { if (!ok()) return; if (document.pointerLockElement === c) turn(clamp(e.movementX, -160, 160), clamp(e.movementY, -160, 160)); else if (dr) { turn((e.clientX - dr[0]) * -1.6, (e.clientY - dr[1]) * -1.6); dr = [e.clientX, e.clientY] } });
-    document.addEventListener('pointerlockchange', () => { inp.locked = document.pointerLockElement === c; if (inp.locked) { had = true; inp.free = false; own = false; return } dr = null; const me = own; own = false; if (!me) left() })
+    document.addEventListener('pointerlockchange', () => { inp.locked = document.pointerLockElement === c; if (inp.locked && document.body.classList.contains('phm')) return unlock(); if (inp.locked) { had = true; inp.free = false; own = false; return } dr = null; const me = own; own = false; if (!me) left() })
 }
 // ---------- то, что помнит браузер между прогулками
 export const prefs = (() => { try { return JSON.parse(localStorage.getItem('jer-set')) || {} } catch { return {} } })();

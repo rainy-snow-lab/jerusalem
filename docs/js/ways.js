@@ -77,3 +77,22 @@ export function path(x, z, X, Z) {
   if (!ok) return null; const P = []; for (let k = end; k >= 0; k = fr[k]) P.push([(Math.floor(k / NW) + i0 + .5) * NC, (k % NW + j0 + .5) * NC]); P.reverse(); P[P.length - 1] = [X, Z];
   const O = []; let c = 0; O.push(P[0]); while (c < P.length - 1) { let e = c + 1; for (let k = Math.min(P.length - 1, c + 16); k > e; k--) if (clear(...P[c], ...P[k], true)) { e = k; break } O.push(P[e]); c = e } return O
 }
+export const { busy, keepStill } = (() => {
+// Сколько людей на какой улице: главные улицы людные, боковые тихие, но не пустые.
+// групп прохожих на 100 м (в группе в среднем двое)
+const MAIN = {
+  'יפו': 45, 'בן יהודה': 22, 'מחנה יהודה': 18, 'עץ חיים': 22, 'השוק הגרוזיני': 18, 'אגריפס': 20, "המלך ג'ורג'": 11,
+  'דוד': 28, 'שוק הקצבים': 18, 'שוק אבטימוס': 18, 'בית הבד': 24, 'הנוצרים': 18, 'שער שכם': 34, 'הגיא': 22, 'השלשלת': 20, 'הכותל המערבי': 22, 'היהודים': 17, 'הקארדו': 17, 'ויה דולורוזה': 17, 'מוריסטאן': 13, 'סנט הלנה': 12, 'שער האריות': 10,
+  // торговые переулки у Бен-Иегуды и Нахалат-Шива: оживлённо, но тише главных
+  'לונץ': 14, 'דורות ראשונים': 14, 'מרדכי בן הלל': 11, 'יואל משה סלומון': 13, 'יוסף ריבלין': 11, 'נחלת שבעה': 11, 'תפארת ישראל': 10
+};
+const SIDE = { pedestrian: 4.5, living_street: 3, footway: 3, steps: 2.8, residential: 2.6, path: .8, service: .4 };
+// площади без названий: [x, z, радиус, групп на 100 м]
+const SPOT = [[-1420, -878, 78, 15], [-25, 10, 62, 26], [222, -578, 40, 26], [-762, -585, 34, 16], [377, 170, 42, 12], [-335, 590, 42, 10], [-195, -160, 150, 20], [-370, -380, 105, 11]];
+const at = (x, z) => { if (x > 530 && x < 645 && z > -60 && z < 110) return 24; let b = 0; for (const s of SPOT) if (s[3] > b && Math.hypot(x - s[0], z - s[1]) < s[2]) b = s[3]; return b };
+/** Групп на метр улицы. Тротуары и лестницы главной улицы берут её число, безымянные площади — число места; остальное боковое. */
+function busy(e) { const s = SIDE[e[2]]; if (!s) return 0; const n = D.city.names[e[7]], p = e[6], m = Math.floor(p.length / 4) * 2, open = /pedestrian|living|footway|steps/.test(e[2]); let v = Math.max(s, open && n && MAIN[n[0]] || 0); if (e[2] === 'pedestrian') v = Math.max(v, at(p[m], p[m + 1])); else if (open && p[m] > 530) v = Math.max(v, at(p[m], p[m + 1]) * .4); return v / 100 }
+/** Доля стоящих компаний, которые остаются на улице: на главных все, на боковой каждая четвёртая. */
+const keepStill = e => Math.min(1, Math.max(.25, busy(e) / .14));
+return { busy, keepStill }
+})();

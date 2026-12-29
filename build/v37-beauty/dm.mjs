@@ -1,0 +1,18 @@
+// держит игру открытой: POST /run?n=имя тело=js (async, доступны G, s), вернёт JSON; /shot снимок; /reload
+import {createRequire} from 'module';const require=createRequire('/opt/node22/lib/node_modules/');const {chromium}=require('playwright');import fs from 'fs';import http from 'http';import path from 'path';
+const R=process.env.ROOT||'/tmp/w/game',port=+(process.env.P||8400),T='/tmp/w/t/node_modules/three/build/',MOB=!!process.env.MOB,[,,W=1100,H=620]=process.argv;
+const mt={js:'text/javascript',html:'text/html',json:'application/json',png:'image/png',jpg:'image/jpeg',webp:'image/webp',css:'text/css'};
+http.createServer((q,s)=>{const p=path.join(R,decodeURI(q.url.split('?')[0]));fs.readFile(p,(e,d)=>{s.writeHead(e?404:200,{'content-type':mt[p.split('.').pop()]||'','cache-control':'no-store'});s.end(d)})}).listen(port);
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']});let pg,log=[];
+async function load(hash='#test'){log=[];await pg?.context().close();const c=await b.newContext({viewport:{width:+W,height:+H},isMobile:MOB,hasTouch:MOB,deviceScaleFactor:1,locale:'ru-RU'});pg=await c.newPage();
+pg.on('console',m=>{const t=m.text();if(/Shader Error/.test(t))log.push('[shader] '+t.split('\n').filter(l=>/^ERROR|^>/.test(l)).join('\n').slice(0,900));else if(m.type()==='error'||/^\[/.test(t)||/OUT/.test(t))log.push(t.slice(0,1500))});pg.on('pageerror',e=>log.push('[err] '+e.stack.slice(0,900)));
+await pg.route('**/cdn.jsdelivr.net/**',r=>r.fulfill({path:T+(/core/.test(r.request().url())?'three.core.js':'three.module.js'),contentType:'text/javascript'}));
+await pg.goto(`http://localhost:${port}/index.html${hash}`);if(hash==='#test'){await pg.waitForFunction('window.READY||window.ERR',null,{timeout:120000}).catch(()=>log.push('timeout'));
+await pg.evaluate(async()=>{if(window.ERR)return;document.getElementById('load').hidden=true;G.size();G.renderer.setPixelRatio(1);G.renderer.setSize(innerWidth,innerHeight,false);
+window.near=async()=>{let n=0;while(G.stream(G.me,400)&&n++<200);const st=await import('./js/street.js');for(let i=0;i<60;i++)st.streetNear(G.me,true)};
+window.at=async(o)=>{const m=G.me;if(o.go)G.go(o.go,true);if(o.x!==undefined){m.x=o.x;m.z=o.z;m.y=G.gy(o.x,o.z)}if(o.yaw!==undefined)m.yaw=o.yaw;if(o.pitch!==undefined)m.pitch=o.pitch;m.vx=m.vz=0;G.frame(0,false);await near();for(let k=0;k<(o.t||6);k++)G.frame(.05,false)};
+window.pic=(o={})=>{const c=G.camera;if(o.at){c.position.set(...o.at);c.lookAt(...o.to);c.updateMatrixWorld();G.renderer.shadowMap.needsUpdate=true;G.post.reset();G.draw(c,1)}else{G.post.reset();G.frame(0,true);G.frame(.0001,true)}return G.renderer.domElement.toDataURL('image/jpeg',.9)}})}return log}
+const srv=http.createServer(async(q,s)=>{const u=new URL(q.url,'http://x');let body='';for await(const d of q)body+=d;const t=Date.now();const n0=log.length;let r;
+try{if(u.pathname==='/reload'){r={log:await load(u.searchParams.get('h')||undefined)}}else if(u.pathname==='/shot'){await pg.screenshot({path:u.searchParams.get('f')});r='ok'}else if(u.pathname==='/tap'){await pg.click(body);r='ok'}else{r=await pg.evaluate(async c=>{const r=await (new Function('return (async()=>{'+c+'})()'))();return r===undefined?null:r},body);if(typeof r==='string'&&r.startsWith('data:')){fs.writeFileSync(u.searchParams.get('f'),Buffer.from(r.split(',')[1],'base64'));r='pic'}}}catch(e){r='ERR '+e.message.slice(0,1500)}
+s.end(JSON.stringify({ms:Date.now()-t,r,log:log.slice(n0)})+'\n')}).listen(port+1000);srv.requestTimeout=0;
+console.log('LOAD',await load());console.log('UP');

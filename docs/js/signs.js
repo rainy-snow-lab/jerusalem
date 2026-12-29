@@ -1,5 +1,7 @@
 // Приметы еврейских улиц: мезуза у каждой двери и пашкевили, чёрно-белые афиши на стенах религиозных кварталов.
 import { D, gy } from './core.js';
+import { ART } from './shabbat.js';
+import { bitmap } from './net.js';
 import { L, photo } from './geo.js';
 const h_ = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s) };
 const CASE = [[200, 202, 206], [214, 182, 104], [120, 84, 52], [70, 110, 160], [230, 226, 214], [62, 66, 70]];
@@ -25,4 +27,10 @@ export function drawPash(c) {
   TXT.forEach((t, i) => { const X = i % 2 * w, Y = Math.floor(i / 2) * h, k = w / 256, cx = X + w / 2, fit = (s, z, f = 700) => { do { x.font = `${f} ${z * k}px ${F1}`; z -= 2 } while (x.measureText(s).width > w - 34 * k && z > 8) }; x.fillStyle = ['#f3f0e6', '#f6f2dc', '#f0eee8'][i % 3]; x.fillRect(X, Y, w, h); x.strokeStyle = x.fillStyle = '#15130f'; x.lineWidth = 5 * k; x.strokeRect(X + 8 * k, Y + 8 * k, w - 16 * k, h - 16 * k); x.lineWidth = 1.2 * k; x.strokeRect(X + 14 * k, Y + 14 * k, w - 28 * k, h - 28 * k); fit(t[0], 15, 400); hr(t[0], cx, Y + 28 * k); fit(t[1], 62, 900); hr(t[1], cx, Y + 72 * k);
     if (i % 2) { x.fillRect(X + 20 * k, Y + 108 * k, w - 40 * k, 56 * k); x.fillStyle = '#f3f0e6' } fit(t[2], 46, 900); hr(t[2], cx, Y + 138 * k); x.fillStyle = '#15130f'; fit(t[3], 36); hr(t[3], cx, Y + 192 * k); fit(t[4], 25); hr(t[4], cx, Y + 232 * k); fit(t[5], 25); hr(t[5], cx, Y + 262 * k); x.fillRect(X + 40 * k, Y + 282 * k, w - 80 * k, 1.5 * k); fit(t[6], 28, 900); hr(t[6], cx, Y + 306 * k) });
   for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(${90 + i % 50},${80 + i % 40},60,${.02 + (i % 7) * .006})`; x.fillRect((i * 97.3) % W, (i * 61.7) % H, 8 + i % 40, 1 + i % 3) }
+}
+// Живые приметы города: афиши, рисунки на шторах рынка.
+/** Добавочные слои фотографий (geo.js, loadTextures): лист афиш и по два рисунка для штор рынка в слое. */
+export function initVibe() {
+  const art = bitmap('tex/shut.webp').catch(() => null); D.phx = [async (c, x, l, m) => { drawPash(c); for (let i = 0; i < 6; i++) { const u = i % 2 * .5, v = 1 - Math.floor(i / 2) / 3; m['pk' + i] = [l, u + .003, v - 1 / 3 + .002, u + .497, v - .002, 0] } }];
+  for (let k = 0; k < 4; k++) D.phx.push(async (c, x, l, m) => { const b = await art; if (!b) return; const w = b.width / 4, h = b.height / 2; for (let i = 0; i < 2; i++) { x.drawImage(b, k * w, i * h, w, h, 0, i * c.height / 2, c.width, c.height / 2); m['sh' + (k * 2 + i)] = [l, .003, i ? .002 : .502, .997, i ? .498 : .998, 0] } ART.n = k * 2 + 2 })
 }

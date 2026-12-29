@@ -37,7 +37,7 @@ const mat = patch(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 })
         tl=L0*sign(vK.x)*(bend*hd-.25*lp*(a0+GW+LW*.5)/LW)*(1.-smoothstep(.004,.014,f));
         if(uWet>0.){ float w=uWet*(1.-smoothstep(.3,.7,city.cov)); gR_w=w*gr*step(.5,1.-float(wall)); }
       }
-      if(uWet>0.){ float w=uWet*(1.-smoothstep(.3,.7,city.cov)); c*=mix(1.,.55,w*(1.-hd)); R=mix(R,min(R,.22),w); R=mix(R,.06,gR_w); gWet=w*.35*(1.-st)+gR_w; }
+      if(uWet>0.){ float w=uWet*(1.-smoothstep(.3,.7,city.cov)); c*=mix(1.,.55,w*(1.-hd)); R=mix(R,min(R,.22),w); R=mix(R,.06,gR_w); gWet=w*(.30+.62*smoothstep(.46,.62,vn(vWP.xz*.23+31.)*.75+vn(vWP.xz*.9)*.25))*(1.-st)+gR_w; }
       R=clamp(R+min(f*2.,.10)*hd,.05,1.); gPol=.25*(1.-st); diffuseColor.rgb=c; rR=R; rM=M; rN=vec3(tl.x,0.,tl.y); }`.replace('{ float f=max', '{ float gR_w=0.; float f=max'),
   fRough: 'roughnessFactor=rR;', fNormal: 'normal=normalize((viewMatrix*vec4(normalize(vWN+rN),0.)).xyz);'
 });

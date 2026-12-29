@@ -31,6 +31,6 @@ export function buildFinds(snap, cb) {
   M = F.map((f, i) => { const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xffb52e, metalness: .85, roughness: .25, emissive: 0xffa21a, emissiveIntensity: .9 })); m.position.set(f.x, f.y + 1.55, f.z); m.visible = false; scene.add(m); return m })
 }
 let ct = 0; export function updateFinds(dt, t, me) {
-  if (!M) return; F.forEach((f, i) => { const d = Math.hypot(f.x - me.x, f.z - me.z), m = M[i]; m.visible = !got.has(i) && d < 90; if (!m.visible) return; m.rotation.y = t * 1.3 + i; m.position.y = f.y + 1.5 + Math.sin(t * 1.7 + i) * .07; if (d < 2.3 && !me.ride) { got.add(i); save(); on('find', f, i) } });
+  if (!M) return; F.forEach((f, i) => { const d = Math.hypot(f.x - me.x, f.z - me.z), m = M[i]; m.visible = !got.has(i) && d < 90 && !document.body.classList.contains('phm'); if (!m.visible) return; m.rotation.y = t * 1.3 + i; m.position.y = f.y + 1.5 + Math.sin(t * 1.7 + i) * .07; if (d < 2.3 && !me.ride) { got.add(i); save(); on('find', f, i) } });
   ct -= dt; if (ct < 0 && D.cats) { ct = .4; for (let i = 0; i < D.cats.length; i++) { const c = D.cats[i]; if (!cats.has(i) && Math.abs(c.x - me.x) < 1.5 && Math.abs(c.z - me.z) < 1.5) { cats.add(i); if (cats.size > state.c0) state.c0 = cats.size; save(); on('cat', c, cats.size) } } }
 }

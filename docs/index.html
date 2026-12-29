@@ -92,7 +92,23 @@ h1{font-size:clamp(34px,10.4vw,46px)}#pan p{font-size:16px}#from span{font-size:
 }
 @media(max-height:520px) and (orientation:landscape){#ht span{bottom:calc(var(--b) + 30px)}#h1t{left:calc(var(--l) + 150px)}}
 [dir=rtl] #places span[lang=he]{display:none}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* ---- пролёт, смена места, счётчик, фоторежим ---- */
+#fade{position:fixed;inset:0;z-index:8;background:var(--deep);opacity:0;pointer-events:none;transition:opacity .55s}#fade.on{opacity:1;transition-duration:.25s}#fade.snap{background:#fff;opacity:.85;transition:none}
+#load{background:none}#load:before{content:'';position:absolute;inset:0;z-index:-2;background:var(--deep);transition:opacity 1.4s}#pic{position:absolute;inset:0;z-index:-1;overflow:hidden;transition:opacity 1.4s}#pic img{animation:drift 26s ease-in-out infinite alternate}.live #pic,.live #load:before{opacity:0}
+@keyframes drift{from{transform:scale(1.02)}to{transform:scale(1.13) translate(-1.6%,1.2%)}}
+#pan>*{animation:rise .7s cubic-bezier(.2,.8,.2,1) backwards}#pan>:nth-child(2){animation-delay:.07s}#pan>:nth-child(3){animation-delay:.14s}#pan>:nth-child(4){animation-delay:.21s}#pan>:nth-child(n+5){animation-delay:.28s}@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+.pre .hud,.pre #map,.fly .hud,.fly #map,.fly #joy,.fly #hint{opacity:0!important;pointer-events:none}.hud,#map{transition:opacity .6s}
+#fpb{left:var(--l);bottom:var(--b);background:#101c33d9;color:#fff;font:600 13px/1.35 Heebo,Arial,sans-serif;font-variant-numeric:tabular-nums;padding:6px 10px;pointer-events:none;display:grid}#fpb span+span{color:#c3cede;font-weight:400}.touch #fpb{bottom:auto;top:calc(var(--t) + 78px)}
+.phm .hud,.phm #map,.phm #joy,.phm #hint,.phm #note{display:none!important}
+#phu{position:fixed;inset:0;z-index:5;color:#fff}#phc{position:absolute;inset:0;touch-action:none;cursor:grab}#phc:active{cursor:grabbing}#phf{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 200vmax #0a1120b8;pointer-events:none}
+#phm{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border:2px solid var(--sun);opacity:0;pointer-events:none}#phm.go{animation:foc 1.1s}@keyframes foc{0%{opacity:0;transform:scale(1.5)}25%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0}}
+#phb2{position:absolute;inset:auto 0 0;padding:14px var(--r) var(--b) var(--l);background:#101c33e0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 22px;align-items:end}#phb2 label{display:grid;font-size:14px;font-weight:600}#phb2 label span{display:flex;justify-content:space-between;gap:8px}#phb2 input{width:100%;height:32px;margin:0;accent-color:var(--sun)}
+#phb2 .seg{grid-column:span 2}#phb2 .seg button{background:#ffffff1f;color:#fff;padding:0 6px}#phb2 .seg .on{background:var(--paper);color:var(--ink)}
+#pha{position:absolute;inset:var(--t) var(--r) auto auto;display:flex;gap:6px}#pha button{padding:0 20px;background:#101c33e0;min-height:52px}#pha #psh{background:var(--sun);color:#241703;font-size:17px}#pha #psh:disabled{opacity:.5}
+#phs{position:absolute;inset:0;background:#0a1120f2;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:12px;justify-items:center;padding:var(--t) var(--r) var(--b) var(--l)}#phi{max-width:100%;max-height:100%;min-height:0;object-fit:contain;-webkit-touch-callout:default;user-select:auto}#phs p{margin:0;font-size:14px;color:#c3cede;text-align:center}#phs div{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}#phs button{padding:0 22px;background:#ffffff24;min-height:52px}#phs #psa{background:var(--sun);color:#241703}
+@media(max-width:720px) and (orientation:portrait){#phb2{grid-template-columns:1fr 1fr;gap:4px 16px;padding-top:10px}#pha{inset:var(--t) var(--l) auto;justify-content:space-between}}
+@media(max-height:520px){#phb2{gap:2px 16px;padding-top:6px}#phb2 input{height:24px}#phb2 .seg button{min-height:36px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.core.js">
@@ -118,7 +134,7 @@ h1{font-size:clamp(34px,10.4vw,46px)}#pan p{font-size:16px}#from span{font-size:
 <link rel="modulepreload" href="js/net.js">
 <link rel="modulepreload" href="js/oldcity.js">
 <link rel="modulepreload" href="js/music.js"><link rel="modulepreload" href="js/around.js"><link rel="modulepreload" href="js/mill.js"><link rel="modulepreload" href="js/olives.js"><link rel="modulepreload" href="js/olivet.js"><link rel="modulepreload" href="js/flora.js"><link rel="modulepreload" href="js/people.js">
-<link rel="modulepreload" href="js/post.js">
+<link rel="modulepreload" href="js/post.js"><link rel="modulepreload" href="js/sky.js"><link rel="modulepreload" href="js/lite.js"><link rel="modulepreload" href="js/show.js">
 <link rel="modulepreload" href="js/props.js">
 <link rel="modulepreload" href="js/rails.js">
 <link rel="modulepreload" href="js/siddur.js">
@@ -131,9 +147,9 @@ h1{font-size:clamp(34px,10.4vw,46px)}#pan p{font-size:16px}#from span{font-size:
 <link rel="modulepreload" href="js/mount.js">
 <link rel="modulepreload" href="js/veh.js">
 <link rel="modulepreload" href="js/tram.js">
-<link rel="modulepreload" href="js/ways.js"><link rel="modulepreload" href="js/busy.js">
+<link rel="modulepreload" href="js/ways.js">
 <link rel="modulepreload" href="js/groups.js">
-</head><body>
+</head><body class="pre">
 <div id="load"><picture id="pic"><source media="(orientation:portrait)" srcset="shots/mahane_p.webp"><img src="shots/mahane_l.webp" alt="" fetchpriority="high"></picture>
 <div class="top lng" role="group" aria-label="Язык"><button data-l="ru" lang="ru">Русский</button><button data-l="en" lang="en" dir="ltr">English</button><button data-l="he" lang="he" dir="rtl">עברית</button></div>
 <div id="pan"><h1>Прогулка<br> по&nbsp;Иерусалиму</h1><p>Рынок, трамвай на улице Яффо, базары Старого города и Стена Плача.</p>
@@ -158,11 +174,17 @@ g.addEventListener('click',function(){if(window.READY||START.go)return;START.go=
 <div id="card" class="hud"><button id="x" aria-label="Закрыть">×</button><div id="ph" lang="he"></div><div id="pn"></div><div id="pt"></div></div>
 <div id="joy"><div id="kn"></div></div>
 <div id="hint"><div id="ht"><span id="h1t">Ведите пальцем, чтобы идти. Дальше за кольцо: бегом</span><span id="h2t">Ведите пальцем, чтобы осмотреться</span></div><div id="hk"><span id="h1k"><bdi dir="ltr"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></bdi> идти, с <kbd>Shift</kbd> бегом</span><span id="h2k">Смотреть: мышь</span><span id="h3k"><kbd>Esc</kbd> меню</span></div></div>
+<div id="fade"></div><div id="fpb" class="hud" hidden><span id="fps"></span><span id="fpr"></span></div>
+<div id="phu" role="region" aria-label="Фоторежим" hidden><div id="phc"></div><div id="phf" hidden></div><div id="phm"></div>
+<div id="pha"><button id="pcl">Выйти</button><button id="psh">Снять</button></div>
+<div id="phb2"><label>Приближение<input id="pzo" type="range" min="0" max="100"></label><label>Размытие<input id="pbl" type="range" min="0" max="100"></label><label>Высота камеры<input id="phh" type="range" min="40" max="420"></label><label><span>Время <bdi id="pth"></bdi></span><input id="pti" type="range" min="0" max="239"></label><div id="pfl" class="seg" role="group" aria-label="Цвет"></div><div id="pfs" class="seg" role="group" aria-label="Кадр"></div></div>
+<div id="phs" hidden><img id="phi" alt="Ваш снимок"><p>Если кнопка не сработала, удерживайте снимок пальцем или нажмите на него правой кнопкой мыши.</p><div><button id="psa">Сохранить</button><button id="psr" hidden>Поделиться</button><button id="pmo">Ещё кадр</button></div></div></div>
 <section id="menu" hidden aria-label="Меню"><h2>Меню</h2><button id="res">Продолжить прогулку</button>
+<button id="phb" class="seg" style="background:#1b2c4a14;flex:none;place-content:center">Фоторежим</button>
 <div class="two"><button id="mb">Карта и места</button><button id="fb">Находки</button></div>
 <div class="fld">Язык<div class="seg lng" role="group"><button data-l="ru" lang="ru">Русский</button><button data-l="en" lang="en" dir="ltr">English</button><button data-l="he" lang="he" dir="rtl">עברית</button></div></div>
 <div class="fld">Время суток<div id="time" class="seg"></div></div>
-<div class="two"><button id="rn" aria-pressed="false">Дождь</button><button id="shb" aria-pressed="false">Шабат</button></div>
+<div class="two"><button id="rn" aria-pressed="false">Дождь</button><button id="shb" aria-pressed="false">Шабат</button><button id="flw" aria-pressed="true">Время идёт</button><button id="fpt" aria-pressed="false">Счётчик кадров</button></div>
 <div class="two"><button id="snd" aria-pressed="true">Звук</button><button id="mub">Музыка</button></div>
 <div class="fld">Графика<div id="gq" class="seg"></div></div>
 <label class="fld">Скорость обзора<input id="sens" type="range" min="0.4" max="2.2" step="0.1" value="1"></label>

@@ -8,7 +8,7 @@ import { carsNear } from './drive.js';
 import { collide } from './city.js';
 import { pocket, room, clear, path, lanes, lane, railDist, shove, clearAt, block, reblock, crowd, stills, shunned } from './ways.js';
 import { SH, BARS, jewish, mahane } from './shabbat.js';
-import { busy, keepStill } from './busy.js';
+import { busy, keepStill } from './ways.js';
 import { bin, THREE, D, U, Q, patch, gy, rng, lerp, clamp, scene, camera, texture } from './core.js';
 import { json, bz } from './net.js';
 import { beginClap, fan, performer, dancer, stopBy, clapping } from './clap.js';

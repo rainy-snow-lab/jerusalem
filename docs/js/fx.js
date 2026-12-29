@@ -1,7 +1,8 @@
 // Погода и воздух: дождь с брызгами, пыль в лучах, столбы света под сводами базара.
-import { THREE, D, U, Q, scene, camera, clamp, lerp, rng } from './core.js';
+import { THREE, D, U, Q, scene, camera, renderer, clamp, lerp, rng, gy } from './core.js';
+import { jafD } from './jaffa.js';
 const F = { rain: { value: 0 }, cov: { value: 0 }, day: { value: 1 }, px: { value: 1 } };
-let rain, splash, dust, shaft, wet = 0;
+let rain, splash, dust, shaft, halo, wet = 0; const VH = { value: 720 }, JL = [.95, 4.25];
 const HEAD = `uniform vec4 uWorld; uniform sampler2D uTop,uGround,uShH; uniform float uTime,rain,cov,day,px; uniform vec3 uCam;
   vec2 W(vec2 p){return (p-uWorld.xy)/uWorld.zw;} float h1(float n){return fract(sin(n*12.9898)*43758.5453);}
   float gnd(vec2 p){ vec2 s=vec2(textureSize(uGround,0)); return texture2D(uGround,((p-uWorld.xy)/4.+.5)/s).r; }`;
@@ -17,6 +18,9 @@ export function buildFx() {
     const n = Q.mobile ? 500 : 1400, P = new Float32Array(n * 3); for (let i = 0; i < P.length; i++) P[i] = r(); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3));
     splash = add(new THREE.Points(g, mat(`varying float a,k; void main(){ float t=uTime*(2.2+position.z)+position.y*17.; k=fract(t); float id=floor(t); vec2 c=vec2(h1(position.x*91.+id),h1(position.z*57.+id*1.7)); vec2 B=vec2(18.); vec2 p=mod(c*B-uCam.xz+B*.5,B)-B*.5+uCam.xz; float y=gnd(p); float up=texture2D(uTop,W(p)).r; float d=distance(vec3(p.x,y,p.y),uCam); a=rain*(1.-cov)*step(up,y+.6)*(1.-k)*(1.-smoothstep(6.,9.,d)); gl_Position=projectionMatrix*viewMatrix*vec4(p.x,y+.03,p.y,1.); gl_PointSize=a<.01?0.:px*(26.+30.*k)/max(d,1.); }`, `uniform vec3 uAmbC; uniform float uNight; varying float a,k; void main(){ vec2 q=gl_PointCoord*2.-1.; q.y=q.y*1.6+.5; float l=length(q); float c=smoothstep(.14,.0,abs(l-k*.7-.1))*step(q.y,.5)+smoothstep(.12,.0,length(q-vec2(.3-k*.5,.4-k*1.3)))+smoothstep(.12,.0,length(q-vec2(-.35+k*.3,.3-k*1.)));gl_FragColor=vec4(uAmbC*mix(.8,1.6,uNight)+.05,a*c*.5); }`)))
   }
+  { // сияние вокруг горящих фонарей: воздух над городом чуть светится
+    const P = [], I = []; for (const [x, z, r, m] of D.city.lamps) { const jl = !m && Math.abs(jafD(x, z)) < 14, o = m ? .25 : jl ? JL[0] : .9, y = m ? 2.82 : jl ? JL[1] : 4.46; P.push(x + Math.sin(r) * o, gy(x, z) + y, z + Math.cos(r) * o); I.push(m ? .6 : 1) } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('k', new THREE.Float32BufferAttribute(I, 1));
+    halo = add(new THREE.Points(g, mat(`attribute float k; uniform float vh,uNight; varying float a; void main(){ vec3 e=uCam-position; float d=length(e); vec4 q=viewMatrix*vec4(position+e/max(d,.01)*.35,1.); gl_Position=projectionMatrix*q; float on=smoothstep(.35,.8,uNight); a=on*k*smoothstep(1.2,4.,d)*(1.-smoothstep(150.,260.,d))*(1.3+rain*.5); gl_PointSize=a<.01?0.:clamp(1.55*k*(1.+rain*.5)*projectionMatrix[1][1]*vh/max(d,.5),3.,420.); }`, `varying float a; void main(){ float l=length(gl_PointCoord*2.-1.); if(l>1.) discard; float f=exp(-l*l*9.)*.55+pow(1.-l,2.6)*.30+exp(-l*l*160.)*1.2; gl_FragColor=vec4(vec3(1.,.70,.38)*f,a*.62); }`)), 9); halo.material.uniforms.vh = VH }
   { // пылинки: видны только там, куда попадает солнце
     const n = Q.mobile ? 160 : 420, P = new Float32Array(n * 3); for (let i = 0; i < P.length; i++) P[i] = r(); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3));
     dust = add(new THREE.Points(g, mat(`varying float a; void main(){ vec3 B=vec3(9.,5.,9.); vec3 p=position*B+vec3(uTime*.10+sin(uTime*.4+position.y*40.)*.25,-uTime*.025+sin(uTime*.5+position.x*50.)*.12,sin(uTime*.33+position.z*60.)*.3); p=mod(p-uCam+B*.5,B)-B*.5+uCam; float d=distance(p,uCam); float lit=smoothstep(-.1,.3,p.y-texture2D(uShH,W(p.xz)).r); a=day*(1.-rain)*lit*(1.-cov)*smoothstep(.35,.9,d)*(1.-smoothstep(3.,4.5,d))*(.4+.6*sin(uTime*2.+position.x*90.)*sin(uTime*1.3+position.z*70.)); a=max(a,0.); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_PointSize=a<.01?0.:px*(5.+4.*position.x)/max(d,.7); }`, `uniform vec3 uSunC; varying float a; void main(){ float l=length(gl_PointCoord*2.-1.); gl_FragColor=vec4(uSunC*1.1,a*smoothstep(1.,.1,l)*.5); }`)))
@@ -30,6 +34,7 @@ export function buildFx() {
 /** Плавно мочит и сушит город. */
 export function updateFx(dt, on, cover, night) {
   F.rain.value = lerp(F.rain.value, on ? 1 : 0, 1 - Math.exp(-dt * .9)); wet = clamp(wet + (on ? dt / 7 : -dt / 14), 0, 1); U.uWet.value = wet * wet * (3 - 2 * wet); F.cov.value = lerp(F.cov.value, cover ? 1 : 0, 1 - Math.exp(-dt * 5)); F.day.value = night ? 0 : 1; F.px.value = innerHeight * .0011 * (Q.pr || 1);
+  if (halo) { halo.visible = U.uNight.value > .35; VH.value = renderer.domElement.height }
   if (rain) { rain.visible = splash.visible = F.rain.value > .01; dust.visible = !night && F.rain.value < .95 } if (shaft) shaft.visible = !night; return F.rain.value * (1 - F.cov.value)
 }
 export const wetNow = v => { wet = F.rain.value = v };

@@ -1,4 +1,5 @@
 // Рельеф, дома, фасады, лавки, столкновения.
+import { freed } from './lite.js';
 import { GRASSF } from './grass.js';
 import { marketShop, marketSize, marketGoods, stall, hasStall, crates } from './market.js';
 import { oldFacade } from './oldhouse.js';
@@ -300,7 +301,7 @@ export function* buildCity() {
 function* buildHi(c) { const g = new Geo(16000); g.wg = 1; for (const i of c.b) { building(g, i); yield } for (const w of c.w || []) { shopRun(g, w); yield } c.g = g }
 let job = null, jobC = null; export let DETAIL = 135; export const setDetail = v => { DETAIL = v };
 export function stream(p, budget = 5, all = false) {
-  const t0 = performance.now(); if (!stream.t || t0 - stream.t > 250 || all) { stream.t = t0; for (const c of chunks.values()) { c.d = Math.hypot(c.x - p.x, c.z - p.z); if (c.hi && c.d > DETAIL + 90) { scene.remove(c.hi); c.hi.geometry.dispose(); c.hi = null; c.lo.visible = true } } }
-  do { if (!job) { let b = null; for (const c of chunks.values()) if (!c.hi && c.lo && c.d < DETAIL && (!b || c.d < b.d)) b = c; if (!b) return false; jobC = b; job = buildHi(b) } if (job.next().done) { jobC.hi = jobC.g.mesh(true); jobC.g = null; if (jobC.hi) { scene.add(jobC.hi); jobC.lo.visible = false } job = null } } while (all || performance.now() - t0 < budget); return true
+  const t0 = performance.now(); if (!stream.t || t0 - stream.t > 250 || all) { stream.t = t0; for (const c of chunks.values()) { c.d = Math.hypot(c.x - p.x, c.z - p.z); if (c.hi && c.d > DETAIL + 40) { scene.remove(c.hi); c.hi.geometry.dispose(); c.hi = null; c.lo.visible = true } } }
+  do { if (!job) { let b = null; for (const c of chunks.values()) if (!c.hi && c.lo && c.d < DETAIL && (!b || c.d < b.d)) b = c; if (!b) return false; jobC = b; job = buildHi(b) } if (job.next().done) { jobC.hi = freed(jobC.g.mesh(true)); jobC.g = null; if (jobC.hi) { scene.add(jobC.hi); jobC.lo.visible = false } job = null } } while (all || performance.now() - t0 < budget); return true
 }
 export { fill, surround, balcony, wallRow, windowDetail, fillPh, phQuad, arcY, frame, hash, hex, pick, W1, IRON, WHITE, DARK };
