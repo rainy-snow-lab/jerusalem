@@ -1,0 +1,5 @@
+(async()=>{const Pe=await import('./js/people.js'),m=G.me,P=G.PP,out=[];const set=(x,z)=>{m.x=x;m.z=z;m.y=G.gy(x,z);G.camera.position.set(x,m.y+1.7,z);G.camera.updateMatrixWorld()};
+for(const [n,a,b] of [['давид→армянский',[112,1],[92,190]],['яффо→бен-шатах',[-770,-590],[-650,-370]]]){set(...a);Pe.refill();let t=0;const row=[],L=Math.hypot(b[0]-a[0],b[1]-a[1]),D=L/1.6|0;let pop=0,bad=0;const was=new Map();
+for(let k=0;k<(D+60)*15;k++){const f=Math.min(1,k/15/D);set(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f);Pe.updatePeople(1/15,t,m);t+=1/15;if(k>5)for(const q of P.people){const o=was.get(q),d=Math.hypot(q.x-m.x,q.z-m.z);if(q.on&&!o?.on&&d<25)pop++;if(!q.on&&o?.on&&d<60)bad++}for(const q of P.people)was.set(q,{on:q.on});if(k%(15*25)===0){let c=0,nr=0;for(const q of P.people)if(q.on){const w=q.m?q.m.length:1;c+=w;if(Math.hypot(q.x-m.x,q.z-m.z)<30)nr+=w}row.push(c+'/'+nr)}}
+out.push(n+' (всего/ближе 30м каждые 25 с): '+row.join(' ')+'; появились рядом '+pop+', исчезли на виду '+bad)}
+const l=P.stat.length;out.push('стоящих '+l+', колясок '+P.pr.length);return out.join('\n')})()
