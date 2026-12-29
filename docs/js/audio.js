@@ -88,7 +88,7 @@ function voices(dt, c, s, near, go) {
   if (mk && !s.sh && (day || s.tk === 'morning') && go('cry', 6, 15)) { if (need('cry1')) { const a = rnd(0, 6.28), d = rnd(6, 17); emit('cry' + (Math.random() < .5 ? 1 : 2), X + Math.cos(a) * d, y, Z + Math.sin(a) * d, .75, 5, { rate: rnd(.9, 1.1), send: .7 }) } else T.cry = 2 }
   if (mk && !s.sh && (eve || s.night) && go('shut', 14, 38)) { if (need('shutter')) { const a = rnd(0, 6.28), d = rnd(9, 24); emit('shutter', X + Math.cos(a) * d, y, Z + Math.sin(a) * d, .6, 5, { rate: rnd(.92, 1.08), send: .8 }) } else T.shut = 2 }
 }
-let dq = null;
+let dq = null; export const poke = () => { mz = 5; for (const k of ['shof', 'pil', 'sw', 'shut', 'cry']) T[k] = 0 }; // для проверки: всё, что ждало своего часа, звучит сейчас
 // ---------- музыка: группы на улицах играют каждая на своём месте, по кругу; можно включить мелодию и для себя
 const cache = new Map(); let mm = 'street', radio = null, say = () => { }, last = '';
 export const music = { get mode() { return mm }, set mode(v) { mm = v; if (v === 'off') stopBands() }, get now() { return radio?.k || null }, onsay(f) { say = f } };

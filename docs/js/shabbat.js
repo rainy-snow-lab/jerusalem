@@ -24,7 +24,7 @@ export const ART = { n: 0, name: i => 'sh' + i };
 export function shutter(g, F, a, b, y, T, d, seed, mk, cl) {
   const w = b - a, c = COL[Math.floor(h_(seed, 3) * COL.length)], m = (a + b) / 2, h = T - y; if (w < .5 || h < 1) return;
   g.as(cl ?? (mk ? W.MSHUT : W.SHUT), () => {
-    const art = mk && ART.n && w > 1.9 && h_(seed, 5) < .62 ? ART.name(Math.floor(h_(seed, 7) * ART.n)) : null;
+    const art = mk && ART.n && w > 1.9 && h_(seed, 5) < .62 ? ART.name(((Math.floor(F.p(m, 0)[0] / 3.6) * 3 + Math.floor(F.p(m, 0)[2] / 3.6) * 5) % ART.n + ART.n) % ART.n) : null;
     if (g.lod) { art ? g.quad(F.p(a, y, d), F.p(b, y, d), F.p(b, T, d), F.p(a, T, d), [190, 190, 190], ...photo(art, 0, 0, 1, 1, true)) : g.quad(F.p(a, y, d), F.p(b, y, d), F.p(b, T, d), F.p(a, T, d), c, L.PAINT); return }
     if (art) g.quad(F.p(a, y, d), F.p(b, y, d), F.p(b, T, d), F.p(a, T, d), [190, 190, 190], ...photo(art, 0, 0, 1, 1, true)); else g.quad(F.p(a, y, d), F.p(b, y, d), F.p(b, T, d), F.p(a, T, d), c, L.SHUT, [0, 0, w, 0, w, h, 0, h]);
     const k = c.map(v => v * .62); for (const s of [a + .035, b - .035]) g.box(F.p(s, y, d + .03), F.t, F.n, .07, h, .06, k, L.PAINT); g.box(F.p(m, y, d + .025), F.t, F.n, w - .14, .09, .05, k, L.PAINT, false);
