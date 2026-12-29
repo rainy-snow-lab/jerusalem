@@ -24,7 +24,7 @@ export function buildGroups() {
     for (const b of [0, 1]) { const o = b ? -1.035 : 1.035; quad(g, F, -.95, 1.30, 3, .62, o, b, [28, 66, 160], u) }
     for (const k of [-.75, .75]) { g.box(F(k - .7, 2.78, 0), T, N, .52, .62, .5, [30, 30, 32], L.PAINT); for (const [r, yy] of [[.19, .22], [.09, .48]]) for (const f of [1]) { const n = 14, cc = F(k - .7, 2.78 + yy, .256 * f); for (let i = 0; i < n; i++) { const a = i / n * 6.283, b = (i + 1) / n * 6.283, P = q => [cc[0] + T[0] * Math.cos(q) * r, cc[1] + Math.sin(q) * r, cc[2] + T[2] * Math.cos(q) * r]; g.tri(cc, P(a), P(b), [92, 94, 98], L.PAINT, [0, 0, .1, 0, .1, .1]) } } }
     g.box(F(-.7, 2.70, 0), T, N, 2.6, .06, .9, [70, 72, 76], L.PAINT); V.y = y; V.c = at(0, 4.6);
-    BANDS.push({ k: 'nanach', x, z, px: x, pz: z, h, who: [], tr: ['freylekhs', 'hava'], v: 1.35, ls: 0 })
+    BANDS.push(V.band = { k: 'nanach', x, z, px: x, pz: z, h, who: [], tr: ['freylekhs', 'hava'], v: 1.35, ls: 0 })
   }
   // ---------- столики хабадников
   for (const S of STAND) {
@@ -43,8 +43,8 @@ export function buildGroups() {
 /** Люди этих групп. add(x, z, поворот, кто, движение, прочее) */
 export function groupPeople(P, add) {
   const r = rng(23), has = l => l.filter(i => P.byId[i]), pk = l => { l = has(l); return l[r() * l.length | 0] }, V = GROUPS.van;
-  if (V) { const [cx, cz] = V.c, B = has(['breslov1', 'breslov3', 'breslov2', 'breslov1', 'breslov2', 'breslov3']), n = B.length; for (let i = 0; i < n; i++) { const a = i / n * 6.283; add(cx + Math.sin(a) * 1.75, cz + Math.cos(a) * 1.75, a + Math.PI, B[i], 'dance', { ring: [cx, cz, a, 1.75], v: .97 + r() * .06 }) } for (let k = .6; k < 2; k += .6) for (let i = 0; i < 8; i++) block(cx + Math.sin(i * .785) * k, cz + Math.cos(i * .785) * k, .3);
-    for (const [u, v, id, c] of [[-3, 6.4, 'tour4', 'photo'], [-2.1, 7.3, 'dati5', 'idle'], [.2, 7.9, 'fem4', 'photo'], [1.4, 7.7, 'dati4', 'talk'], [2.9, 6.6, 'boy1', 'idle']]) { const q = V.at(u, v); if (railDist(...q) > 2.6) add(q[0], q[1], Math.atan2(cx - q[0], cz - q[1]), P.byId[id] ? id : pk(['tour1', 'fem1']), c) } }
+  if (V) { const [cx, cz] = V.c, B = has(['breslov1', 'breslov3', 'breslov2', 'breslov1', 'breslov2', 'breslov3']), n = B.length; for (let i = 0; i < n; i++) { const a = i / n * 6.283; add(cx + Math.sin(a) * 1.75, cz + Math.cos(a) * 1.75, a + Math.PI, B[i], 'dance', { fan: V.band, ring: [cx, cz, a, 1.75], v: .97 + r() * .06 }) } for (let k = .6; k < 2; k += .6) for (let i = 0; i < 8; i++) block(cx + Math.sin(i * .785) * k, cz + Math.cos(i * .785) * k, .3);
+    for (const [u, v, id, c] of [[-3, 6.4, 'tour4', 'photo'], [-2.1, 7.3, 'dati5', 'idle'], [.2, 7.9, 'fem4', 'photo'], [1.4, 7.7, 'dati4', 'talk'], [2.9, 6.6, 'boy1', 'idle']]) { const q = V.at(u, v); if (railDist(...q) > 2.6) add(q[0], q[1], Math.atan2(cx - q[0], cz - q[1]), P.byId[id] ? id : pk(['tour1', 'fem1']), c, { fan: V.band }) } }
   for (const S of GROUPS.stands) { const f = (u, v, h, id, c) => { const q = S.at(u, v); add(q[0], q[1], S.h + h, id, c) }; f(-.35, .35, .1, pk(['habad1', 'habad2']), 'idle'); f(-.5, 2.35, .9, pk(['habad3', 'habad1']), 'talk'); f(.35, 2.75, -2.1, S.k === 'kotel' ? 'local3' : pk(['local1', 'local4', 'dati2', 'tour2']), 'idle'); if (S.k === 'kotel') f(.7, .3, -.3, 'habad3', 'talk') }
 }
 /** Хоровод: сдвигает танцующего по кругу. */
