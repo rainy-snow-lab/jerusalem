@@ -5,7 +5,7 @@ import { trams, drawTrams } from './tram.js';
 import { number } from './plates.js';
 import { tracks, platAt } from './props.js';
 import { cars, SIZE, stepCars, inTheWay } from './drive.js';
-import { block, shove } from './ways.js';
+import { block, shove, curb } from './ways.js';
 import { boxHit, inside } from './city.js';
 // ---------- машины
 const parked = []; const COL = [0xf2f2ef, 0xf2f2ef, 0xeceae4, 0xb4b8bc, 0xb4b8bc, 0x6a7076, 0x24262a, 0x101114, 0x7c1713, 0x16386e, 0x8a7a5c].map(c => new THREE.Color(c)); let PN = [], pt = 0; const TINT = { bike: [0x8c1512, 0x15365e, 0x1e5a34, 0x202020, 0xd8d8d4], vespa: [0xc92018, 0xe8e2d0, 0x9fc4c0, 0x20242a, 0xf0b41c, 0xf2f2ef] }; for (const k in TINT) TINT[k] = TINT[k].map(c => new THREE.Color(c));
@@ -19,7 +19,7 @@ export function buildCars() {
   for (let i = parked.length; i--;) if (parked[i].k !== 'bike' && !clear(parked[i].k, parked[i].x, parked[i].z, parked[i].h)) parked.splice(i, 1);
   // мусорный бак, столб или дерево на этом месте
   const thing = (k, x, z, h) => { const [L, w] = SIZE[k] || [1.7, .25], s = Math.sin(h), c = Math.cos(h); return [-1, -.33, .33, 1].some(f => shove({ x: x + s * f * (L / 2 - w), z: z + c * f * (L / 2 - w) }, w - .2)) };
-  const add = (k, x, z, h, c, l) => { if (free(x, z) && clear(k, x, z, h) && (k === 'bike' || !thing(k, x, z, h))) parked.push({ k, x, z, c, h, l }) };
+  const add = (k, x, z, h, c, l) => { if (free(x, z) && (k === 'bike' || curb(x, z) < 1.5) /* у края, а не посреди широкой дороги */ && clear(k, x, z, h) && (k === 'bike' || !thing(k, x, z, h))) parked.push({ k, x, z, c, h, l }) };
   for (const e of D.city.edges) if (!e[4] && (e[2] === 'residential' || e[2] === 'tertiary') && e.len > 12) for (let s = 7; s < e.len - 7; s += 6) { const o = {}; walkAt(e, s, o); const sd = r() < .7 ? 1 : -1, w = e[3] - .1, x = o.x - o.dz * w * sd, z = o.z + o.dx * w * sd, h = Math.atan2(o.dx * sd, o.dz * sd), q = r(); if (q < .34) continue; if (q < .42) { const n = 2 + r() * 3 | 0; for (let i = 0; i < n; i++) { const u = (i - n / 2) * .9; add('vespa', x + o.dx * u - o.dz * .6 * sd, z + o.dz * u + o.dx * .6 * sd, h + 1.35 + r() * .2, TINT.vespa[r() * 6 | 0], .4) } } else { const k = KIND[r() * KIND.length | 0]; const m = sd * ([.35, .15].find(v => clear(k, x - o.dz * v * sd, z + o.dx * v * sd, h) && !thing(k, x - o.dz * v * sd, z + o.dx * v * sd, h)) || 0); /* чуть на тротуар, чтобы автобус прошёл */ add(k, x - o.dz * m, z + o.dx * m, h + (r() - .5) * .04, k === 'van' ? COL[0] : COL[r() * COL.length | 0], 1.4) } }
   // велосипеды у стен на пешеходных улицах
   for (const e of D.city.edges) if (e[4] && !e[5] && e.len > 25 && r() < .30 && e[6][0] < 120) { const o = {}; walkAt(e, e.len * (.2 + r() * .6), o); const sd = r() < .5 ? 1 : -1, w = e[3] - .25; add('bike', o.x - o.dz * w * sd, o.z + o.dx * w * sd, Math.atan2(o.dx, o.dz) + (r() - .5) * .25, TINT.bike[r() * 5 | 0], .5) }

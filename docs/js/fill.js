@@ -3,7 +3,7 @@
 import { THREE, D, Q, gy, rng } from './core.js';
 import { L, W, sign } from './geo.js';
 import { jz } from './net.js';
-import { block } from './ways.js';
+import { block, curb } from './ways.js';
 import { inside } from './city.js';
 import { parkedCars } from './traffic.js';
 import { putItem, tpl, stamp, bx, cloth, table, table4, chair, umb, dump, cage, bollS, cab } from './street.js';
@@ -22,6 +22,8 @@ export function tuneFill() {
   if (F.open) { const A = F.open.area, c = D.city; for (let z = 230; z < 290; z++) for (let x = 398; x < 468; x++) if (inside(A, x + .5, z + .5)) D.height[(z - c.z0) * c.w + x - c.x0] = 0 } // домов на площади больше нет: ни арок, ни проводов к ним
   for (const [x, z, k, s] of F.trees) D.city.trees.push([x, z, k === 0 ? 5 : k, undefined, s]);
   D.flora ||= []; F.flora.forEach(([k, x, z, s, dy], i) => { if (mob && dy === undefined && i % 2) return; D.flora.push([k, x, z, { y: gy(x, z) + (dy || 0), s: mob && dy === undefined ? s * 1.25 : s }]) })
+  // урны, деревья и кусты, которые по данным карты попали на асфальт
+  const off = (x, z) => curb(x, z) < 0, C = D.city, n = C.trees.length + D.flora.length + C.bins.length; C.trees = C.trees.filter(t => off(t[0], t[1])); D.flora = D.flora.filter(f => off(f[1], f[2])); C.bins = C.bins.filter(b => off(b[0], b[1])); C.benches = C.benches.filter(b => off(b[0], b[1])); C.lamps = C.lamps.filter(l => curb(l[0], l[1]) < .5); console.log('убрано с асфальта', n - C.trees.length - D.flora.length - C.bins.length)
 }
 export function fillCars() { const C = [0xf2f2ef, 0xf2f2ef, 0xeceae4, 0xb4b8bc, 0xb4b8bc, 0x6a7076, 0x24262a, 0x101114, 0x7c1713, 0x16386e, 0x8a7a5c].map(c => new THREE.Color(c)); for (const [k, x, z, h, c] of F.cars) parkedCars.push({ k, x, z, h, l: k === 'van' ? 1.8 : 1.4, c: C[c], lot: 1 }) }
 
@@ -148,6 +150,8 @@ export function buildFill() {
       if (t === 'play') { const [w, l] = s, w2 = w / 2, l2 = l / 2; rail(P(-w2, -l2), P(w2, -l2), .2); rail(P(w2, -l2), P(w2, l2), .2); rail(P(-w2, l2), P(-w2, -l2), .2); rail(P(w2, l2), P(-w2 + 1.8, l2), .2); block(...P(-w * .22, -l * .22), .8); for (let i = 1; i < 6; i++) block(...P(-w * .22, -l * .22 + .5 + i * .5), .3); for (const u of [-1.5, -.7, .7, 1.5]) block(...P(w * .12 + u, l * .3), .35) }
       if (t === 'site') for (let i = 0, n = s.length / 2; i < n; i++) { const j = (i + 1) % n, p = [s[i * 2], s[i * 2 + 1]], q = [s[j * 2], s[j * 2 + 1]], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (!i && l > 6) { const m = Math.ceil(l / 1.2), f = k => [p[0] + (q[0] - p[0]) * k / m, p[1] + (q[1] - p[1]) * k / m]; rail(p, f(1)); rail(f(4), q) } else rail(p, q) }
       continue }
+    if (curb(x, z) > 0 && !/^(psign|pmachine|lotlamp)$/.test(t)) continue;
+    if (D.offRoad.moved.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + .5)) continue; // сюда отодвинут бак с дороги
     const V = T[t]; if (!V) { console.log('нет предмета', t); continue } const m = V[(Array.isArray(s) ? 0 : t === 'pot' ? 0 : s | 0) % V.length], sc = t === 'pot' ? s : 1, h = x * 7.3 + z * 3.1, c = t === 'pot' ? POTC[Math.abs(h | 0) % 5] : t === 'cabinet' ? [178, 176, 168] : 0; putItem(x, z, m, a, c, 0, sc, t === 'fair' ? W.OPEN : 0); for (const [u, v, r] of R[t] || []) block(...P(u, v), r * sc)
   }
   for (const [k, ...p] of F.beds) { let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]; z += p[i + 1] } x /= p.length / 2; z /= p.length / 2; putItem(x, z, g => edging(g, k, p)) }

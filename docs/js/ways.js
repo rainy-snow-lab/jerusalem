@@ -14,6 +14,8 @@ export const reblock = l => { for (const [e, r] of l) e[2] = r; fc.clear(); pk.c
 export function shove(p, r) { const cx = Math.floor(p.x / OC), cz = Math.floor(p.z / OC); let h = false; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = ob.get(nk(cx + i, cz + j)); if (l) for (const o of l) { const dx = p.x - o[0], dz = p.z - o[1], m = o[2] + r, d = Math.hypot(dx, dz); if (d < m) { const k = d > .01 ? m / d : 1; p.x = o[0] + (d > .01 ? dx * k : m); p.z = o[1] + dz * k; h = true } } } return h }
 /** Газон у стены от ворот до площади Цахаль: там ничего не стоит. */
 const lawn = (x, z) => { if (x < -186 || x > -18 || z > 10 || z < -156) return false; const d = (x + 20.9) * .698 - (z - 4.8) * .716; return d < 1 && d > -4.2 };
+/** Насколько точка заехала на проезжую часть, в метрах (меньше нуля: столько до края асфальта). Берётся с той же карты, по которой асфальт нарисован. */
+export function curb(x, z) { const c = D.city, g = D.ground, i = Math.floor(x - c.x0), j = Math.floor(z - c.z0); if (i < 0 || j < 0 || i >= g.w || j >= g.h) return -5; const k = (j * g.w + i) * 4, d = g.d.data; return Math.min(d[k] - 128, 128 - d[k + 1]) / 24 }
 export function clearAt(x, z, r) { if (lawn(x, z) || x < 60 && platAt(x, z) > 0) return false; const q = { x, z }; if (collide(q, r)) return false; return !shove(q, r) }
 const pt = (e, s, o) => { const c = e.cum, p = e[6]; let i = 0; while (i < c.length - 2 && c[i + 1] < s) i++; const l = c[i + 1] - c[i] || 1, t = clamp((s - c[i]) / l, 0, 1); o.x = lerp(p[i * 2], p[i * 2 + 2], t); o.z = lerp(p[i * 2 + 1], p[i * 2 + 3], t); o.dx = (p[i * 2 + 2] - p[i * 2]) / l; o.dz = (p[i * 2 + 3] - p[i * 2 + 1]) / l; return o };
 const A = {}, B = {}, ST = 2, MAX = 11;
