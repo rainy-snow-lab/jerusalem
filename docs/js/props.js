@@ -1,6 +1,7 @@
 // Достопримечательности, стены, сводчатые рынки, деревья, фонари, флаги, рельсы.
 import { buildHurva } from './houses.js';
-import { jafD, pole, lampJ, binJ } from './jaffa.js';
+import { jafD, pole, lampJ } from './jaffa.js';
+import { litterKind, litterTpl } from './street.js';
 import { THREE, D, U, Q, patch, gy, rng, lerp, clamp, scene } from './core.js';
 import { Geo, L, cityMat, depthMat, sign } from './geo.js';
 import { block, curb } from './ways.js';
@@ -166,10 +167,11 @@ export function buildRails() {
 export function buildLamps() {
   const g = new Geo(800); g.lathe(0, -.1, 0, [[.13, 0], [.13, .5], [.07, .6], [.05, 4.4]], 8, [48, 60, 56], L.PAINT); g.cyl([0, 4.35, 0], [0, 4.6, .9], .03, [48, 60, 56], L.PAINT, 5); g.lathe(0, 4.42, .9, [[.02, 0], [.12, .03], [.14, .12]], 10, [255, 226, 170], L.EMIS); g.lathe(0, 4.54, .9, [[.2, 0], [.14, .12], [.03, .2]], 10, [48, 60, 56], L.PAINT);
   const h = new Geo(800); h.cyl([0, 2.9, -.3], [0, 3.15, .25], .02, IRON, L.PAINT, 4); h.lathe(0, 2.62, .25, [[.05, 0], [.1, .04], [.13, .36]], 6, [255, 214, 140], L.EMIS); h.lathe(0, 2.98, .25, [[.16, 0], [.03, .16]], 6, IRON, L.PAINT);
-  const a = [], b = []; const jl = [], jb = []; for (const l of D.city.lamps) (l[3] ? b : Math.abs(jafD(l[0], l[1])) < 14 ? jl : a).push({ x: l[0], z: l[1], r: l[2] }); scatter(lampJ().geometry(), cityMat, jl, { dist: 240 }); scatter(g.geometry(), cityMat, a, { dist: 260 }); scatter(h.geometry(), cityMat, b, { dist: 110, shadow: false });
+  const a = [], b = []; const jl = []; for (const l of D.city.lamps) (l[3] ? b : Math.abs(jafD(l[0], l[1])) < 14 ? jl : a).push({ x: l[0], z: l[1], r: l[2] }); scatter(lampJ().geometry(), cityMat, jl, { dist: 240 }); scatter(g.geometry(), cityMat, a, { dist: 260 }); scatter(h.geometry(), cityMat, b, { dist: 110, shadow: false });
   const n = new Geo(400), w = [140, 98, 60]; for (const z of [-.16, 0, .16]) n.box([0, .44, z], [1, 0, 0], [0, 0, 1], 1.7, .04, .12, w, L.WOOD, false); for (const y of [.6, .76]) n.box([0, y, -.24], [1, 0, 0], [0, 0, 1], 1.7, .11, .03, w, L.WOOD); for (const x of [-.7, .7]) { n.box([x, -.05, 0], [1, 0, 0], [0, 0, 1], .06, .49, .44, IRON, L.PAINT); n.box([x, .44, -.26], [1, 0, 0], [0, 0, 1], .06, .45, .04, IRON, L.PAINT) }
   const bl = D.city.benches.map(b => ({ x: b[0], z: b[1], r: hash(b[0]) * 6 })); const T = tracks[0]; if (T) for (let i = 20; i < T.P.length; i += 23) { const p = T.P[i], q = T.P[i + 1] || p; if (p[0] < -1500 || p[0] > -230 || p[1] < -1100) continue; const a = Math.atan2(q[1] - p[1], q[0] - p[0]); for (const o of [7.4, -9.6]) if (hash(i, o) < .6) bl.push({ x: p[0] - Math.sin(a) * o, z: p[1] + Math.cos(a) * o, r: -a + (o < 0 ? 0 : Math.PI) }) } D.benches = bl; scatter(n.geometry(), cityMat, bl, { dist: 160 });
-  const k = new Geo(300); k.lathe(0, 0, 0, [[.24, 0], [.27, .8], [.29, .8], [.29, .86], [.2, .86], [.19, .6]], 12, [62, 74, 70], L.PAINT); const ab = []; for (const q of [...D.city.bins.map(b => ({ x: b[0], z: b[1] })), ...bl.filter((_, i) => i % 3 === 0).map(b => ({ x: b.x + 1.4, z: b.z }))]) (Math.abs(jafD(q.x, q.z)) < 14 ? jb : ab).push(q); scatter(k.geometry(), cityMat, ab, { dist: 120 }); scatter(binJ().geometry(), cityMat, jb, { dist: 110 })
+  // урны: вид зависит от улицы и района (js/street.js)
+  const ur = {}; for (const q of [...D.city.bins.map(b => ({ x: b[0], z: b[1] })), ...bl.filter((_, i) => i % 3 === 0).map(b => ({ x: b.x + 1.4, z: b.z }))]) { q.r = hash(q.x, q.z) * 6; (ur[litterKind(q.x, q.z)] ||= []).push(q) } for (const k in ur) scatter(litterTpl(k).geometry(), cityMat, ur[k], { dist: 110 })
 }
 // ---------- флаги Израиля (сама ткань в flags.js)
 export function placeFlags() { // флаги на площадях, воротах и домах

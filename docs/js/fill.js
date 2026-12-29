@@ -6,7 +6,7 @@ import { jz } from './net.js';
 import { block, curb } from './ways.js';
 import { inside } from './city.js';
 import { parkedCars } from './traffic.js';
-import { putItem, tpl, stamp, bx, cloth, table, table4, chair, umb, dump, cage, bollS, cab } from './street.js';
+import { putItem, tpl, stamp, bx, cloth, table, table4, chair, umb, dumpAt, litterAt, cage, bollS, cab } from './street.js';
 let F = null; const mob = Q.mobile, TAU = Math.PI * 2, X = [1, 0, 0], Z = [0, 0, 1];
 export const loadFill = async () => { F = await jz('data/fill') };
 /** Площадь Батей-Махсе открыта, как на карте: у домов вокруг срезаны углы, которые её загораживали, две постройки и две стены убраны (build/v32/batei.py). */
@@ -34,13 +34,12 @@ function make() {
   // вазон Сафры: каменный куб с деревом, с двух сторон блоки скамей с деревянным сиденьем
   many('vase', 500, [0, 1], (g, b) => { const S = SAW; for (const s of [-1, 1]) { bx(g, 0, 0, s * .74, 1.68, .56, .2, S, L.SAWN); bx(g, s * .74, 0, 0, .2, .56, 1.28, S, L.SAWN) } bx(g, 0, .3, 0, 1.3, .2, 1.3, [96, 74, 54], L.EARTH); if (b) for (const s of [-1, 1]) { for (const e of [-.68, .68]) bx(g, e, 0, s * 1.26, .28, .42, .5, S, L.SAWN); for (let i = 0; i < 4; i++) bx(g, 0, .36, s * (1.09 + i * .12), 1.08, .06, .1, WD, L.WOOD, true); bx(g, 0, .1, s * 1.26, 1.08, .06, .36, IR, L.PAINT) } });
   one('bench', 300, g => { for (const x of [-.7, .7]) { bx(g, x, 0, -.02, .06, .42, .44, IR); g.cyl([x, .42, -.22], [x, .86, -.3], .022, IR, L.PAINT, 5) } for (let i = 0; i < 5; i++) bx(g, 0, .42, -.18 + i * .1, 1.7, .035, .08, WD, L.WOOD, true); for (let i = 0; i < 3; i++) bx(g, 0, .54 + i * .12, -.25 - i * .02, 1.7, .09, .03, WD, L.WOOD, true) });
-  one('bin', 200, g => { g.lathe(0, 0, 0, [[.2, 0], [.24, .08], [.26, .82], [.28, .84], [.28, .9], [.2, .9], [.19, .7], [0, .68]], 12, [66, 72, 70], L.PAINT); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; bx(g, Math.cos(a) * .262, .12, Math.sin(a) * .262, .03, .64, .03, [90, 96, 94]) } });
   one('hoops', 300, g => { for (let i = -2; i <= 2; i++) { const z = i * .7; g.cyl([-.38, 0, z], [-.38, .8, z], .025, ST, L.PAINT, 6); g.cyl([.38, 0, z], [.38, .8, z], .025, ST, L.PAINT, 6); g.cyl([-.38, .8, z], [.38, .8, z], .025, ST, L.PAINT, 6) } });
   // питьевой фонтанчик из нержавейки
   one('fount', 300, g => { bx(g, 0, 0, 0, .9, .06, .6, CON, L.SAWN); bx(g, 0, .06, 0, .7, .84, .42, [186, 192, 194]); bx(g, 0, .9, -.02, .74, .05, .46, [206, 210, 212]); bx(g, 0, .95, -.2, .74, .22, .06, [186, 192, 194]); for (const x of [-.2, .2]) { g.cyl([x, .95, -.1], [x, 1.06, -.1], .012, ST, L.PAINT, 5); g.cyl([x, 1.06, -.1], [x, 1.07, .02], .012, ST, L.PAINT, 5) } const u = sign('מים קרים', 'Cold Water'); sq(g, 0, .5, .214, .6, .16, u, BLU) });
   one('board', 300, g => { for (const x of [-.62, .62]) g.cyl([x, 0, 0], [x, 2.05, 0], .04, IR, L.PAINT, 7); bx(g, 0, .75, 0, 1.2, 1.2, .06, IR, L.PAINT, true); for (const s of [1, -1]) { const q = (x0, y0, x1, y1, c, l = L.PLAST, e = 0) => g.quad(...[[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([a, b]) => [a * s, b, (.032 + e) * s]), c, l); q(-.56, .8, .56, 1.9, [234, 226, 204]); const r = rng(5); for (let i = 0; i < 16; i++) { const x = -.48 + r() * .8, y = .86 + r() * .66, w = .06 + r() * .16, h = .04 + r() * .12; q(x, y, x + w, y + h, [[206, 186, 150], [180, 204, 160], [214, 196, 168], [170, 190, 206]][i & 3], L.PLAST, .001 + i * .0003) } sq(g, 0, 1.68, .040, .9, .2, sign('מפת האזור', 'You are here'), [120, 60, 36], s < 0) } });
   one('post', 100, g => { g.lathe(0, 0, 0, [[.1, 0], [.07, .08], [.05, .3], [.045, 3.9], [.07, 3.95], [0, 4.02]], 8, IR, L.PAINT); g.cyl([0, 3.8, 0], [.5, 4.05, 0], .025, IR, L.PAINT, 5); g.lathe(.55, 3.8, 0, [[.17, 0], [.2, .05], [.05, .22], [0, .24]], 10, IR, L.PAINT); g.lathe(.55, 3.77, 0, [[0, 0], [.14, .03]], 10, [255, 236, 200], L.PLAST) });
-  T.lotlamp = T.post; T.bollS = [bollS]; T.dump = [dump]; T.cage = [cage]; T.cabinet = [cab(5), cab(9)];
+  T.lotlamp = T.post; T.bollS = [bollS]; T.cage = [cage()]; T.cabinet = [cab(5), cab(9)];
   one('postbox', 200, g => { bx(g, 0, 0, 0, .1, .7, .1, IR); g.lathe(0, .7, 0, [[.24, 0], [.24, .62], [.2, .74], [0, .8]], 14, [200, 30, 34], L.PAINT); bx(g, 0, 1.22, .235, .28, .035, .03, IR); sq(g, 0, .92, .246, .34, .1, sign('דואר ישראל', ''), [200, 30, 34]) });
   one('wcbox', 200, g => { bx(g, 0, 0, 0, 2.4, 2.5, 2, [196, 186, 164], L.SAWN); bx(g, 0, 2.5, 0, 2.6, .12, 2.2, [120, 120, 116]); for (const x of [-.6, .6]) { bx(g, x, 0, 1.005, .8, 2.05, .03, [92, 120, 128]); bx(g, x + .28, 1, 1.03, .03, .16, .03, ST) } sq(g, 0, 2.12, 1.01, 1.2, .3, sign('שירותים', 'Toilets'), BLU) });
   // стоянка: знак, автомат
@@ -152,6 +151,7 @@ export function buildFill() {
       continue }
     if (curb(x, z) > 0 && !/^(psign|pmachine|lotlamp)$/.test(t)) continue;
     if (D.offRoad.moved.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + .5)) continue; // сюда отодвинут бак с дороги
+    if (t === 'dump' || t === 'bin') { const b = t === 'dump' ? dumpAt(x, z) : [litterAt(x, z), 0, 0]; putItem(x, z, b[0], a, b[1], b[2]); block(x, z, t === 'dump' ? .8 : .3); continue }
     const V = T[t]; if (!V) { console.log('нет предмета', t); continue } const m = V[(Array.isArray(s) ? 0 : t === 'pot' ? 0 : s | 0) % V.length], sc = t === 'pot' ? s : 1, h = x * 7.3 + z * 3.1, c = t === 'pot' ? POTC[Math.abs(h | 0) % 5] : t === 'cabinet' ? [178, 176, 168] : 0; putItem(x, z, m, a, c, 0, sc, t === 'fair' ? W.OPEN : 0); for (const [u, v, r] of R[t] || []) block(...P(u, v), r * sc)
   }
   for (const [k, ...p] of F.beds) { let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]; z += p[i + 1] } x /= p.length / 2; z /= p.length / 2; putItem(x, z, g => edging(g, k, p)) }
