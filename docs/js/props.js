@@ -1,4 +1,5 @@
 // Достопримечательности, стены, сводчатые рынки, деревья, фонари, флаги, рельсы.
+import { buildHurva } from './houses.js';
 import { jafD, pole, lampJ, binJ } from './jaffa.js';
 import { THREE, D, U, Q, patch, gy, rng, lerp, clamp, scene } from './core.js';
 import { Geo, L, cityMat, depthMat, sign } from './geo.js';
@@ -77,8 +78,7 @@ export function buildLandmarks() {
   for (const [x, z, h, w] of [[244.5, -128.5, 44, 7], [175, -170, 24, 7], [-37, -262, 34, 5], [-93, -109, 26, 4], [156, 39.5, 20, 4], [167, -36.5, 21, 3.4], [428.5, -360.5, 20, 3.4], [81.5, 533, 40, 6]]) { const y = gy(x, z); g.box([x, y - 1, z], [1, 0, 0], [0, 0, 1], w, h * .72 + 1, w, STONE, L.DRESS); g.box([x, y + h * .72, z], [1, 0, 0], [0, 0, 1], w + .7, .5, w + .7, TRIM, L.SAWN); for (const i of [-1, 1]) for (const j of [-1, 1]) g.box([x + i * (w / 2 - .4), y + h * .72 + .5, z + j * (w / 2 - .4)], [1, 0, 0], [0, 0, 1], .8, h * .14, .8, STONE, L.DRESS); g.box([x, y + h * .86, z], [1, 0, 0], [0, 0, 1], w + .4, .5, w + .4, TRIM, L.SAWN); g.lathe(x, y + h * .86 + .5, z, [[w * .62, 0], [w * .3, h * .07], [.05, h * .14]], 4, [210, 208, 204], L.LEAD, 1, Math.PI / 4); g.box([x, y + h, z], [1, 0, 0], [0, 0, 1], .1, 1.5, .1, IRON, L.PAINT); g.box([x, y + h + .9, z], [1, 0, 0], [0, 0, 1], .8, .1, .1, IRON, L.PAINT) }
   // купола Храма Гроба Господня
   { const y = gy(188, -180) + 12; const dome = (x, z, r, c, l) => { const p = [[r, 0], [r, r * .55]]; for (let k = 1; k <= 10; k++) { const t = k / 10 * Math.PI / 2; p.push([Math.cos(t) * r + .01, r * .55 + Math.sin(t) * r * .82]) } g.lathe(x, y, z, p, 32, c, l); g.box([x, y + r * 1.37, z], [1, 0, 0], [0, 0, 1], .16, 2.6, .16, [214, 170, 80], L.GOLD); g.box([x, y + r * 1.37 + 1.6, z], [1, 0, 0], [0, 0, 1], 1.3, .16, .16, [214, 170, 80], L.GOLD) }; dome(160, -190, 9.6, [200, 202, 206], L.LEAD); dome(190, -186, 5.4, [236, 232, 222], L.PLAST) }
-  // купол синагоги Хурва
-  { const x = 336, z = 152, y = gy(x, z) + 15; const p = [[7.6, 0], [7.6, 3]]; for (let k = 1; k <= 10; k++) { const t = k / 10 * Math.PI / 2; p.push([Math.cos(t) * 7.6 + .01, 3 + Math.sin(t) * 6.4]) } g.lathe(x, y, z, p, 32, [244, 242, 236], L.PLAST) }
+  buildHurva();
   // площадь Давидка: мортира на камнях
   { const x = -1205, z = -893, y = gy(x, z); g.box([x, y, z], [1, 0, 0], [0, 0, 1], 5, .5, 4, STONE, L.OLD); for (let i = 0; i < 9; i++) g.box([x - 2 + i * .5, y + .5, z - .8], [1, 0, 0], [0, 0, 1], .5, .5 + hash(i) * 1.5, 1.3, STONE, L.RUBBLE); g.cyl([x, y + 2, z - .6], [x + .9, y + 3.5, z + .4], .16, [50, 60, 52], L.PAINT, 10); g.lathe(x + .9, y + 3.4, z + .4, [[.1, -.3], [.36, 0], [.36, .35], [.05, .6]], 12, [50, 60, 52], L.PAINT) }
   // крыша рынка Махане-Иегуда: полупрозрачные навесы над рядами

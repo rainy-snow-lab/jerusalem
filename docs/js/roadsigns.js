@@ -1,8 +1,7 @@
-// Дорожные знаки, указатели и таблички остановок. Рисунки в signart.js, места в rsdata.js (сборка build/v34-signs).
+// Дорожные знаки, указатели и таблички остановок. Рисунки в signart.js, места там же, внизу (сборка build/v34-signs).
 import { THREE, D, Q, patch, gy, scene } from './core.js';
 import { Geo, L } from './geo.js';
-import { ART, row, blade, foot, bus } from './signart.js';
-import { POSTS, ROWS, BOARDS, STOPS, LINES, BANS, HALTS } from './rsdata.js';
+import { ART, row, blade, foot, bus, POSTS, ROWS, BOARDS, STOPS, LINES, BANS, HALTS } from './signart.js';
 import { cells, addMesh } from './props.js';
 import { block, curb, railDist } from './ways.js';
 import { collide } from './city.js';

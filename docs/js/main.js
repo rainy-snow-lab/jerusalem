@@ -31,6 +31,7 @@ import { shove } from './ways.js';
 import { tuneMill, buildMill, updateMill } from './mill.js';
 import { loadVale, tuneVale, buildVale } from './vale.js';
 import { tuneMount, buildMount } from './mount.js';
+import { bakeGlow, syncGlow } from './glow.js';
 import { tuneOlives, buildOlives, clampOlives, atOlives } from './olives.js';
 import { loadOlivet, tuneOlivet, buildOlivet, updateOlivet } from './olivet.js';
 import { buildFlora } from './flora.js';
@@ -86,7 +87,7 @@ async function boot() {
   say('Пишу вывески на иврите…', .33); await nap(); makeSigns(); for (const p of PLACES) sign(p.h, ''); say('Насыпаю холмы…', .36); await nap(); tuneGate(); tuneJaffa(); tuneFacades(); tuneSundial(); tuneMarket(); tuneOld(); tuneKotel(); tunePassages(); tuneMill(); tuneVale(); tuneMount(); tuneOlives(); tuneOlivet(); tuneFill(); initCurb(); buildTerrain(); D.flats = D.flats_; buildAround(); await nap();
   for (const k of buildCity()) { say('Строю дома: ' + Math.round(k * D.bld.length) + ' из ' + D.bld.length, .38 + .3 * k); await nap() }
   const st = [['Возвожу стены Старого города…', Pr.buildWalls], ['Ставлю Стену Плача…', buildKotel], ['Золочу Купол Скалы…', () => { buildMount(); buildVale() }], ['Ставлю мельницу Монтефиоре…', () => { Pr.buildLandmarks(); buildMill(); buildSundial(); buildOlives(); buildOlivet() }], ['Перекрываю базары сводами…', () => { Pr.buildSteps(); buildPassages(); buildOldGates() }], ['Развешиваю товар на базаре…', buildOld], ['Кладу рельсы…', Pr.buildRails], ['Зажигаю фонари…', Pr.buildLamps], ['Расставляю столики, велосипеды и витрины…', buildStreet], ['Собираю площадь у Яффских ворот…', buildGate], ['Натягиваю крышу над рынком…', buildMarket], ['Сажаю сосны и оливы…', buildTrees], ['Вывешиваю флаги…', () => { Pr.placeFlags(); buildFlags() }], ['Развешиваю бугенвиллеи…', () => { Li.buildPlants(); buildFlora() }], ['Тяну провода и бельё…', Li.buildCables], ['Восстанавливаю Храм Гроба Господня…', Li.buildSepulchre], ['Зову кошек и голубей…', () => { buildCats(); Li.buildBirds() }], ['Вывожу трамваи…', () => { buildTramsAll(); buildGroups() }]]; say('Выгоняю трамвай и машины из депо…', .67); await Promise.all([loadVeh(), loadCat(), loadFlag(), J('data/oneway.json').then(o => D.oneway = o)]); initGraph(); let q = 0; for (const [t, f] of st) { say(t, .68 + .16 * q++ / st.length); await nap(); f() }
-  buildGrass(); buildSmall(); fillCars(); buildFill(); buildRoadSigns();
+  bakeGlow(); buildGrass(); buildSmall(); fillCars(); buildFill(); buildRoadSigns();
   signTexture(); buildCars(); n = 0; say('Зову прохожих…', .85); await loadPeople(() => say('Зову прохожих…', .85 + .12 * ++n / 40)); initPeople(Q.mobile ? 62 : 190); setBell(Au.tramBell); setSay(announce); setYou(me); Li.setFlap(Au.flap); buildFinds(snap, onFind); buildFx();
   buildPicnics();
   if (Q.mobile) setDetail(100); path = route(TOUR.map(k => PLACES.find(p => p.k === k)).map(p => [p.x, p.z])).concat(TAIL); sky(); makeMap(); ui(); size(); arrive(); say('Город готов', 1); stream(me, 0, TEST ? false : false);
@@ -108,7 +109,7 @@ let at0 = ''; function arrive() { const k = START.k, p = prefs.pos; if (at0 === 
 const follow = v => { auto = v; $('auto').classList.toggle('on', v); $('auto').setAttribute('aria-pressed', v); $('auto').firstChild.data = v ? 'Стоп' : 'Вести меня' };
 const snap = (x, z) => { let b = 1e9, r = { x, z }; for (const e of D.city.edges) { if (Math.abs(e[6][0] - x) > e.len + 60) continue; for (let s = 0; s <= e.len; s += .5) { const o = along(e, s, {}), d = Math.hypot(o.x - x, o.z - z); if (d < b) { b = d; r = o } } } return r };
 const nearestPath = () => { let b = 1e9, r = 0; path.forEach((p, i) => { const d = Math.hypot(p[0] - me.x, p[1] - me.z); if (d < b) { b = d; r = i } }); return r };
-const sky = () => { setTime(tk, wet_); setShabbat(SH.on, tk); if (PP.people.length) settleAway(); grade(wet_ && tk !== 'night' ? 'rain' : tk); post.reset() };
+const sky = () => { setTime(tk, wet_); setShabbat(SH.on, tk); syncGlow(); if (PP.people.length) settleAway(); grade(wet_ && tk !== 'night' ? 'rain' : tk); post.reset() };
 // Графика: авто подстраивается под устройство, максимум включает всё, быстро отключает тяжёлое.
 const QN = ['auto', 'max', 'fast'], QT = { auto: 'Авто', max: 'Максимум', fast: 'Быстро' }; let gq = 'auto'; try { gq = localStorage.getItem('jer-gq') || 'auto' } catch { }
 function setQ(k) { gq = QN.includes(k) ? k : 'auto'; try { localStorage.setItem('jer-gq', gq) } catch { } const m = gq === 'max', f = gq === 'fast'; qual.auto = !m; qual.pr = m ? 2 : f ? (Q.mobile ? .85 : 1) : 1.5; Q.cap = m ? 2 : 1.25; post.dof = !f && (!Q.mobile || m); post.depth = m; post.mb = !f; post.lens = !f; post.ao = !f; U.uPom.value = f ? .5 : 1; setGrass(f ? .45 : 1); setCrowd(Q.mobile ? (f ? 36 : m ? 90 : 62) : f ? 100 : 190); setDetail(Q.mobile ? (f ? 75 : m ? 130 : 100) : f ? 100 : 140); if (renderer) size() }

@@ -1,4 +1,4 @@
-# set.json -> js/rsdata.js и места запрета стоянки для поребриков
+# set.json -> js/signart.js (низ файла) и места запрета стоянки для поребриков
 import json,random,os
 from boards import T
 j=json.load(open('set.json'));rnd=random.Random(5)
@@ -43,7 +43,8 @@ for i,b in enumerate([b for b in j['BUS'] if b['c'] in(0,3)]):
     k=rnd.sample(RT,rnd.choice([2,3,4,4]));k.sort(key=int)
     S.append([round(b['x'],2),round(b['z'],2),round(b['f']),n,str(1000+(i*37)%890),k])
 d=lambda v:json.dumps(v,ensure_ascii=False,separators=(',',':'))
-open('/home/user/w/game/js/rsdata.js','w').write('// Собрано build/v34-signs (settle.js, pack.py). Правки вручную сотрёт пересборка.\n// Столбы: x, z, куда смотрит (румб), знаки сверху вниз.\nexport const POSTS = '+d(P).replace('],[','],\n[')+';\n// Строки щитов: цвет, стрелка, иврит, арабский, английский, значок.\nexport const ROWS = '+d(rows).replace('],[','],\n[')+';\n// Щиты: x, z, румб, вид, строки, знак стоянки сверху.\nexport const BOARDS = '+d(B).replace('],[','],\n[')+';\n// Остановки: x, z, румб, название, код, маршруты.\nexport const STOPS = '+d(S)+';\n// Стоп-линии: концы и вид (1 сплошная, 0 прерывистая).\nexport const LINES = '+d(j['LN'])+';\n// Запрещённые повороты [с ребра, на ребро] и рёбра со знаком «Стоп» (ребро*2 + 1, если по ходу ребра).\nexport const BANS = '+d(j['bans'])+';\nexport const HALTS = '+d([int(h) for h in j['halts']])+';\n')
+J='/home/user/w/game/js/signart.js';M='// ==== Места знаков (данные) ====\n';art=open(J).read().split(M)[0]
+open(J,'w').write(art+M+'// Собрано build/v34-signs (settle.js, pack.py). Правки вручную сотрёт пересборка.\n// Столбы: x, z, куда смотрит (румб), знаки сверху вниз.\nexport const POSTS = '+d(P).replace('],[','],\n[')+';\n// Строки щитов: цвет, стрелка, иврит, арабский, английский, значок.\nexport const ROWS = '+d(rows).replace('],[','],\n[')+';\n// Щиты: x, z, румб, вид, строки, знак стоянки сверху.\nexport const BOARDS = '+d(B).replace('],[','],\n[')+';\n// Остановки: x, z, румб, название, код, маршруты.\nexport const STOPS = '+d(S)+';\n// Стоп-линии: концы и вид (1 сплошная, 0 прерывистая).\nexport const LINES = '+d(j['LN'])+';\n// Запрещённые повороты [с ребра, на ребро] и рёбра со знаком «Стоп» (ребро*2 + 1, если по ходу ребра).\nexport const BANS = '+d(j['bans'])+';\nexport const HALTS = '+d([int(h) for h in j['halts']])+';\n')
 C='/mnt/project-files/jerusalem-walk/build/v34-curb/in/';os.makedirs(C,exist_ok=True)
 json.dump([[p[0],p[1],k,p[2]] for p in P for k in p[3].split() if k in('nopark','nostop')],open(C+'noparking.json','w'))
-print(len(P),len(rows),len(B),len(S),os.path.getsize('/home/user/w/game/js/rsdata.js'),sorted({s[3] for s in S})[:80])
+print(len(P),len(rows),len(B),len(S),os.path.getsize(J),sorted({s[3] for s in S})[:80])
