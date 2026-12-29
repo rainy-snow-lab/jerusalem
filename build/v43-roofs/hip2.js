@@ -1,0 +1,3 @@
+const {D}=await import('./js/core.js'),{Geo}=await import('./js/geo.js'),{tileRoofOn}=await import('./js/houses.js');let out={nan:0,high:0,down:0,conv:[]},hs=[];
+D.bld.forEach((b,i)=>{if(b.skip||b[2]!==1||b[7])return;const g=new Geo(900);g.lod=1;const r=b[8],n=r.length/2;if(tileRoofOn(g,r,0,{trim:[1,1,1],wallc:[1,1,1],wall:1},i)){let m=0,d=0;for(let k=0;k<g.n;k++){if(!Number.isFinite(g.P[k*3]+g.P[k*3+1]+g.P[k*3+2]))out.nan++;m=Math.max(m,g.P[k*3+1]);if(g.C[k*4+3]===12&&g.N[k*4+1]<90)d++}hs.push(m);if(d)out.down++}else{let c=0;for(let k=0;k<n;k++){const a=k*2,q=(k+1)%n*2,e=(k+2)%n*2;c+=(r[q]-r[a])*(r[e+1]-r[q+1])-(r[q+1]-r[a+1])*(r[e]-r[q])>0?1:-1}if(Math.abs(c)===n)out.conv.push([i,n])}});
+hs.sort((a,b)=>b-a);out.hs=hs.slice(0,5);return out

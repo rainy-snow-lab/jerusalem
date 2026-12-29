@@ -1,0 +1,4 @@
+const T=G.renderer.info,R=G.renderer,out={},gl=R.getContext(),px=new Uint8Array(4),{chunks}=await import('./js/city.js');
+let lo=0,n=0;for(const c of chunks.values()){if(c.lo){lo+=c.lo.geometry.userData.lv[0]/3;n++}}out.loTris=lo/1e6;out.chunks=n;
+for(const k of ['zion','jaffa','olives','kotel']){try{await at({go:k,t:2});G.frame(0,true);const one=sh=>{T.autoReset=false;T.reset();R.shadowMap.needsUpdate=sh;R.setRenderTarget(null);R.render(G.scene,G.camera);T.autoReset=true;return [T.render.calls,+(T.render.triangles/1e6).toFixed(3)]};const a=one(true),b=one(false);const f=[];for(let i=0;i<40;i++){const t=performance.now();G.draw(G.camera,.016);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);f.push(performance.now()-t)}f.sort((a,b)=>a-b);out[k]=[a,b,+f[20].toFixed(1)]}catch(e){out[k]=e.message}}
+let h=0,hv=0;for(const c of chunks.values())if(c.hi){h+=c.hi.geometry.userData.lv[0]/3;hv++}out.hiTris=[hv,h/1e6];return out
