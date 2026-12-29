@@ -1,4 +1,5 @@
 // Телефоны и фотоаппараты в руках: предмет привязан к правой кисти, место берётся из кадров движения
+import { U } from './core.js';
 import { THREE, D, Q, patch, scene, texture } from './core.js';
 import { mergeGeometries } from './music.js';
 const HELD = { photo: 'phone', snap: 'phone', phone: 'phone', cam: 'cam' }, MAX = 90, LOOK = [[590, 25], [-60, 10], [280, -20], [-1411, -880], [-330, 600], [1500, 250]];
@@ -43,3 +44,52 @@ export function putGadget(M, a, clip, d, f0, f1, f) {
   const i = a.look ??= near(a.x, a.z); if (clip === 'phone') scr.setXYZW(n, 0, 0, 2, 0); else if (clip === 'snap') scr.setXYZW(n, i * 156 + 2, 316, 1, .62); else scr.setXYZW(n, i % 3 * 330 + 2, (i / 3 | 0) * 156 + 2, 0, .62); n++
 }
 export function endGadgets() { for (const [M, c] of [[body, n], [glass, n], [screen, n], [cam, k]]) { M.count = c; M.visible = c > 0; if (c) M.instanceMatrix.needsUpdate = true } if (n) { body.instanceColor.needsUpdate = true; scr.needsUpdate = true } }
+// ---------- зонты
+export const { initBrolly, brollyPose, brolly, beginBrolly, putBrolly, endBrolly } = (() => {
+// Зонты в дождь: раскрываются не разом, у каждого свой порог; правая рука берёт позу «держу перед собой» (uArm в js/people.js).
+const MAX = Q.mobile ? 40 : 110, N = 8, R = .54, TAU = Math.PI * 2; let cloth, frame, n = 0;
+const COL = ['#141518', '#141518', '#17191d', '#1b1c20', '#1c2740', '#39404a', '#5a1f28', '#23423a', '#8c2a2c', '#a9b0b6', '#31486b', '#b58a3c'].map(c => new THREE.Color(c));
+const m = new THREE.Matrix4(), t = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), e = new THREE.Euler();
+/** Купол из восьми клиньев: ткань между спицами провисает, край вогнут. */
+function dome() {
+  const P = [], C = [], I = [], S = 4, K = 5; for (let i = 0; i < N * S + 1; i++) { const a = i / (N * S) * TAU, f = i % S / S, sag = Math.sin(f * Math.PI); for (let k = 0; k <= K; k++) { const u = k / K, r = R * Math.sin(u * 1.18) / Math.sin(1.18) * (1 - .085 * sag * u * u), y = .25 * (Math.cos(u * 1.5) - .07) * 1 - .012 * sag * Math.sin(u * 3.1); P.push(Math.cos(a) * r, y, Math.sin(a) * r); const c = f === 0 ? .72 : 1; C.push(c, c, c) } }
+  for (let i = 0; i < N * S; i++) for (let k = 0; k < K; k++) { const a = i * (K + 1) + k, b = a + K + 1; I.push(a, a + 1, b, a + 1, b + 1, b) } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g
+}
+/** Трость, спицы и изогнутая ручка. Ноль в вершине купола, рука ниже на H. */
+const H = .72;
+function bones() {
+  const P = [], No = [], C = [], I = [], tube = (a, b, r, c, sg = 5) => { const d = new THREE.Vector3().subVectors(b, a).normalize(), u = new THREE.Vector3(Math.abs(d.y) > .9 ? 1 : 0, Math.abs(d.y) > .9 ? 0 : 1, 0).cross(d).normalize(), v = d.clone().cross(u), o = P.length / 3; for (let i = 0; i <= sg; i++) { const w = i / sg * TAU, x = Math.cos(w), y = Math.sin(w), nn = [u.x * x + v.x * y, u.y * x + v.y * y, u.z * x + v.z * y]; for (const z of [a, b]) { P.push(z.x + nn[0] * r, z.y + nn[1] * r, z.z + nn[2] * r); No.push(...nn); C.push(...c) } } for (let i = 0; i < sg; i++) { const k = o + i * 2; I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2) } }, V = (x, y, z) => new THREE.Vector3(x, y, z), ST = [.32, .33, .35], BK = [.03, .03, .035];
+  tube(V(0, -H + .02, 0), V(0, .30, 0), .0055, ST); tube(V(0, -H - .09, 0), V(0, -H + .05, 0), .013, BK, 7); let o = V(0, -H - .09, 0); for (let i = 1; i <= 6; i++) { const a = i / 6 * Math.PI, w = V(.035 - Math.cos(a) * .035, -H - .09 - Math.sin(a) * .035, 0); tube(o, w, .012, BK, 6); o = w }
+  if (!Q.mobile) for (let i = 0; i < N; i++) { const a = i / N * TAU, at = u => V(Math.cos(a) * R * Math.sin(u * 1.18) / Math.sin(1.18), .25 * (Math.cos(u * 1.5) - .07) - .006, Math.sin(a) * R * Math.sin(u * 1.18) / Math.sin(1.18)); tube(at(.05), at(.5), .0022, ST, 3); tube(at(.5), at(1), .0022, ST, 3); tube(V(0, -.06, 0), at(.5), .002, ST, 3) }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(No, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g
+}
+function initBrolly() {
+  const mk = (g, o, key) => { const M = new THREE.InstancedMesh(g, patch(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, ...o }), { key }), MAX); M.instanceMatrix.setUsage(THREE.DynamicDrawUsage); M.frustumCulled = false; M.receiveShadow = true; M.castShadow = key === 'brl'; M.count = 0; M.visible = false; scene.add(M); return M };
+  cloth = mk(dome(), { roughness: .42 }, 'brl'); cloth.setColorAt(0, COL[0]); cloth.instanceColor.setUsage(THREE.DynamicDrawUsage); frame = mk(bones(), { roughness: .35, metalness: .4 }, 'brlf')
+}
+const NO = /^(idf|kid|boy|girl|tallit|you)/, OK = { walk: 1, idle: 1, talk: 1, old: 1 };
+/** Под крышей рынка и сводами зонт не нужен. */
+const roof = (x, z) => { const c = D.city, i = Math.floor(x - c.x0), j = Math.floor(z - c.z0); return i >= 0 && j >= 0 && i < c.w && j < c.h && D.lightImg.d.data[(j * c.w + i) * 4 + 2] > 90 };
+/** Насколько раскрыт зонт у этого человека: 0 нет, 1 полностью. */
+function brolly(a, clip, d) {
+  const w = U.uWet.value; if (w < .06 || d > (Q.mobile ? 45 : 90) || n >= MAX || !OK[clip] || !a.av.brl || a.in || a.tr || a.ins || a.pram || NO.test(a.av.id)) return 0;
+  const h = a.t * 41.3 % 1; if (h > .62) return 0; if (roof(a.x, a.z)) return 0; const k = (w - .06 - h * .7) / .12; return k <= 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k)
+}
+const beginBrolly = () => { n = 0 };
+/** M: матрица человека, b: место кисти в позе с зонтом. */
+function putBrolly(M, a, b, k) { if (n >= MAX) return; const w = Math.max(.12, k); t.makeTranslation(0, H, 0); m.compose(p.set(b[0], b[1], b[2]), q.setFromEuler(e.set(-.17 + (a.t * 7 % 1) * .1, a.t * 30, b[0] > 0 ? .10 : -.10 * -1, 'ZXY')), s.set(1, 1, 1)).multiply(t).premultiply(M); frame.setMatrixAt(n, m); m.scale(s.set(w, 1 + (1 - w) * 1.2, w)); cloth.setMatrixAt(n, m); cloth.setColorAt(n, COL[a.t * 613 % COL.length | 0]); n++ }
+function endBrolly() { for (const M of [cloth, frame]) { M.count = n; M.visible = n > 0; if (n) M.instanceMatrix.needsUpdate = true } if (n) cloth.instanceColor.needsUpdate = true }
+
+/** Поза руки: плечо и локоть считаются по месту кисти, пальцы сжаты как на телефоне. S: матрицы кожи, hand: середина кулака. */
+function brollyPose(a, C, st, J, W, IR, Hh) {
+  const N_ = J.joints, id = k => N_.indexOf('Bip01 R ' + k), U_ = id('UpperArm'), E_ = id('Forearm'), K_ = id('Hand'); if (U_ < 0 || E_ < 0 || K_ < 0) return null; const nj = N_.length, V = () => new THREE.Vector3(), mm = new THREE.Matrix4(), T1 = new THREE.Matrix4(), T2 = new THREE.Matrix4(), v = V(), Q_ = new THREE.Quaternion(), sc = V();
+  const pose = f => { const b = f * st; for (let i = 0; i < nj; i++) { const r = a.rest[i]; Q_.set(C[b + i * 4], C[b + i * 4 + 1], C[b + i * 4 + 2], C[b + i * 4 + 3]).normalize(); if (!i) v.set(C[b + nj * 4], C[b + nj * 4 + 1], C[b + nj * 4 + 2]).multiplyScalar(Hh / 16000); else v.set(r[0], r[1], r[2]); mm.compose(v, Q_, sc.setScalar(r[3])); if (J.parents[i] < 0) W[i].copy(mm); else W[i].multiplyMatrices(W[J.parents[i]], mm) } };
+  pose(J.clips.phone.o + 8); const inv = W[K_].clone().invert(), fin = []; for (let i = K_ + 1; i < nj; i++) if (J.parents[i] === K_) fin.push([i, inv.clone().multiply(W[i])]);
+  pose(J.clips.idle.o); const S = V().setFromMatrixPosition(W[U_]), E = V().setFromMatrixPosition(W[E_]), K = V().setFromMatrixPosition(W[K_]), l1 = S.distanceTo(E), l2 = E.distanceTo(K), sd = Math.sign(S.x) || -1, k = (l1 + l2) / .56;
+  const T = S.clone().add(V().set(-sd * .035 * k, -.115 * k, .27 * k)), d = T.clone().sub(S), L = Math.min(d.length(), (l1 + l2) * .98); d.normalize(); const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), pole = V().set(sd * .4, -1, -.25); pole.addScaledVector(d, -pole.dot(d)).normalize(); const E1 = S.clone().addScaledVector(d, x).addScaledVector(pole, h);
+  const swing = (o, from, to, L_) => { Q_.setFromUnitVectors(from.clone().sub(o).normalize(), to.clone().sub(o).normalize()); T1.makeTranslation(o.x, o.y, o.z).multiply(T2.makeRotationFromQuaternion(Q_)).multiply(T2.makeTranslation(-o.x, -o.y, -o.z)); for (const i of L_) W[i].premultiply(T1) }, arm = [U_, E_, K_];
+  swing(S, E, E1, arm); K.setFromMatrixPosition(W[K_]); swing(E1, K, T, [E_, K_]); for (const [i, r] of fin) W[i].multiplyMatrices(W[K_], r);
+  const c = V(); fin.forEach(([i]) => c.add(V().setFromMatrixPosition(W[i]))); c.multiplyScalar(1 / (fin.length || 1)); return { S: W.map((w, i) => w.clone().multiply(IR[i])), hand: [c.x, c.y, c.z] }
+}
+return { initBrolly, brollyPose, brolly, beginBrolly, putBrolly, endBrolly }
+})();

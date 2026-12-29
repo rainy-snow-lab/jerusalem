@@ -1,0 +1,1 @@
+[{"n": "s1", "go": "mahane", "js": "{const B=[...document.querySelector('#time').querySelectorAll('button')];console.log('\u0432\u0440\u0435\u043c\u0435\u043d\u0430',B.map(b=>b.textContent).join());B[B.length-1].click()}"}, {"n": "s2", "go": "zion", "js": "document.getElementById('shb').click()"}, {"n": "s3", "go": "mahane", "js": "0"}]
