@@ -2,7 +2,7 @@
 import { jafD, pole, lampJ, binJ } from './jaffa.js';
 import { THREE, D, U, Q, patch, gy, rng, lerp, clamp, scene } from './core.js';
 import { Geo, L, cityMat, depthMat, sign } from './geo.js';
-import { block } from './ways.js';
+import { block, curb } from './ways.js';
 import { planTrams, STOPS } from './tram.js';
 import { layRails } from './rails.js';
 import { wall, ray, frame, hash, hex, pick, cap, goods, crenel, IRON, WHITE, DARK } from './city.js';
@@ -158,7 +158,8 @@ export function buildRails() {
   // платформы и навесы остановок
   for (const q of plats) buildPlat(g, q);
   // зебры
-  for (const [x, z, a, hw] of D.city.cross) { const t = [Math.cos(a), Math.sin(a)], n = [-t[1], t[0]]; for (let o = -hw + .4; o < hw; o += 1) { const P = (s, e) => { const X = x + t[0] * s + n[0] * e, Z = z + t[1] * s + n[1] * e; return [X, gy(X, Z) + .02, Z] }; g.quad(P(-1.5, o + .5), P(1.5, o + .5), P(1.5, o), P(-1.5, o), [232, 230, 224], L.PAINT) } }
+  for (const [x, z, a, hw] of D.city.cross) { const t = [Math.cos(a), Math.sin(a)], n = [-t[1], t[0]]; for (let o = -hw + .4; o < hw; o += 1) { const P = (s, e) => { const X = x + t[0] * s + n[0] * e, Z = z + t[1] * s + n[1] * e; return [X, gy(X, Z) + .02, Z] }; // полоса кладётся только на асфальт: на поребрик и островок не заходит
+    const on = s => [o, o + .25, o + .5].every(e => { const q = P(s, e); return curb(q[0], q[2]) > .04 }); let a = null; for (let s = -1.5; s <= 1.76; s += .25) { const v = s < 1.51 && on(s); if (v && a === null) a = s; if (!v && a !== null) { const b = s - .25; if (b - a > .45) g.quad(P(a, o + .5), P(b, o + .5), P(b, o), P(a, o), [232, 230, 224], L.PAINT); a = null } } } }
   // разметка
   for (const [k, hw, , p] of D.city.roads) { if (hw < 4) continue; let s = 0; for (let i = 0; i < p.length - 2; i += 2) { const { F, l } = segF(p[i], p[i + 1], p[i + 2], p[i + 3]); for (let q = 1; q < l - 2; q += 5) { const Y = (a, d) => { const v = F.p(a, 0, d); v[1] = gy(v[0], v[2]) + .018; return v }; g.quad(Y(q, .06), Y(q + 2, .06), Y(q + 2, -.06), Y(q, -.06), [226, 224, 216], L.PAINT) } } } addMesh(g, false)
 }

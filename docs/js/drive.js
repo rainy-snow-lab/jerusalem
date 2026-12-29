@@ -66,7 +66,7 @@ function addLane(c, L) {
     const a = P[n0 - 1], A = dirAt(P, n0 - 1), b = p[0], B = dirAt(p, 0), d = Math.hypot(b[0] - a[0], b[1] - a[1]), h = d * .42, n = Math.max(2, Math.ceil(d / 1.1));
     if (d > .5) for (let k = 1; k < n; k++) { const t = k / n, u = 1 - t, w0 = u * u * u, w1 = 3 * u * u * t, w2 = 3 * u * t * t, w3 = t * t * t; push(c, a[0] * w0 + (a[0] + A[0] * h) * w1 + (b[0] - B[0] * h) * w2 + b[0] * w3, a[1] * w0 + (a[1] + A[1] * h) * w1 + (b[1] - B[1] * h) * w2 + b[1] * w3, L.rank) }
   }
-  for (const v of p) push(c, v[0], v[1], L.rank); c.L = L;
+  for (const v of p) push(c, v[0], v[1], L.rank); c.L = L; if (D.halt?.has(L.i * 2 + (L.dir > 0 ? 1 : 0))) (c.hl ||= []).push(P[P.length - 1][2]); // знак «Стоп» в конце улицы
   for (let i = Math.max(2, n0 - 3); i < P.length - 2; i++) { const a = P[i - 2], b = P[i], d = P[i + 2], x1 = b[0] - a[0], z1 = b[1] - a[1], x2 = d[0] - b[0], z2 = d[1] - b[1], l1 = Math.hypot(x1, z1), l2 = Math.hypot(x2, z2), g = Math.abs(Math.atan2(x1 * z2 - z1 * x2, x1 * x2 + z1 * z2)), k = g / ((l1 + l2) / 2 || 1); b[3] = clamp(Math.sqrt(1.9 / Math.max(k, 1e-3)), 2, 99) }
 }
 /** Проходит ли весь кузов мимо стен от s0 до конца траектории. */
@@ -76,8 +76,8 @@ function passes(c, s0) {
 function extend(c) {
   while (!c.end && c.P[c.P.length - 1][2] - c.s < 65) {
     const L = c.L, h = dirAt(L.p, L.p.length - 1); const cs = [], P = c.P, n0 = P.length, s0 = P[n0 - 1][2] - SIZE[c.k][2];
-    for (const i of adj.get(L.to)) { if (i === L.i) continue; const e = E[i], dir = e[0] === L.to ? 1 : -1, ow = way(i); if (ow && ow !== dir) continue; if (c.k.startsWith('bus') && !MAIN.test(e[2])) continue; const N = laneOf(i, dir, c.side), q = dirAt(N.p, 0), dt = q[0] * h[0] + q[1] * h[1]; if (dt < -.35) continue; const v = dt + Math.random() * .8 - (MAIN.test(e[2]) ? 0 : 1.1); cs.push([v, N]) }
-    c.end = !cs.sort((a, b) => b[0] - a[0]).some(q => { addLane(c, q[1]); if (passes(c, s0)) return true; P.length = n0; c.L = L; return false })
+    for (const i of adj.get(L.to)) { if (i === L.i) continue; const e = E[i], dir = e[0] === L.to ? 1 : -1, ow = way(i); if (ow && ow !== dir) continue; if (c.k.startsWith('bus') && !MAIN.test(e[2])) continue; const N = laneOf(i, dir, c.side), q = dirAt(N.p, 0), dt = q[0] * h[0] + q[1] * h[1]; if (dt < -.35) continue; const v = dt + Math.random() * .8 - (MAIN.test(e[2]) ? 0 : 1.1) - (D.ban?.has(L.i + ',' + i) ? 9 : 0); /* поворот запрещён знаком */ cs.push([v, N]) }
+    c.end = !cs.sort((a, b) => b[0] - a[0]).some(q => { addLane(c, q[1]); if (passes(c, s0)) return true; P.length = n0; c.L = L; c.hl = c.hl?.filter(h => h <= P[n0 - 1][2]); return false })
   }
   if (c.i > 120) { c.P.splice(0, c.i - 60); c.i = 60 }
 }
@@ -92,7 +92,7 @@ export function carsNear(x, z, r, f) { const a = Math.floor((x - r - 1.3) / GC),
 function spawn(c, pl, seen) {
   const i = near[Math.random() * near.length | 0], ow = way(i), dir = ow || (Math.random() < .5 ? 1 : -1); c.side = c.r < .5 ? 1 : -1; const L = laneOf(i, dir, c.side), k = Math.random() * L.p.length | 0, p = L.p[k], d = Math.hypot(p[0] - pl.x, p[1] - pl.z); if (d < 70 || d > 330 || d < 170 && seen(p[0], p[1], 4)) return false;
   const gap = c.k === 'bus2' ? 30 : c.k === 'bus' ? 20 : 13; if (cars.some(o => o.on && Math.hypot(o.x - p[0], o.z - p[1]) < gap + (o.k === 'bus2' ? 14 : o.k === 'bus' ? 7 : 0))) return false; if (L.p.length < 4) return false;
-  c.P = []; c.i = 0; c.end = false; addLane(c, L); c.s = clamp(c.P[Math.min(k, c.P.length - 1)][2], SIZE[c.k][2] + .1, 1e9); if (c.s > c.P[c.P.length - 1][2] - .5) return false; if (!passes(c, c.s)) return false; extend(c); c.lim = c.ax = c.th = undefined; c.v = 5; c.on = true; c.wait = 0; c.acc = 0; place(c); return true
+  c.P = []; c.hl = null; c.ht = 0; c.i = 0; c.end = false; addLane(c, L); c.s = clamp(c.P[Math.min(k, c.P.length - 1)][2], SIZE[c.k][2] + .1, 1e9); if (c.s > c.P[c.P.length - 1][2] - .5) return false; if (!passes(c, c.s)) return false; extend(c); c.lim = c.ax = c.th = undefined; c.v = 5; c.on = true; c.wait = 0; c.acc = 0; place(c); return true
 }
 const F = {}, B = {}; function place(c) { const a = SIZE[c.k][2]; while (c.i < c.P.length - 2 && c.P[c.i + 1][2] <= c.s) c.i++; pos(c, c.s + a, F); pos(c, c.s - a, B); c.x = (F.x + B.x) / 2; c.z = (F.z + B.z) / 2; c.h = Math.atan2(F.x - B.x, F.z - B.z); c.fx = F.x; c.fz = F.z; c.bx = B.x; c.bz = B.z; if (c.k === 'bus2') trail(c) }
 /** Прицеп сочленённого автобуса: ось сочленения в 5,24 м за серединой базы, колёса прицепа тянутся за ней. */
@@ -114,6 +114,7 @@ export function stepCars(dt, pl, trams, seen) {
       if (p[5] && g > 1 && (g0 < 0 || g - g1 < 5)) { if (g0 < 0) g0 = g; g1 = g; if (why !== 'tram') { const z = tramZone(p[0], p[1], 2, ZQ); if (z && Math.abs(z.l) < 1.7 && (!on || z.d < 4)) { stop(on ? g : g0, on ? 1.4 : 2.2); why = 'tram' } } }
     }
     if (g0 > 0 && gb > 0 && gb < g1 + L + 1.5 && !on) stop(g0, 2.2); // не выезжает на рельсы, пока за ними нет места
+    if (c.hl?.length) { const d = c.hl[0] - c.s - ov; if (d < -1) { c.hl.shift(); c.ht = 0 } else if (d < 40) { if (c.v < .3 && d < 1.2) c.ht += dt; if (c.ht > 1.3) { c.hl.shift(); c.ht = 0 } else stop(d, .5) } } // у знака «Стоп» машина встаёт полностью
     if (c.end) stop(P[P.length - 1][2] - c.s - a, .3);
     // чужая траектория пересекает мою: уступает тот, у кого дорога младше или кто дальше от точки встречи
     if (look && c.wait < 7) for (let j = 0; j < cars.length; j++) { const o = cars[j]; if (o === c || !o.on || Math.hypot(o.x - c.x, o.z - c.z) > 38 || Math.cos(o.h - c.h) > .9) continue; const R = w + SIZE[o.k][1] + (Math.cos(o.h - c.h) < -.85 ? .25 : .55 + (c.k.startsWith('bus') || o.k.startsWith('bus') ? 2 : 1));

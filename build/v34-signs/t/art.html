@@ -1,0 +1,10 @@
+<!doctype html><meta charset=utf-8><style>@import url('https://fonts.googleapis.com/css2?family=Heebo:wght@500;600;700;800&family=Cairo:wght@700&display=swap');body{margin:0;background:#888;font:10px Arial}</style><canvas id=c width=1500 height=1330></canvas>
+<script type=module>import {ART,row,blade,foot,bus} from './game/js/signart.js';
+await Promise.all(['700 20px Heebo','700 20px Cairo'].map(f=>document.fonts.load(f,'אبA')));
+const x=c.getContext('2d');let i=0;const S=140;for(const k in ART){const [sh,w,h,f]=ART[k];const X=i%10*150+5,Y=Math.floor(i/10)*160+5,m=S/Math.max(w,h);x.save();x.translate(X,Y);x.save();x.beginPath();x.rect(0,0,w*m,h*m);if(sh=='c'){x.beginPath();x.arc(w*m/2,h*m/2,w*m/2,0,7)}if(sh=='t'){x.beginPath();x.moveTo(w*m/2,0);x.lineTo(w*m,h*m);x.lineTo(0,h*m)}if(sh=='y'){x.beginPath();x.moveTo(0,0);x.lineTo(w*m,0);x.lineTo(w*m/2,h*m)}x.clip();x.scale(w*m/100,h*m/100);f(x);x.restore();x.fillStyle='#000';x.fillText(k,0,152);x.restore();i++}
+const T=(f,X,Y,w,h,a)=>{x.save();x.translate(X,Y);f(x,w,h,a);x.restore()};
+T(row,10,970,400,106,['g','R','שער שכם','باب العامود','Damascus Gate']);T(row,10,1076,400,106,['g','U','מרכז העיר','مركز المدينة','Center','c']);T(row,10,1182,400,106,['b','U','תל אביב','تل أبيب','Tel Aviv','1']);
+T(blade,430,970,400,96,['n','R','גן הקבר','حديقة القبر','Garden Tomb']);T(blade,430,1076,400,96,['w','L','עיריה','بلدية','Municipality','p']);T(blade,430,1182,400,96,['w','R','ביקור חולים','بيكور حوليم','Bikur Holim','h']);
+T(foot,850,970,300,130,['k','U','הכותל המערבי','الحائط الغربي','The Western Wall']);T(row,850,1110,400,106,['g','L','תלפיות','تلبيوت','Talpiyot','i']);T(blade,850,1220,300,80,['w','R','משטרה','شرطة','Police','s']);
+T(bus,1270,970,170,230,['המלך דוד','1099',['7','13','22','32']]);
+document.title='ok'</script>

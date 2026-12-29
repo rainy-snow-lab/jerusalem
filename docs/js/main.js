@@ -45,6 +45,7 @@ import * as Au from './audio.js';
 import { SH, setShabbat } from './shabbat.js';
 import { initVibe } from './vibe.js';
 import { buildSmall, updateSmall } from './small.js';
+import { buildRoadSigns } from './roadsigns.js';
 import { TRACKS } from './music.js';
 import { axes, turnStep, stop, bindTouch, bindMouse, lock as grab, unlock, inp, keys, joy, prefs, save } from './input.js';
 const $ = i => document.getElementById(i), TEST = location.hash === '#test'; 
@@ -85,7 +86,7 @@ async function boot() {
   say('Пишу вывески на иврите…', .33); await nap(); makeSigns(); for (const p of PLACES) sign(p.h, ''); say('Насыпаю холмы…', .36); await nap(); tuneGate(); tuneJaffa(); tuneFacades(); tuneSundial(); tuneMarket(); tuneOld(); tuneKotel(); tunePassages(); tuneMill(); tuneVale(); tuneMount(); tuneOlives(); tuneOlivet(); tuneFill(); initCurb(); buildTerrain(); D.flats = D.flats_; buildAround(); await nap();
   for (const k of buildCity()) { say('Строю дома: ' + Math.round(k * D.bld.length) + ' из ' + D.bld.length, .38 + .3 * k); await nap() }
   const st = [['Возвожу стены Старого города…', Pr.buildWalls], ['Ставлю Стену Плача…', buildKotel], ['Золочу Купол Скалы…', () => { buildMount(); buildVale() }], ['Ставлю мельницу Монтефиоре…', () => { Pr.buildLandmarks(); buildMill(); buildSundial(); buildOlives(); buildOlivet() }], ['Перекрываю базары сводами…', () => { Pr.buildSteps(); buildPassages(); buildOldGates() }], ['Развешиваю товар на базаре…', buildOld], ['Кладу рельсы…', Pr.buildRails], ['Зажигаю фонари…', Pr.buildLamps], ['Расставляю столики, велосипеды и витрины…', buildStreet], ['Собираю площадь у Яффских ворот…', buildGate], ['Натягиваю крышу над рынком…', buildMarket], ['Сажаю сосны и оливы…', buildTrees], ['Вывешиваю флаги…', () => { Pr.placeFlags(); buildFlags() }], ['Развешиваю бугенвиллеи…', () => { Li.buildPlants(); buildFlora() }], ['Тяну провода и бельё…', Li.buildCables], ['Восстанавливаю Храм Гроба Господня…', Li.buildSepulchre], ['Зову кошек и голубей…', () => { buildCats(); Li.buildBirds() }], ['Вывожу трамваи…', () => { buildTramsAll(); buildGroups() }]]; say('Выгоняю трамвай и машины из депо…', .67); await Promise.all([loadVeh(), loadCat(), loadFlag(), J('data/oneway.json').then(o => D.oneway = o)]); initGraph(); let q = 0; for (const [t, f] of st) { say(t, .68 + .16 * q++ / st.length); await nap(); f() }
-  buildGrass(); buildSmall(); fillCars(); buildFill();
+  buildGrass(); buildSmall(); fillCars(); buildFill(); buildRoadSigns();
   signTexture(); buildCars(); n = 0; say('Зову прохожих…', .85); await loadPeople(() => say('Зову прохожих…', .85 + .12 * ++n / 40)); initPeople(Q.mobile ? 62 : 190); setBell(Au.tramBell); setSay(announce); setYou(me); Li.setFlap(Au.flap); buildFinds(snap, onFind); buildFx();
   buildPicnics();
   if (Q.mobile) setDetail(100); path = route(TOUR.map(k => PLACES.find(p => p.k === k)).map(p => [p.x, p.z])).concat(TAIL); sky(); makeMap(); ui(); size(); arrive(); say('Город готов', 1); stream(me, 0, TEST ? false : false);
