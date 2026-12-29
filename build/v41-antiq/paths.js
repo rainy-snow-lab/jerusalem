@@ -1,0 +1,3 @@
+const C=await import('./js/city.js');const out=[],p={x:0,z:0};
+for(const i of [1110,1117,1121,4660,4661,4686]){const q=D.city.edges[i][6],o=[];for(let j=0;j<q.length-2;j+=2){const l=Math.hypot(q[j+2]-q[j],q[j+3]-q[j+1]);for(let s=0;s<l;s+=.5){const x=q[j]+(q[j+2]-q[j])*s/l,z=q[j+1]+(q[j+3]-q[j+1])*s/l;p.x=x;p.z=z;if(C.collide(p,.25)>0)o.push([+x.toFixed(1),+z.toFixed(1)])}}out.push([i,q.map(v=>Math.round(v)),o])}
+return {out,reach:[['ophel',639.6,121],['cod',797,305.6],['tomb',132.5,563.4],['hul',790,115],['pal',700,160],['look',783,267],['gate',733,272],['coddown',787,304]].map(([k,x,z])=>[k,G.reach(x,z),G.landing(x,z,30)])}
