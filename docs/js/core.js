@@ -169,10 +169,12 @@ export function stepShadowHeight(ms = 2) { if (!shJob && baked.dot(sunDir) < .99
 let shJob = null;
 /** Тень всего города за один проход: для каждой клетки хранится высота, ниже которой темно. */
 let shArr = null, shTex = null, topT = null;
-function buildTop() { const { w, h } = D.city, hf = new Uint16Array(w * h), T = THREE.DataUtils.toHalfFloat; for (let i = 0; i < hf.length; i++) hf[i] = T(D.base1[i] + D.height[i]); topT = new THREE.DataTexture(hf, w, h, THREE.RedFormat, THREE.HalfFloatType); topT.minFilter = topT.magFilter = THREE.LinearFilter; topT.needsUpdate = true; U.uTop.value = topT }
-function buildShadowHeight() { if (D.height) for (const _ of shadowSweep()); }
+function* buildTop() { const { w, h } = D.city, hf = new Uint16Array(w * h), T = THREE.DataUtils.toHalfFloat; for (let i = 0; i < hf.length; i++) { hf[i] = T(D.base1[i] + D.height[i]); if (i % 65536 === 0) yield } topT = new THREE.DataTexture(hf, w, h, THREE.RedFormat, THREE.HalfFloatType); topT.minFilter = topT.magFilter = THREE.LinearFilter; topT.needsUpdate = true; U.uTop.value = topT }
+function buildShadowHeight() { if (D.height && !(shTex && baked.dot(sunDir) > .999999)) for (const _ of shadowSweep()); }
+/** При загрузке тени города считаются заранее и с паузами: setTime потом возьмёт готовые. */
+export function* buildShade(h) { const l = hourLight(h), e = l.el * Math.PI / 180, a = l.az * Math.PI / 180; sunDir.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); yield* buildTop(); yield* shadowSweep() }
 function* shadowSweep() {
-  const { w, h } = D.city, H = D.height, B = D.base1; if (!H) return; if (!topT) buildTop(); if (!shArr) shArr = new Float32Array(w * h);
+  const { w, h } = D.city, H = D.height, B = D.base1; if (!H) return; if (!topT) for (const _ of buildTop()); if (!shArr) shArr = new Float32Array(w * h);
   baked.copy(sunDir); const sx = sunDir.x, sz = sunDir.z, l = Math.hypot(sx, sz), tan = Math.max(.03, sunDir.y) / l; let dx = sx / l, dz = sz / l; const S = shArr;
   const horiz = Math.abs(dx) > Math.abs(dz), step = 1 / Math.max(Math.abs(dx), Math.abs(dz)), drop = tan * step; dx *= step; dz *= step;
   const go = (x, z) => { const px = x + dx, pz = z + dz, i = z * w + x; let v = -999; const x0 = Math.floor(px), z0 = Math.floor(pz), x1 = Math.min(x0 + 1, w - 1), z1 = Math.min(z0 + 1, h - 1);

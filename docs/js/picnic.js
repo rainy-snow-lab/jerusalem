@@ -42,14 +42,14 @@ function fits(x, z, R) {
   if (!D.walk(x, z) || D.dig?.(x, z) || dens(x, z) < .8 || D.flora.some(f => Math.abs(f[1] - x) < R && Math.abs(f[2] - z) < R)) return false; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; if (!B(x + Math.cos(a) * R, z + Math.sin(a) * R)) return false } if (!B(x, z) || !clearAt(x, z, R)) return false;
   const h = gy(x, z); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; if (Math.abs(gy(x + Math.cos(a) * 1.5, z + Math.sin(a) * 1.5) - h) > .16) return false } return true
 }
-export function buildPicnics() {
+export function* buildPicnics() {
   const r = rng(613), S = P.stat, pk = a => a[r() * a.length | 0], put = [], flat = [], cell = 220, G_ = new Map(), geo = (x, z) => { const k = Math.floor(x / cell) + ',' + Math.floor(z / cell); if (!G_.has(k)) G_.set(k, new Geo(6000)); return G_.get(k) }; let folk = 0;
   const add = (x, z, h, kind, clip, o = {}) => { const L_ = FOLK[kind].filter(i => P.byId[i] && !(holy && /^dati/.test(i))); let l = L_.filter(i => !o.used?.has(i)); if (!l.length) l = L_; const id = pk(l); o.used?.add(id); S.push({ x, z, h, av: P.byId[id], clip: clip || pk(POSE[kind]), ph: r(), t: r(), v: .85 + r() * .3, sc: (o.sc || 1) * (.97 + r() * .05), y: gy(x, z) + (o.up || 0), pic: 1, ...(o.ph !== undefined ? { ph: o.ph, v: 1 } : null) }); folk++ };
   const toss = (x, z, h, d, kinds, sc) => { const s = Math.sin(h) * d / 2, c = Math.cos(h) * d / 2, p0 = r(), A = [x - s, z - c], B = [x + s, z + c]; for (const [q, a, ph, i] of [[A, h, p0, 0], [B, h + Math.PI, p0 + .5, 1]]) { add(q[0], q[1], a, kinds[i], 'toss', { ph, sc: sc[i] }); solid(q[0], q[1], .3) } balls.push({ A, B, h, p0, sa: sc[0], sb: sc[1], ya: gy(...A), yb: gy(...B), x, z, c: pk([[1, .72, .08], [.9, .12, .1], [.95, .95, .95], [.1, .35, .8]]) }) };
   const free = (x, z, R) => fits(x, z, R) && !put.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + R);
   for (const [x0, z0, x1, z1, n0] of PARKS) {
     const n = mob ? Math.ceil(n0 * .7) : n0; let k = 0; for (let t = 0; t < 900 && k < n; t++) {
-      const x = lerp(x0, x1, r()), z = lerp(z0, z1, r()), q = r(), kind = q < .30 ? 'family' : q < .55 ? 'friends' : q < .72 ? 'couple' : q < .84 ? 'solo' : 'play', R = kind === 'family' ? 2.1 : kind === 'friends' ? 1.9 : kind === 'couple' ? 1.4 : kind === 'solo' ? 1.2 : 2.6;
+      yield;       const x = lerp(x0, x1, r()), z = lerp(z0, z1, r()), q = r(), kind = q < .30 ? 'family' : q < .55 ? 'friends' : q < .72 ? 'couple' : q < .84 ? 'solo' : 'play', R = kind === 'family' ? 2.1 : kind === 'friends' ? 1.9 : kind === 'couple' ? 1.4 : kind === 'solo' ? 1.2 : 2.6;
       if (!free(x, z, R) || put.some(e => Math.hypot(e[0] - x, e[1] - z) < 7 + r() * 9)) continue; holy = shunned(x, z); k++; put.push([x, z, R, kind]);
       const h = r() * TAU, s = Math.sin(h), c = Math.cos(h), at = (u, v) => [x + c * u + s * v, z - s * u + c * v], g = geo(x, z), Y = (u, v) => { const e = at(u, v); return [e[0], gy(...e) + .042, e[1]] }, used = new Set(), sit = (u, v, kd, clip, o = {}) => { const e = at(u, v); add(e[0], e[1], Math.atan2(x - e[0], z - e[1]) + (o.dh || 0), kd, clip, { up: .035, used, ...o }) };
       const lay = (w, l) => { blanket(g, x, z, h, w, l, r); flat.push([x, z, w / 2 + .02, l / 2 + .02, h]) }, food = (R, n) => { for (let i = 0; i < n; i++) { const a = r() * 1.2 + i / n * TAU, d = R * (.45 + r() * .55); const e = Y(Math.cos(a) * d, Math.sin(a) * d); if (i % 3 === 2) cup(g, ...e, pk([[214, 60, 52], [240, 240, 238], [70, 130, 190]])); else plate(g, ...e, r, i % 4 !== 3) } };
@@ -66,7 +66,7 @@ export function buildPicnics() {
   for (const [k, x, z, h, d] of D.fillFolk || []) if (k !== 'sell' && !shunned(x, z)) { holy = false; toss(x, z, h, d, k === 'kids' ? ['boy', 'boy'] : r() < .5 ? ['m', 'boy'] : ['m', 'm'], [1, 1]) }
   for (const o of balls) for (const a of S) if (a.clip === 'toss' && /^(boy|kid)/.test(a.av.id) && Math.hypot(a.x - o.x, a.z - o.z) < 4) { a.sc = .84; if (Math.hypot(a.x - o.A[0], a.z - o.A[1]) < .1) o.sa = .84; else o.sb = .84 }
   for (const a of S) if (a.pic) stills.add({ x: a.x, z: a.z, vx: 0, vz: 0, r: .3 });
-  for (const g of G_.values()) { const m = addMesh(g); if (m) meshes.push(m) } flatten(flats = flat);
+  for (const g of G_.values()) { yield; const m = addMesh(g); if (m) meshes.push(m) } flatten(flats = flat);
   ballM = new THREE.InstancedMesh(new THREE.SphereGeometry(.105, 16, 12), new THREE.MeshStandardMaterial({ roughness: .55 }), 8); ballM.castShadow = true; ballM.receiveShadow = true; ballM.frustumCulled = false; ballM.count = 0; scene.add(ballM); balls.forEach(b => b.col = new THREE.Color(...b.c)); console.log('PICNIC компаний', put.length, 'людей', folk, 'мячей', balls.length); D.picnics = put; n_ = put.length
 }
 const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e_ = new THREE.Euler(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1); let dry = true, gone = [];

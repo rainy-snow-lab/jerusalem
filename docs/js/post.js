@@ -1,5 +1,8 @@
 // Обработка кадра: HDR, сглаживание, затенение в углах, свечение, лучи солнца, привыкание глаза, плёночная цветокоррекция.
-import { THREE, Q, U, renderer, scene, sunDir } from './core.js';
+import { rest, breathe } from './net.js';
+import { THREE, Q, U, renderer, scene, sunDir, sky } from './core.js';
+import { cloudPass } from './sky.js';
+import { giPass } from './gi.js';
 const V = `varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`;
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), qs = new THREE.Scene(), tri = new THREE.BufferGeometry();
 tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); tri.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
@@ -87,4 +90,43 @@ export function draw(camera, dt = .016) {
   vp.multiplyMatrices(P2, camera.matrixWorldInverse); if (post.mb && !post.still && !cut && dt > 0) { let e = 0; for (let i = 0; i < 16; i++) e += Math.abs(vp.elements[i] - pvp.elements[i]) * (i > 11 ? .02 : 1); if (e > .02) { const m = mbM.uniforms; m.t.value = img.texture; m.d.value = main.depthTexture; m.useD.value = main.depthTexture ? 1 : 0; m.ip.value.copy(vp).invert(); m.pv.value.copy(pvp); m.k.value = Math.min(1.2, .5 * .0166 / dt * 1.6); const r = img === tmp ? (tmp2 ||= rt(W, H)) : tmp; pass(mbM, r); img = r } } pvp.copy(vp); cut = false;
   o.ca.value = post.lens ? .0045 : 0; o.asp.value = W / H; o.sp.value.set(sv.x * .5 + .5, sv.y * .5 + .5); o.fl.value = post.lens && s > 0 ? Math.min(1, s) : 0; o.sm.value = mips[2].texture; o.rn.value = post.lens ? post.rain : 0;
   o.t.value = img.texture; o.bl.value = src.texture; o.ray.value = ray.texture; o.lm.value = lum[0].texture; o.px.value.set(1 / W, 1 / H); o.exp_.value = renderer.toneMappingExposure * (1 + post.flash * 1.8); pass(out, null)
+}
+// ---------- подготовка видеокарты до первого кадра
+// Без неё первый кадр сразу собирает все материалы и отправляет сотни мегабайт картинок и моделей, и вкладка замирает на несколько секунд.
+/** Ждёт, пока видеокарта доделает отправленное: очередь не копится, и страница продолжает рисоваться. */
+const settled = async (max = 1500) => { const gl = renderer.getContext(), s = !document.hidden && gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!s) return rest(); gl.flush(); const t = performance.now(); do await new Promise(r => setTimeout(r, 4)); while (gl.getSyncParameter(s, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - t < max); gl.deleteSync(s) };
+const one = o => ({ traverseVisible() { }, traverse(f) { f(o) } });
+const SIDE = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide };
+/** Большая картинка из слоёв уходит на видеокарту по несколько слоёв, уменьшенные копии считаются один раз в конце. */
+async function send(t) {
+  const i = t.image, n = i?.depth || 1, B = i?.data?.byteLength || 0, CH = 8e6; if (!t.isDataArrayTexture || B < CH * 1.5) { renderer.initTexture(t); return B || (i?.width || 0) * (i?.height || 0) * 4 }
+  const gl = renderer.getContext(), up_ = t.onUpdate, k = Math.max(1, Math.floor(CH / (B / n))); t.onUpdate = null; gl.generateMipmap = () => { };
+  for (let a = 0; a < n; a += k) { const end = a + k >= n; for (let q = a; q < Math.min(n, a + k); q++) t.addLayerUpdate(q); if (end) { delete gl.generateMipmap; t.onUpdate = up_ } t.needsUpdate = true; renderer.initTexture(t); await settled() } return 0
+}
+/** Самые тяжёлые шейдеры отправляются в работу первыми и собираются, пока качаются файлы. */
+export function warmEarly() { const low = rt(4, 4); renderer.setRenderTarget(low); for (const [s, c] of [cloudPass(renderer), giPass()]) renderer.compile(s, c); renderer.compile(sky, cam, new THREE.Scene()); renderer.setRenderTarget(null); low.dispose() }
+/** Ждёт, пока видеокарта соберёт всё, что ей уже дали. */
+export async function linked(step) {
+  const L = renderer.info.programs, wait = new Set(L), all = wait.size, t = performance.now(); while (wait.size && performance.now() - t < 20000) { for (const p of wait) if (p.isReady()) wait.delete(p); step?.(1 - wait.size / all); if (wait.size) await settled(200) } await settled(); for (const p of [...L]) { p.getUniforms(); await breathe() }
+}
+export async function warmUp(camera, step) {
+  renderer.debug.checkShaderErrors = location.hash === '#test'; const T0 = performance.now(), low = rt(4, 4, { depthBuffer: true }), seen = new Map(), geos = new Set(), mats = new Set(), dep = [], eye = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)), ball = new THREE.Sphere();
+  /* дальнее и не попавшее в кадр отправится само, когда до него дойдут: память телефона не занимается зря */ const near = (o, g) => { if (!o.frustumCulled || !g.attributes.position) return true; if (!g.boundingSphere) g.computeBoundingSphere(); ball.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); return ball.distanceToPoint(camera.position) < 300 || eye.intersectsSphere(ball) };
+  const see = (o, on) => { on &&= o.visible; if (o.material && o.geometry && o.layers.mask) { const g = o.geometry; if (on && (o.isInstancedMesh || near(o, g))) geos.add(g); for (const m of [].concat(o.material)) { const k = [m.uuid, o.isInstancedMesh ? 1 : 0, o.instanceColor ? 1 : 0, o.receiveShadow ? 1 : 0, o.castShadow ? 1 : 0, o.customDepthMaterial?.uuid, Object.keys(g.attributes).join()].join(); if (!seen.has(k)) seen.set(k, [o, m]); mats.add(m) } } for (const c of o.children) see(c, on) }; see(scene, true);
+  const build = (o, m, cam_, sc, to) => { renderer.setRenderTarget(to); renderer.compile(one(Object.create(o, { material: { value: m } })), cam_, sc);
+    if (o.isInstancedMesh && !o.count && !o.instanceColor) renderer.compile(one(Object.create(o, { material: { value: m }, instanceColor: { value: true } })), cam_, sc); /* цвет появится вместе с первым человеком или машиной */ renderer.setRenderTarget(null) };
+  // материалы: видеокарта собирает их параллельно, пока идёт остальная загрузка
+  for (const [o, m] of seen.values()) {
+    build(o, m, camera, scene, low); await breathe(); if (!o.castShadow) continue; let d = o.customDepthMaterial; if (!d) { d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); dep.push(d) }
+    d.side = m.shadowSide ?? SIDE[m.side]; d.alphaTest = m.alphaToCoverage ? .5 : m.alphaTest; d.map = m.map; d.alphaMap = m.alphaMap; mats.add(d); const fog = scene.fog; scene.fog = null; build(o, d, camera, scene, low); scene.fog = fog; await breathe()
+  }
+  for (const m of [down, up, lumM, rayM, mbM, out, ...(Q.mobile ? [] : [aoM, blM, foM, dofM, ssrM, wetM])]) { build(quad, m, cam, qs, m === out ? null : low); await breathe() }
+  const t1 = performance.now(); console.log('WARM материалов', renderer.info.programs.length, Math.round(t1 - T0), 'мс'); await linked(k => step?.(.5 * k)); post.warmed = renderer.info.programs.length;
+  // картинки
+  const tex = new Set(), add = t => { if (t?.isTexture && !t.isRenderTargetTexture && t.version > 0 && t.image) tex.add(t) }; for (const m of mats) { for (const k in m) add(m[k]); const u = renderer.properties.get(m).uniforms; for (const k in u) { const v = u[k]?.value; Array.isArray(v) ? v.forEach(add) : add(v) } }
+  const t2 = performance.now(); let n = 0, B = 0; for (const t of tex) { B += await send(t); if (B > 8e6) { B = 0; await settled() } else await breathe(); step?.(.5 + .3 * ++n / tex.size) } await settled();
+  // модели: каждая отправляется пустым вызовом, на экране ничего не появляется
+  const t3 = performance.now(), sc = new THREE.Scene(), m = new THREE.MeshBasicMaterial(), M = new THREE.Mesh(tri, m); M.frustumCulled = false; sc.add(M); let sum = 0; n = B = 0;
+  for (const g of geos) { const r = g.drawRange.count; let b = g.index?.array?.byteLength || 0; for (const k in g.attributes) b += (g.attributes[k].data || g.attributes[k]).array?.byteLength || 0; M.geometry = g; g.drawRange.count = 0; renderer.setRenderTarget(low); renderer.render(sc, cam); renderer.setRenderTarget(null); g.drawRange.count = r; B += b; sum += b; if (B > 6e6) { B = 0; await settled() } else await breathe(); step?.(.8 + .2 * ++n / geos.size) }
+  await settled(); m.dispose(); low.dispose(); console.log('WARM ожидание', Math.round(t2 - t1), 'картинки', tex.size, Math.round(t3 - t2), 'модели', geos.size, Math.round(sum / 1e6), 'МБ', Math.round(performance.now() - t3))
 }

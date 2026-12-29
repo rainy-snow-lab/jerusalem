@@ -62,19 +62,19 @@ function letters() {
   T.forEach((l, i) => l.forEach((s, k) => { x.font = `${k === 0 || k === 5 ? 800 : 600} ${k === 0 || k === 5 ? 62 : 44}px "Frank Ruhl Libre",serif`; x.fillStyle = '#2b2620'; x.fillText(s, 128 + i * 256, 52 + k * 80, 226) }));
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t
 }
-function tombs() {
+function* tombs() {
   const near = [[], [], [], [], [], []], far = new Map(), text = [], stones = [], col = new THREE.Color(), A = -.36, ca = Math.cos(A), sa = Math.sin(A), PU = 2.32, PV = 1.13, R0 = mob ? 38 : 72, w = V.box; let n = 0;
   const put = (x, z, a, s, h, w1, c) => { const k = Math.floor(x / 160) + ',' + Math.floor(z / 160); far.has(k) || far.set(k, []); far.get(k).push([x, z, a, s, h, w1, c]); n++ };
   // еврейские участки: ряды смотрят на Храмовую гору
   const U = 520, W = 760; for (let i = -U; i < U; i++) for (let j = -W; j < W; j++) {
-    if ((i + 700) % 8 === 7 || (j + 900) % 18 === 17) continue; const r = hash(i, j), b = hash(Math.floor((i + 700) / 8), Math.floor((j + 900) / 18)), u = i * PU + (r - .5) * .16, v = j * PV, x = 1240 + u * ca - v * sa, z = 40 + u * sa + v * ca; if (x < w[0] || x > 1500 || z < -240 || z > 480 || kind(x, z) !== 1 || r > .955 - b * .08) continue;
+    if (j === -W && i % 8 === 0) yield;     if ((i + 700) % 8 === 7 || (j + 900) % 18 === 17) continue; const r = hash(i, j), b = hash(Math.floor((i + 700) / 8), Math.floor((j + 900) / 18)), u = i * PU + (r - .5) * .16, v = j * PV, x = 1240 + u * ca - v * sa, z = 40 + u * sa + v * ca; if (x < w[0] || x > 1500 || z < -240 || z > 480 || kind(x, z) !== 1 || r > .955 - b * .08) continue;
     const d = Math.hypot(x - LOOK[0], z - LOOK[1]); if (mob && (d > 260 || d > 70 && (i + j) % 2)) continue; const h = r < .06 ? 1.05 + b * .3 : .42 + b * .26 + hash(j, i) * .3, a = -A + (hash(j, i, 2) - .5) * .05, t = .80 + .2 * hash(i, j, 5) - .12 * b, wide = mob && d > 70 ? 2 : 1;
     if (d < R0) { const q = hash(i, j, 9), k = h > 1 ? 1 : q < .5 ? 0 : q < .68 ? 2 : q < .82 ? 3 : q < .9 ? 4 : 5, y = gy(x, z), S = 1.12; near[k].push({ x, z, y, r: a, sx: 1, sy: h / .6, c: new THREE.Color(t * S, t * S * .985, t * S * .95) }); if (d < 34 && k !== 4) text.push({ x, y: y + (h / .6) * (k === 1 ? .605 : k === 3 ? .33 : .60) + .008, z, r: a, v: Math.floor(q * 97) % 4 }); if (d < 44 && k !== 4) { const m = Math.floor(hash(j, i, 4) * 5); for (let e = 0; e < m; e++) { const o = (hash(i + e, j, 6) - .5) * 1.5, p = (hash(i, j + e, 7) - .5) * .6, ra = -a; stones.push({ x: x + o * Math.cos(ra) - p * Math.sin(ra), z: z + o * Math.sin(ra) + p * Math.cos(ra), y: y + (h / .6) * (k === 3 ? .33 : .60), r: o * 9, s: .035 + .04 * hash(e, i, j) }) } } }
     else put(x, z, a, 2.0, h, .9 * wide, t * .70)
   }
   // мусульманские и христианские участки у стены: мельче и вразнобой
   const mus = [[], [], []];
-  for (let z = w[1]; z < 90; z += 2.6) for (let x = w[0]; x < 1400; x += 1.9) { const r = hash(x, z), k = kind(x, z); if (k < 2 || r > (mob ? .4 : .74)) continue; const X1 = x + r * .9, Z1 = z + hash(z, x) * 1.1, A1 = 1.45 + (r - .5) * .3;
+  yield; for (let z = w[1]; z < 90; z += 2.6) for (let x = w[0]; x < 1400; x += 1.9) { const r = hash(x, z), k = kind(x, z); if (k < 2 || r > (mob ? .4 : .74)) continue; const X1 = x + r * .9, Z1 = z + hash(z, x) * 1.1, A1 = 1.45 + (r - .5) * .3;
     if (X1 < 985) { const q = hash(z, x, 5), t = .74 + .2 * hash(z, x, 3); if (mob && x > 945) continue; mus[q < .42 ? 0 : q < .72 ? 1 : 2].push({ x: X1, z: Z1, y: gy(X1, Z1), r: A1, sx: .92 + r * .16, sy: .8 + r * .6, c: new THREE.Color(t, t * .98, t * .93) }); const c = Math.cos(A1) * .85, e = -Math.sin(A1) * .85; wall(X1 - c, Z1 - e, X1 + c, Z1 + e); put(X1, Z1, A1, 1.5, .1, .5, .5 + .2 * r); continue } // здесь ходят: подробные памятники, сквозь которые не пройти
     put(X1, Z1, A1, 1.7, .3 + r * .5, .62, .56 + .3 * hash(z, x, 3)) }
   const mk = f => { const g = new Geo(400); f(g); return g.geometry() }, C = [244, 238, 224], T = [252, 248, 238], bx = (g, x, y, z, a, h, b, c = C, l = L.SAWN) => g.box([x, y, z], X, Z, a, h, b, c, l, true, T, L.SAWN);
@@ -84,13 +84,13 @@ function tombs() {
     const MG = [g => { bx(g, 0, -.6, 0, 1.9, .74, .84, S1, L.DRESS); bx(g, 0, .14, 0, 1.66, .2, .6, S2); bx(g, 0, .34, 0, 1.42, .16, .38, S2); slab(g, -.8, .72, .46); slab(g, .8, .42, .4) }, g => { for (const e of [-.36, .36]) bx(g, 0, -.6, e, 1.86, .98, .12, S1, L.DRESS); for (const e of [-.87, .87]) bx(g, e, -.6, 0, .12, .98, .84, S1, L.DRESS); g.quad([-.82, .3, .32], [.82, .3, .32], [.82, .3, -.32], [-.82, .3, -.32], [120, 96, 66], L.EARTH); slab(g, -.87, .8, .5) }, g => { bx(g, 0, -.6, 0, 1.84, .82, .8, S1, L.RUBBLE); bx(g, 0, .22, 0, 1.7, .1, .66, S2); slab(g, -.78, .55, .44) }];
     mus.forEach((l, i) => l.length && scatter(mk(MG[i]), cityMat, l, { cell: 60, dist: mob ? 90 : 190, shadow: true })); console.log('у Львиных ворот', mus.map(l => l.length).join())
   }
-  near.forEach((l, i) => l.length && scatter(G[i], cityMat, l, { cell: 60, dist: 700, shadow: true }));
+  yield; near.forEach((l, i) => l.length && scatter(G[i], cityMat, l, { cell: 60, dist: 700, shadow: true }));
   if (stones.length) scatter(mk(g => g.lathe(0, -.2, 0, [[.7, 0], [1, .35], [.75, .85], [.1, 1.05]], 5, [214, 204, 184], L.ROCK)), cityMat, stones, { cell: 90, dist: 200, shadow: false });
   if (text.length) { const m = patch(new THREE.MeshStandardMaterial({ map: letters(), transparent: true, depthWrite: false, roughness: .9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { key: 'epitaph' }); for (let v = 0; v < 4; v++) { const l = text.filter(t => t.v === v), g = new THREE.PlaneGeometry(.66, 1.3), uv = g.attributes.uv; for (let i = 0; i < 4; i++) uv.setX(i, (uv.getX(i) + v) / 4); g.rotateX(-Math.PI / 2); g.rotateY(Math.PI / 2); if (l.length) scatter(g, m, l, { cell: 400, dist: 200, shadow: false }) } }
   // дальние: простой блок без дна
   const g = new THREE.BoxGeometry(1, 1, 1), ix = g.index.array, keep = []; for (let f = 0; f < 6; f++) if (f !== 3) for (let i = 0; i < 6; i++) keep.push(ix[f * 6 + i]); g.setIndex(keep); g.translate(0, .5, 0);
   const mat = patch(new THREE.MeshStandardMaterial({ roughness: .95 }), { key: 'grave', fMap: '{ float e=vn(vWP.xz*2.3+vWP.y),f=vn(vWP.xz*.23); diffuseColor.rgb*=(.74+.42*e)*(.88+.24*f); if(vWN.y<.5) diffuseColor.rgb*=.80; else diffuseColor.rgb*=1.10; }' }), mt = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-  for (const a of far.values()) { const m = new THREE.InstancedMesh(g, mat, a.length); a.forEach(([x, z, r, l, h, w1, t], i) => { q.setFromAxisAngle(up, r); s.set(l, h + .7, w1); m.setMatrixAt(i, mt.compose(p.set(x, gy(x, z) - .7, z), q, s)); m.setColorAt(i, col.setRGB(t * 1.08, t * .96, t * .78)) }); m.computeBoundingSphere(); m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m) }
+  for (const a of far.values()) { yield; const m = new THREE.InstancedMesh(g, mat, a.length); a.forEach(([x, z, r, l, h, w1, t], i) => { q.setFromAxisAngle(up, r); s.set(l, h + .7, w1); m.setMatrixAt(i, mt.compose(p.set(x, gy(x, z) - .7, z), q, s)); m.setColorAt(i, col.setRGB(t * 1.08, t * .96, t * .78)) }); m.computeBoundingSphere(); m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m) }
   console.log('надгробий', n, near.map(l => l.length).join())
 }
 // ---------- дома на склоне
@@ -105,5 +105,5 @@ function houses() {
   }
   addMesh(g, false)
 }
-export function buildVale() { walls(); tombs(); houses(); M = V.T = null }
+export function* buildVale() { walls(); yield; yield* tombs(); yield; houses(); M = V.T = null }
 export const valeData = () => V;

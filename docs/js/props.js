@@ -1,4 +1,5 @@
 // Достопримечательности, стены, сводчатые рынки, деревья, фонари, флаги, рельсы.
+import { each } from './net.js';
 import { buildHurva } from './houses.js';
 import { jafD, pole, lampJ } from './jaffa.js';
 import { litterKind, litterTpl } from './street.js';
@@ -35,13 +36,13 @@ function mdist(x, z) { const r = D.city.mount; let m = 1e9; for (let i = 0; i < 
 /** Прожектор у подножия: полоса a-b наружной грани, высота до y1, сила k, цвет c (0 тёплый, 1 белый). Рисует js/fx.js. */
 export const flood = (a, b, y1, k, c = 0, y0) => (D.flood ||= []).push([a[0], a[1], b[0], b[1], y1, k, c, y0]);
 const floodBox = (x, z, w, h, k, c, A = 0) => { const y = gy(x, z), r = w / 2 + .06, P = i => { const a = A + Math.PI / 4 + i * Math.PI / 2, q = r * Math.SQRT2; return [x + Math.cos(a) * q, z + Math.sin(a) * q] }; for (let i = 0; i < 4; i++) flood(P(i + 1), P(i), y + h, k, c) };
-export function buildWalls() {
+export function* buildWalls() {
   // городские стены Сулеймана
   const eg = D.city.edges.filter(e => e[5] !== 1).concat([[0, 0, '', 1.9, 1, 0, [-97, -314, -104, -330]]]); // последнее: Новые ворота
    let g = new Geo(40000), k = 0;
   for (const w of D.city.cwall) for (let j = w.length - 4; j > 1; j -= 2) { const ax = w[j - 2], az = w[j - 1], dx = w[j + 2] - ax, dz = w[j + 3] - az, l = Math.hypot(dx, dz); if (l < 40 && Math.abs((w[j] - ax) * dz - (w[j + 1] - az) * dx) / l < .4 && ((w[j] - ax) * dx + (w[j + 1] - az) * dz) > 0) w.splice(j, 2) }
   for (const w of D.city.cwall) for (let i = 0; i < w.length - 2; i += 2) {
-    const a = [w[i], w[i + 1]], b = [w[i + 2], w[i + 3]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < .3) continue; const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, md = mdist(mx, mz), onM = md < 16 && mx > 540;
+    yield; const a = [w[i], w[i + 1]], b = [w[i + 2], w[i + 3]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < .3) continue; const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, md = mdist(mx, mz), onM = md < 16 && mx > 540;
     if (onM && (mx < 860 && mz < 60)) continue; if (Math.abs(mx + 21) < 9 && Math.abs(mz - 12) < 10 || D.ownWall?.(mx, mz)) continue;
     const cuts = []; for (const e of eg) { const p = e[6]; for (let j = 0; j < p.length - 2; j += 2) { if (Math.abs(p[j] - mx) > l + 60) continue; const t = isect(a, b, [p[j], p[j + 1]], [p[j + 2], p[j + 3]]); if (t !== null) cuts.push([t * l, e[3] + .6]) } }
     cuts.sort((p, q) => p[0] - q[0]); const m = []; for (const c of cuts) { const s = Math.max(.2, c[0] - c[1]), e = Math.min(l - .2, c[0] + c[1]); if (e - s < 1.6) continue; const q = m[m.length - 1]; if (q && s < q[1] + 1) q[1] = Math.max(e, q[1]); else m.push([s, e]) }
@@ -63,7 +64,7 @@ export function buildWalls() {
   for (const [x, z, w, h] of [[2, 34, 15, 19], [48, 26, 13, 17], [56, 62, 14, 16]]) { const y = gy(x, z); floodBox(x, z, w, h - 2, 1, 0, Math.atan2(.5, .86)); g.box([x, y - 1, z], [.86, 0, .5], [-.5, 0, .86], w, h, w, STONE, L.OLD, true, STONE, L.FLAG); for (let i = 0; i < 4; i++) { const a = Math.atan2(.5, .86) + i * Math.PI / 2, t = [Math.cos(a), Math.sin(a)], n = [-t[1], t[0]]; crenel(g, frame(x + n[0] * w / 2 - t[0] * w / 2, z + n[1] * w / 2 - t[1] * w / 2, t[0], t[1], n[0], n[1]), w, y + h - 1, { wallc: STONE, wall: L.OLD }) } }
   addMesh(g);
   // дворовые стены вдоль переулков
-  g = new Geo(60000); D.city.infill.forEach(([h, p, own], i0) => {
+  g = new Geo(60000); yield; yield* each(D.city.infill, ([h, p, own], i0) => {
     const i = own ?? i0, lay = [L.OLD, L.RUBBLE, L.DRESS][i % 3], c = [222 + i % 20, 220 + i % 18, 212 + i % 14]; let top = -1e9; for (let j = 0; j < p.length; j += 2) top = Math.max(top, gy(p[j], p[j + 1]) + h); let run = i * 1.7;
     for (let j = 0; j < p.length - 2; j += 2) {
       if (D.infSkip.has(i0 * 100 + j)) continue; const l0 = Math.hypot(p[j + 2] - p[j], p[j + 3] - p[j + 1]); if (l0 < .1) continue; const { F, B } = segF(p[j], p[j + 1], p[j + 2], p[j + 3]), a = -.24, b = l0 + .24, bot = Math.min(gy(p[j], p[j + 1]), gy(p[j + 2], p[j + 3])) - .8, T = Math.min(top, Math.max(gy(p[j], p[j + 1]), gy(p[j + 2], p[j + 3])) + h + .4);
@@ -99,10 +100,10 @@ function stairs(g, st, h, hw) {
     if (h > .25 && R + Q > 2.6 && R < 4 && Q < 4) { const c = (side === 3 ? -Q + .62 : R - .62), up = .035; for (const e of [-.42, .06]) g.quad(F.p(0, y0 + up + Math.max(0, y1 - y0) * .0, c + e + .34), F.p(l, y1 + up, c + e + .34), F.p(l, y1 + up, c + e), F.p(0, y0 + up, c + e), [196, 192, 184], L.SAWN) } }
 }
 /** Ступени переулков: каждая от стены до стены, края закрыты щекой. */
-export function buildSteps() {
+export function* buildSteps() {
   let g;
   // ступени
-  g = new Geo(30000); const C = [214, 210, 202]; for (const [hw, p] of D.city.steps) {
+  g = new Geo(30000); const C = [214, 210, 202]; for (const [hw, p] of D.city.steps) { yield;
     const T = []; for (let i = 0; i < p.length - 2; i += 2) { const l = Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]), n = Math.max(1, Math.ceil(l / .2)); for (let k = 0; k < n; k++) T.push([lerp(p[i], p[i + 2], k / n), lerp(p[i + 1], p[i + 3], k / n)]) } T.push([p[p.length - 2], p[p.length - 1]]);
     if (D.noStep?.(p)) continue; const cross = crossing(p); let a = 0, ya = gy(...T[0]), sL = hash(p[0] | 0) * 9, st = [];
     const wd = (q, nx, nz) => { const r = ray(q[0], q[1], nx, nz, hw + 1.9); return r === null ? hw + .15 : r + .05 };
@@ -140,24 +141,24 @@ function buildPlat(g, p) {
 }
 // ---------- рельсы, контактная сеть, остановки
 export const tracks = [];
-export function buildRails() {
+export function* buildRails() {
   for (const p of D.city.rails) { const P = []; let s = 0; for (let i = 0; i < p.length - 2; i += 2) { const l = Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]), n = Math.max(1, Math.round(l / 2)); for (let k = 0; k < n; k++) P.push([lerp(p[i], p[i + 2], k / n), lerp(p[i + 1], p[i + 3], k / n), s + l * k / n]); s += l } P.push([p[p.length - 2], p[p.length - 1], s]); /* изломы ломаной сглажены: поезд поворачивает плавно */ for (let q = 0; q < 6; q++) { let ax = P[0][0], az = P[0][1]; for (let i = 1; i < P.length - 1; i++) { const b = P[i], c = P[i + 1], x = b[0], z = b[1]; b[0] = (ax + 2 * x + c[0]) / 4; b[1] = (az + 2 * z + c[1]) / 4; ax = x; az = z } } s = 0; for (let i = 1; i < P.length; i++) P[i][2] = s += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); tracks.push({ P, len: s }) }
-  planPlats(); let g = new Geo(40000), wires = new Geo(8000);
+  yield; planPlats(); let g = new Geo(40000), wires = new Geo(8000);
   // съезды у конечных: по ним поезд переходит на соседний путь
   for (const r of planTrams()) { const P = r.P.filter(p => p[2] > r.X0 - 3 && p[2] < r.X1 + 3); layRails(P, () => .028, tracks); for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], h = 5.9; wires.cyl([a[0], gy(a[0], a[1]) + h, a[1]], [b[0], gy(b[0], b[1]) + h, b[1]], .012, [40, 38, 36], L.PAINT, 3) } }
   // улица с путями продолжается и за краем карты: издали не видно, что город кончается
   tracks.forEach(({ P }, ri) => { const E = Math.min(D.city.x0, 0), Z0 = D.city.z0; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1]; if (a[0] > E + 3 && b[0] > E + 3 && a[1] > Z0 + 3 && b[1] > Z0 + 3) continue; const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, mx = -(b[1] - a[1]) / l, mz = (b[0] - a[0]) / l, w = a[0] < -1000, q = (p, o, u = 0) => { const X = p[0] + mx * o, Z = p[1] + mz * o; return [X, gy(X, Z) + .26 * clamp(Math.max(E + 3 - X, Z0 + 3 - Z) / 14, 0, 1) + .012 * ri + u, Z] }; const S = w ? [[-3.4, 2.6, [214, 210, 202], L.PAVE], [2.6, 7.4, [222, 218, 210], L.PAVE]] : [[-4.7, -2.6, [222, 218, 210], L.PAVE], [-2.6, 2.6, [255, 255, 255], L.ASPH], [2.6, 7.4, [255, 255, 255], L.ASPH], [7.4, 11, [222, 218, 210], L.PAVE]]; for (const [o0, o1, c, t] of S) g.quad(q(a, o1), q(b, o1), q(b, o0), q(a, o0), c, t) } });
   const lift = (x, z) => { const m = Math.max(D.city.x0 + 4 - x, D.city.z0 + 4 - z); return .022 + .29 * clamp(m / 14, 0, 1) + .014 * clamp(m, 0, 1) };
-  tracks.forEach(({ P }, ri) => {
-    layRails(P, lift, null, tracks[1 - ri].P); let nx = 0, nz = 0, np = 0; let last = null;
-    for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l; const mx = -tz, mz = tx; if (!i) { nx = mx; nz = mz } const vis = true;
+  for (const [ri, { P }] of tracks.entries()) {
+    yield;     layRails(P, lift, null, tracks[1 - ri].P); let nx = 0, nz = 0, np = 0; let last = null;
+    yield; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l; const mx = -tz, mz = tx; if (!i) { nx = mx; nz = mz } const vis = true;
       if (vis) { const h = 5.9, u = [a[0], gy(a[0], a[1]) + h, a[1]], v = [b[0], gy(b[0], b[1]) + h, b[1]]; wires.cyl(u, v, .012, [40, 38, 36], L.PAINT, 3) }
       if (vis && a[2] >= np) { np = a[2] + 34; const sd = ri ? 1 : -1; const other = D.city.rails[1 - ri]; let o = sd * 3.4; { let d1 = 1e9, d2 = 1e9; for (let k = 0; k < other.length; k += 2) { d1 = Math.min(d1, Math.hypot(other[k] - a[0] - mx * 3.4, other[k + 1] - a[1] - mz * 3.4)); d2 = Math.min(d2, Math.hypot(other[k] - a[0] + mx * 3.4, other[k + 1] - a[1] + mz * 3.4)) } o = d1 > d2 ? 3.4 : -3.4 } const jf = Math.abs(jafD(a[0], a[1])) < 6; if (jf) o *= 1.24; const X = a[0] + mx * o, Z = a[1] + mz * o, y = gy(X, Z); if (jf) { const k = Math.sign(-o); pole(g, X, Z, mx * k, mz * k); (D.poles ||= []).push([X, Z]) } else g.lathe(X, y - .1, Z, [[.17, 0], [.17, .5], [.1, .55], [.075, 7.4], [0, 7.45]], 8, [74, 84, 84], L.PAINT); g.cyl([X, y + 6.7, Z], [a[0], y + 6.55, a[1]], .035, [74, 84, 84], L.PAINT, 5); g.cyl([a[0], y + 6.55, a[1]], [a[0], y + 5.9, a[1]], .015, DARK, L.PAINT, 3); if (a[0] > -1500 && !(jf && hash(np, 5) < .45)) { const r = Math.atan2(tx, tz); D.flags.push({ x: X, y: y + 4.9, z: Z, s: 1.2, r: Math.atan2(-mz * o, mx * o) + .5, wall: 1, mast: 1 }); if (hash(np, 3) < .5) D.flags.push({ x: X, y: y + 4.9, z: Z, s: 1.2, r: Math.atan2(-mz * o, mx * o) + Math.PI + .5, wall: 1, mast: 1 }) } }
       nx = mx; nz = mz }
     addMesh(g, false); addMesh(wires, false); g = new Geo(20000); wires = new Geo(8000)
-  });
+  }
   // платформы и навесы остановок
-  for (const q of plats) buildPlat(g, q);
+  for (const q of plats) { yield; buildPlat(g, q) }
   // зебры
   for (const [x, z, a, hw] of D.city.cross) { const t = [Math.cos(a), Math.sin(a)], n = [-t[1], t[0]]; for (let o = -hw + .4; o < hw; o += 1) { const P = (s, e) => { const X = x + t[0] * s + n[0] * e, Z = z + t[1] * s + n[1] * e; return [X, gy(X, Z) + .02, Z] }; // полоса кладётся только на асфальт: на поребрик и островок не заходит
     const on = s => [o, o + .25, o + .5].every(e => { const q = P(s, e); return curb(q[0], q[2]) > .04 }); let a = null; for (let s = -1.5; s <= 1.76; s += .25) { const v = s < 1.51 && on(s); if (v && a === null) a = s; if (!v && a !== null) { const b = s - .25; if (b - a > .45) g.quad(P(a, o + .5), P(b, o + .5), P(b, o), P(a, o), [232, 230, 224], L.PAINT); a = null } } } }

@@ -102,3 +102,5 @@ export const SKYF = `varying vec3 d;uniform vec3 sd,zen,hor,glow,cl,md;uniform f
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`;
+/** Для ранней подготовки шейдера облаков (js/post.js). */
+export const cloudPass = r => { renderer = r; if (!mat) initClouds(); return [qs, cam] };

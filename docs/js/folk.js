@@ -48,11 +48,11 @@ export const kin = o => o.ring ? [DANCE, []] : /^(pray|bow)$/.test(o.clip) ? [o.
  * Стоящие и сидящие: каждому подбирается фигура, ближайший двойник которой дальше всего. ok(o, av) запрещает неуместных.
  * Возвращает детей, которым замены не нашлось: их лучше убрать.
  */
-export function spread(S, byId, ok, r, R = 30) {
+export function* spread(S, byId, ok, r, R = 30) {
   const g = new Map(), key = (x, z) => Math.floor(x / R) * 65536 + Math.floor(z / R); for (const o of S) { const k = key(o.x, o.z); g.has(k) ? g.get(k).push(o) : g.set(k, [o]) } const near = new Map();
   const scan = o => { near.clear(); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const q of g.get(key(o.x + i * R, o.z + j * R)) || []) if (q !== o) { const d = Math.hypot(q.x - o.x, q.z - o.z); if (d < (near.get(q.av) ?? R)) near.set(q.av, d) } };
   const lone = [], put = new Map(); for (let n = 0; n < 4; n++) for (const o of S) {
-    if (o.ins || o.fix) continue; const K = kin(o); if (!K) continue; scan(o); const d0 = ok(o, o.av) ? near.get(o.av) ?? R : -99; if (d0 >= R) { if (n === 3) put.set(o, R); continue } let b = d0 + 1, v = null;
+    yield;     if (o.ins || o.fix) continue; const K = kin(o); if (!K) continue; scan(o); const d0 = ok(o, o.av) ? near.get(o.av) ?? R : -99; if (d0 >= R) { if (n === 3) put.set(o, R); continue } let b = d0 + 1, v = null;
     K.forEach((l, e) => { for (const id of l) { const a = byId[id]; if (!a || a === o.av || !ok(o, a)) continue; const q = (near.get(a) ?? R) - e * 9 + r() * .8; if (q > b) { b = q; v = a } } }); if (v) o.av = v; if (n === 3) { const d = near.get(o.av) ?? R; put.set(o, d); if (d < 6 && KIDS.includes(o.av.id) && /^(idle|talk)$/.test(o.clip) && !o.pic) { lone.push(o); const k = g.get(key(o.x, o.z)); k.splice(k.indexOf(o), 1) } }
   }
   // двойники, которых не развести: другой цвет одежды, бороды и рост

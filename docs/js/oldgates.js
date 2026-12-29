@@ -104,4 +104,4 @@ function haram() {
     const y = gy(...(p => [p[0], p[2]])(F.p(0, 0, .6))) - .05, w = 1.7, c = ogive(y + 2.9, 1.3), G = [46, 104, 74]; for (let i = 0; i < 12; i++) { const s = lerp(-w, w, i / 12), t = lerp(-w, w, (i + 1) / 12), q = [F.p(s, y, .06), F.p(t, y, .06), F.p(t, c((i + 1) / 12), .06), F.p(s, c(i / 12), .06)]; g.quad(...q, G, L.WOOD, [s, 0, t, 0, t, 4, s, 4]) } voussoirs(g, F, -w, w, c, .6, .09, y); for (const h of [.5, 1.3, 2.1, 2.9]) g.box(F.p(0, y + h, .075), F.t, F.n, w * 2, .09, .03, [30, 70, 52], L.PAINT, false); g.box(F.p(0, y, .08), F.t, F.n, .05, 4.1, .04, [24, 56, 42], L.PAINT, false); for (const s of [-.3, .3]) g.lathe(...F.p(s, y + 1.2, .12), [[.02, 0], [.05, .03], [.02, .07]], 8, [180, 150, 80], L.GOLD); n++ }
   console.log('ворот Храмовой горы', n); addMesh(g)
 }
-export function buildOldGates() { haram(); damascus(); otherGates(); viaDolorosa(); kit() }
+export function* buildOldGates() { for (const f of [haram, damascus, otherGates, viaDolorosa, kit]) { f(); yield } }

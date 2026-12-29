@@ -44,3 +44,5 @@ export function updateGI(me, all) {
   if (all || !done || Math.abs(x - done.x) + Math.abs(z - done.z) > 60) { start(x, z); part(0, 1); swap(); return }
   if (!job && (dirty || x !== done.x || z !== done.z)) { dirty = false; start(x, z) } if (job) { part(job.k++, PARTS); if (job.k === PARTS) swap() }
 }
+/** Для ранней подготовки шейдера зондов (js/post.js). */
+export const giPass = () => [qs, cam];

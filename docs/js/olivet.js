@@ -1,7 +1,7 @@
 // Масличная гора за смотровой площадкой: гостиница «Семь арок», монастыри, дома Эт-Тура, дороги, ограды и оливковые сады.
 // Контуры домов и оси дорог настоящие (Overture Maps), этажность и отделка условные.
 import { Q, D, clamp, scene } from './core.js';
-import { json } from './net.js';
+import { json, each } from './net.js';
 import { Geo, L, sign } from './geo.js';
 import { building, edgeFrame, frame, hash, inside, pick } from './city.js';
 import { archBand } from './mount.js';
@@ -68,10 +68,10 @@ export function tuneOlivet() {
   const C = ['prius', 'suv', 'sedan', 'duster', 'van', 'suv', 'sedan']; for (let i = 0; i < 10; i++) for (const [x, s] of [[1461.5, 1], [1486.5, -1]]) { const h = hash(i, x); if (h < .34) continue; D.olivePark.push({ k: pick(C, hash(x, i + 3)), x, z: 87.8 + i * 2.6 - (i > 8 ? .2 : 0), h: s * Math.PI / 2, l: 1.4, ci: h * 11 | 0 }) } 
   for (const r of R) if (r.w > 6) r.p.forEach((p, i) => { if (i % 11 === 5) { const k = nrm(r.p, i), o = r.w / 2 + .5; if (!gone(p[0], p[1])) D.city.lamps.push([p[0] + k[0] * o, p[1] + k[1] * o, Math.atan2(-k[0], -k[1]), 0]) } })
 }
-export function buildOlivet() {
+export function* buildOlivet() {
   if (!V) return; const base = D.bld.length, A = new Geo(60000), H = new Geo(120000), W = new Geo(40000); W.lod = 1; roads(A, V.R); yard(A); const ids = V.b.map((b, i) => b[0] === 'tomb' ? -1 : house(b, i));
-  V.b.forEach((b, i) => { if (b[0] === 'tomb') return tomb(A, b); if (near(b)) { building(H, ids[i]); building(W, ids[i]); if (b[0] === 'hotel' && b[3] > 1500) arcade(A, b) } else { const l = A.lod; A.lod = 1; building(A, ids[i]); A.lod = l } });
+  yield; yield* each(V.b, (b, i) => { if (b[0] === 'tomb') return tomb(A, b); if (near(b)) { building(H, ids[i]); building(W, ids[i]); if (b[0] === 'hotel' && b[3] > 1500) arcade(A, b) } else { const l = A.lod; A.lod = 1; building(A, ids[i]); A.lod = l } }, 4);
   { const b = V.b.find(b => b[0] === 'church' && b[3] > 1500), [x, z] = b ? mid(b[1]) : [0, 0]; if (b) { const y = D.gyo(x, z); A.box([x - 6, y, z + 6], [1, 0, 0], [0, 0, 1], 5, 19, 5, ST, L.DRESS); A.box([x - 6, y + 19, z + 6], [1, 0, 0], [0, 0, 1], 5.5, .4, 5.5, CAP, L.SAWN); A.lathe(x - 6, y + 19.4, z + 6, [[2.5, 0], [2.5, .8], [2, 2], [.9, 3.1], [.05, 3.7]], 16, [150, 156, 156], L.LEAD) } }
-  D.bld.length = base; const add = g => { const m = g.mesh(true); if (m) { scene.add(m); m.geometry.computeBoundingSphere() } return m }; add(A); hi = add(H); lo = add(W); if (hi) hi.visible = false; console.log('OLIVET', A.n, H.n, W.n); V = null
+  D.bld.length = base; const add = g => { const m = g.mesh(true); if (m) { scene.add(m); m.geometry.computeBoundingSphere() } return m }; yield; add(A); yield; hi = add(H); yield; lo = add(W); if (hi) hi.visible = false; console.log('OLIVET', A.n, H.n, W.n); V = null
 }
 export function updateOlivet(p) { if (!hi) return; const n = Math.hypot(p.x - EYE[0], p.z - EYE[1]) < 260; if (hi.visible !== n) { hi.visible = n; lo.visible = !n } }

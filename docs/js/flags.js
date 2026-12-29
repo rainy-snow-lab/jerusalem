@@ -1,6 +1,6 @@
 // Флаги: движение ткани рассчитано заранее (вес, упругость, порывы ветра, складки не проходят друг сквозь друга) и проигрывается по кадрам.
 import { THREE, D, U, Q, patch, gy, lerp } from './core.js';
-import { json, unz } from './net.js';
+import { json, unz, breathe } from './net.js';
 import { Geo, L, STARGLSL } from './geo.js';
 import { scatter, addMesh } from './props.js';
 import { hash } from './city.js';
@@ -8,11 +8,11 @@ import { hash } from './city.js';
 let J = null, pos, nor; const LEAN = .80, SN = Math.sin(LEAN), CS = Math.cos(LEAN);
 /** Разворачивает сжатое движение в две текстуры: положение каждой точки ткани и её наклон с глубиной складки. */
 export async function loadFlag() {
-  J = await json('data/flag.z.json'); const B = new Uint8Array(await unz(J.d));
+  J = await json('data/flag.z.json'); const B = new Uint8Array(await unz(J.d)); await breathe();
   const { nx, ny } = J, N = nx * ny, F = J.s.reduce((a, k) => a + k.L, 0), P = new Uint16Array(N * F * 4), M = new Uint8Array(N * F * 4), h = THREE.DataUtils.toHalfFloat, p = new Float32Array(N * 3); let o = 0, row = 0;
   for (const k of J.s) {
     const mu = new Int16Array(B.buffer, o, N * 3); o += N * 6; const co = new Int16Array(B.buffer, o, k.L * k.K); o += k.L * k.K * 2; const V = new Int8Array(B.buffer, o, k.K * N * 3); o += k.K * N * 3; k.row = row;
-    for (let f = 0; f < k.L; f++, row++) {
+    for (let f = 0; f < k.L; f++, row++) { await breathe();
       for (let i = 0; i < N * 3; i++) p[i] = mu[i] / 32767 * k.mu; for (let c = 0; c < k.K; c++) { const a = co[f * k.K + c] / 32767 / 127 * k.c[c], b = c * N * 3; for (let i = 0; i < N * 3; i++) p[i] += a * V[b + i] }
       for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
         const i = y * nx + x, l = (y * nx + Math.max(0, x - 1)) * 3, r = (y * nx + Math.min(nx - 1, x + 1)) * 3, d = (Math.max(0, y - 1) * nx + x) * 3, u = (Math.min(ny - 1, y + 1) * nx + x) * 3, q = i * 3, w = (row * N + i) * 4;

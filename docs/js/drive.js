@@ -1,5 +1,6 @@
 // Движение машин: у каждой своя сглаженная траектория по полосе, поэтому машина всегда едет носом вперёд и поворачивает по дуге.
 // Держит дистанцию, уступает на перекрёстках, пропускает людей и трамвай, соблюдает одностороннее движение.
+import { drain } from './net.js';
 import { D, clamp } from './core.js';
 import { crowd, railDist } from './ways.js';
 import { boxHit } from './city.js';
@@ -46,18 +47,19 @@ export function overlap(ax, az, ah, al, aw, bx, bz, bh, bl, bw) {
   return Math.abs(dx * s + dz * c) < al + bl * C + bw * S && Math.abs(dx * c - dz * s) < aw + bl * S + bw * C && Math.abs(dx * u + dz * v) < bl + al * C + aw * S && Math.abs(dx * v - dz * u) < bw + al * S + aw * C
 }
 /** Стоящие машины (Set), которые задел бы проезжающий транспорт: на полосах и на поворотах перекрёстков. На больших улицах примеряется автобус. */
-export function inTheWay(list) {
+export function* inTheWay(list) {
   if (!E) initDrive(); const GR = new Map(), r = new Set(), K = 10, kk = (i, j) => (i + 4096) * 8192 + j; for (const p of list) { const z = SIZE[p.k]; if (!z) continue; const k = kk(Math.floor(p.x / K), Math.floor(p.z / K) + 4096); if (!GR.has(k)) GR.set(k, []); GR.get(k).push([p, z[0] / 2, z[1]]) }
   const near = (x, z, R) => { const o = []; for (let i = Math.floor((x - R) / K); i <= Math.floor((x + R) / K); i++) for (let j = Math.floor((z - R) / K); j <= Math.floor((z + R) / K); j++) { const l = GR.get(kk(i, j + 4096)); if (l) o.push(...l) } return o };
   const hit = (x, z, h, l, w) => { for (const q of near(x, z, l + 3)) if (!r.has(q[0]) && overlap(x, z, h, l, w, q[0].x, q[0].z, q[0].h, q[1], q[2])) r.add(q[0]) };
   const sweep = (g, s0, s1) => { const [L, w, a] = SIZE[g.k]; for (g.s = Math.max(s0, a); g.s < s1; g.s += 1.6) { place(g); hit(g.x, g.z, g.h, L / 2, w); if (g.th !== undefined) hit(g.hx - Math.sin(g.th) * 3.1, g.hz - Math.cos(g.th) * 3.1, g.th, 3.1, w) } };
-  for (const L of laneAll()) { const m = L.p[L.p.length >> 1]; if (!near(m[0], m[1], E[L.i].len / 2 + 14).length) continue; const big = MAIN.test(E[L.i][2]), end = L.p[L.p.length - 1], J = near(end[0], end[1], 22).length;
+  for (const L of yield* laneSet()) { yield; const m = L.p[L.p.length >> 1]; if (!near(m[0], m[1], E[L.i].len / 2 + 14).length) continue; const big = MAIN.test(E[L.i][2]), end = L.p[L.p.length - 1], J = near(end[0], end[1], 22).length;
     for (const k of big ? ['van', 'bus2'] : ['van']) { const a = SIZE[k][2], c = { k, P: [], i: 0, s: 0 }; addLane(c, L); const e = c.P[c.P.length - 1][2]; if (k !== 'van' || !big) sweep(c, 0, e - a); if (!J) continue;
       for (const i of adj.get(L.to)) { if (i === L.i || k !== 'van' && !MAIN.test(E[i][2])) continue; const d = E[i][0] === L.to ? 1 : -1, o = way(i); if (o && o !== d) continue; const N = laneOf(i, d, L.side), h = dirAt(L.p, L.p.length - 1), q = dirAt(N.p, 0); if (q[0] * h[0] + q[1] * h[1] < -.35) continue; const g = { k, P: c.P.slice(), i: Math.max(0, c.P.length - 12), s: 0 }; addLane(g, N); sweep(g, e - a, Math.min(e + 26, g.P[g.P.length - 1][2] - a)) } } }
   return r
 }
 /** Все полосы, по которым ездят машины: для проверки, что они не идут сквозь дома. */
-export function laneAll() { if (!E) initDrive(); const r = []; for (const i of new Set([...adj.values()].flat())) { const o = way(i); for (const d of o ? [o] : [1, -1]) for (const s of o ? [1, -1] : [1]) r.push({ ...laneOf(i, d, s), side: s }) } return r }
+export const laneAll = () => drain(laneSet());
+function* laneSet() { if (!E) initDrive(); const r = []; for (const i of new Set([...adj.values()].flat())) { yield; const o = way(i); for (const d of o ? [o] : [1, -1]) for (const s of o ? [1, -1] : [1]) r.push({ ...laneOf(i, d, s), side: s }) } return r }
 const push = (c, x, z, rank) => { const P = c.P, q = P[P.length - 1]; if (q) { const d = Math.hypot(x - q[0], z - q[1]); if (d < .35) return; P.push([x, z, q[2] + d, 99, rank, railDist(x, z) < 2.3 ? 1 : 0]) } else P.push([x, z, 0, 99, rank, 0]) };
 const dirAt = (P, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l] };
 function addLane(c, L) {

@@ -36,8 +36,8 @@ function carve(m) {
   m.layers.disableAll(); // сама модель больше не рисуется, только её куски; видимость по-прежнему общая
 }
 /** Один раз после сборки города. */
-export function settleScene() {
-  for (const m of [...live]) { const g = m.geometry; if (g.boundingSphere.radius > 90 && g.index.count > 9000) carve(m) }
+export function* settleScene() {
+  for (const m of [...live]) { const g = m.geometry; if (g.boundingSphere.radius > 90 && g.index.count > 9000) { carve(m); yield } }
   for (const m of live) frees(m.geometry);
 }
 /** Память новых подробных домов. */

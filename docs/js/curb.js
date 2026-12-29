@@ -21,36 +21,36 @@ export function curbAt(x, z, nx, nz) {
   } return c
 }
 /** До постройки земли: подъём тротуара учитывает gy, поэтому люди, столбы и лавки встают на него сами. */
-export function initCurb() {
+export function* initCurb() {
   const C = D.city, g = D.ground, im = g.d.data, t0 = performance.now(); w = C.w; h = C.h; x0 = C.x0; z0 = C.z0; if (g.w !== w || g.h !== h) { console.log('CURB другая карта земли', g.w, g.h); return }
   R = new Float32Array(w * h); K = new Float32Array(w * h); const T = D.jafTex.image;
-  for (let k = 0, n = w * h; k < n; k++) { const r = (im[k * 4] - 128) / 24, p = (im[k * 4 + 1] - 128) / 24; R[k] = Math.min(r, -p); K[k] = D.old.o[k] > 100 ? 0 : 1 - smooth(-1.1, -.2, p) }
+  for (let k = 0, n = w * h; k < n; k++) { if (k % 65536 === 0) yield; const r = (im[k * 4] - 128) / 24, p = (im[k * 4 + 1] - 128) / 24; R[k] = Math.min(r, -p); K[k] = D.old.o[k] > 100 ? 0 : 1 - smooth(-1.1, -.2, p) }
   const box = (x, z, rad, f) => { for (let j = Math.max(0, Math.ceil(z - rad - z0 - .5)); j <= Math.min(h - 1, z + rad - z0 - .5); j++) for (let i = Math.max(0, Math.ceil(x - rad - x0 - .5)); i <= Math.min(w - 1, x + rad - x0 - .5); i++) { const k = j * w + i; K[k] = Math.min(K[k], f(i + x0 + .5 - x, j + z0 + .5 - z)) } };
   // пешеходная Яффо и рынок без бордюров
-  for (let j = 0; j < T.height; j++) for (let i = 0; i < T.width; i++) { const k = (j * T.width + i) * 4, m = T.data[k + 3]; if (!m) continue; if (m > 1.5 || Math.abs(T.data[k + 1]) < 7) box(-1520 + i * 2, -1062 + j * 2, 1.6, () => 0) }
-  for (const r of C.rails) for (let i = 0; i < r.length - 2; i += 2) { const l = Math.hypot(r[i + 2] - r[i], r[i + 3] - r[i + 1]), n = Math.ceil(l / 1.5); for (let q = 0; q <= n; q++) box(r[i] + (r[i + 2] - r[i]) * q / n, r[i + 1] + (r[i + 3] - r[i + 1]) * q / n, 4, (a, b) => smooth(2.6, 3.8, Math.hypot(a, b))) }
+  for (let j = 0; j < T.height; j++) { if (j % 32 === 0) yield; for (let i = 0; i < T.width; i++) { const k = (j * T.width + i) * 4, m = T.data[k + 3]; if (!m) continue; if (m > 1.5 || Math.abs(T.data[k + 1]) < 7) box(-1520 + i * 2, -1062 + j * 2, 1.6, () => 0) } }
+  for (const r of C.rails) for (let i = 0; i < r.length - 2; i += 2) { yield; const l = Math.hypot(r[i + 2] - r[i], r[i + 3] - r[i + 1]), n = Math.ceil(l / 1.5); for (let q = 0; q <= n; q++) box(r[i] + (r[i + 2] - r[i]) * q / n, r[i + 1] + (r[i + 3] - r[i + 1]) * q / n, 4, (a, b) => smooth(2.6, 3.8, Math.hypot(a, b))) }
   // у перехода камень утоплен почти вровень с асфальтом
   for (const [x, z, a, hw] of C.cross) { const tx = Math.cos(a), tz = Math.sin(a); box(x, z, hw + 4, (p, q) => { const s = Math.abs(p * tx + q * tz), e = Math.abs(-p * tz + q * tx); return e > hw + 3.5 ? 1 : .1 + .9 * smooth(1.4, 2.8, s) }) }
   for (const f of D.flats_ || []) box((f.x0 + f.x1) / 2, (f.z0 + f.z1) / 2, Math.max(f.x1 - f.x0, f.z1 - f.z0) / 2 + 1, (p, q) => Math.abs(p) < (f.x1 - f.x0) / 2 + 1 && Math.abs(q) < (f.z1 - f.z0) / 2 + 1 ? 0 : 1);
-  for (const s of Z) for (let i = Math.floor((Math.min(s[0], s[2]) - 14) / 16); i <= (Math.max(s[0], s[2]) + 14) / 16; i++) for (let j = Math.floor((Math.min(s[1], s[3]) - 14) / 16); j <= (Math.max(s[1], s[3]) + 14) / 16; j++) { const k = i * 8192 + j; if (!zg.has(k)) zg.set(k, []); zg.get(k).push(s) }
-  chains(); K0 = K.slice();
+  yield; for (const s of Z) for (let i = Math.floor((Math.min(s[0], s[2]) - 14) / 16); i <= (Math.max(s[0], s[2]) + 14) / 16; i++) for (let j = Math.floor((Math.min(s[1], s[3]) - 14) / 16); j <= (Math.max(s[1], s[3]) + 14) / 16; j++) { const k = i * 8192 + j; if (!zg.has(k)) zg.set(k, []); zg.get(k).push(s) }
+  yield* chains(); K0 = K.slice();
   // за камнем газон: он остаётся на своём уровне
-  for (let k = 0; k < K.length; k++) if (K[k] > 0) K[k] *= 1 - smooth(-.5, .1, (im[k * 4 + 2] - 128) / 24); D.lift = lift; D.curbAt = curbAt;
+  yield; for (let k = 0; k < K.length; k++) if (K[k] > 0) K[k] *= 1 - smooth(-.5, .1, (im[k * 4 + 2] - 128) / 24); D.lift = lift; D.curbAt = curbAt;
   console.log('CURB', cells.size, 'клеток за', Math.round(performance.now() - t0), 'мс')
 }
 /** Линии края проезжей части из карты земли, сглаженные и разбитые на камни по метру. */
-function chains() {
+function* chains() {
   const nx = new Map(), pt = new Map(), EH = (i, j) => (j * w + i) * 2, EV = (i, j) => (j * w + i) * 2 + 1;
   const P = (e, k, d) => { if (!pt.has(e)) { const t = R[k] / (R[k] - R[k + d]), i = k % w, j = (k - i) / w; pt.set(e, d === 1 ? [x0 + i + .5 + t, z0 + j + .5] : [x0 + i + .5, z0 + j + .5 + t]) } return e };
-  for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) {
+  for (let j = 0; j < h - 1; j++) { if (j % 32 === 0) yield; for (let i = 0; i < w - 1; i++) {
     const k = j * w + i, a = R[k] >= 0 ? 1 : 0, b = R[k + 1] >= 0 ? 1 : 0, c = R[k + w + 1] >= 0 ? 1 : 0, d = R[k + w] >= 0 ? 1 : 0, m = a + b * 2 + c * 4 + d * 8; if (!m || m === 15) continue;
     const t = () => P(EH(i, j), k, 1), r = () => P(EV(i + 1, j), k + 1, w), u = () => P(EH(i, j + 1), k + w, 1), l = () => P(EV(i, j), k, w), S = (p, q) => nx.set(p, q); // дорога всегда слева по ходу линии (z вниз)
     switch (m) { case 1: S(t(), l()); break; case 2: S(r(), t()); break; case 3: S(r(), l()); break; case 4: S(u(), r()); break; case 6: S(u(), t()); break; case 7: S(u(), l()); break; case 8: S(l(), u()); break; case 9: S(t(), u()); break; case 11: S(r(), u()); break; case 12: S(l(), r()); break; case 13: S(t(), r()); break; case 14: S(l(), t()); break; case 5: S(t(), l()); S(u(), r()); break; case 10: S(r(), t()); S(l(), u()); break }
-  }
+  } }
   const has = new Set(nx.values()), used = new Set(), run = s => { const o = []; let e = s; while (e !== undefined && !used.has(e)) { used.add(e); o.push(pt.get(e)); e = nx.get(e) } return [o, e === s] };
-  const L = []; for (const e of nx.keys()) if (!has.has(e)) L.push(run(e)); for (const e of nx.keys()) if (!used.has(e)) L.push(run(e));
+  const L = []; for (const e of nx.keys()) if (!has.has(e)) { L.push(run(e)); yield } for (const e of nx.keys()) if (!used.has(e)) { L.push(run(e)); yield }
   for (let [p, loop] of L) {
-    if (p.length < 5) continue; if (loop) p.push(p[0]); const n = p.length;
+    yield;     if (p.length < 5) continue; if (loop) p.push(p[0]); const n = p.length;
     for (let q = 0; q < (n < 70 ? 1 : 4); q++) { const c = p; p = c.map((v, i) => { const a = i ? c[i - 1] : loop ? c[n - 2] : v, b = i < n - 1 ? c[i + 1] : loop ? c[1] : v; return [(a[0] + 2 * v[0] + b[0]) / 4, (a[1] + 2 * v[1] + b[1]) / 4] }) }
     let len = 0; const cu = [0]; for (let i = 1; i < n; i++) cu.push(len += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); const N = Math.max(2, Math.round(len)) * 3, o = []; let i = 0;
     for (let q = 0; q <= N; q++) { const s = q * len / N; while (i < n - 2 && cu[i + 1] < s) i++; const t = clamp((s - cu[i]) / (cu[i + 1] - cu[i] || 1), 0, 1); o.push([p[i][0] + (p[i + 1][0] - p[i][0]) * t, p[i][1] + (p[i + 1][1] - p[i][1]) * t]) }

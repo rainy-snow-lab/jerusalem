@@ -91,7 +91,7 @@ const ES = (() => { const l = Math.hypot(827 - 757.6, 82.7 - 95); return [(827 -
 const wl = (x, z) => [(x - CO[0]) * WF.tx + (z - CO[1]) * WF.tz, (x - CO[0]) * WF.nx + (z - CO[1]) * WF.nz], sl = (x, z) => [(x - 757.6) * SF.tx + (z - 95) * SF.tz, (x - 757.6) * SF.nx + (z - 95) * SF.nz];
 const YS = 23.4, YT = 26, DIG = [], RU = [], own = {};
 const OPH = [[603, 100], [622, 60], [636, 62], [648, 118], [728, 105], [742, 124], [752, 176], [750, 180], [655, 196], [655, 172], [614, 172], [606, 140]], HUL = [[760, 98], [826, 86], [838, 92], [842, 140], [800, 152], [756, 160], [752, 124]], COD = [[764, 294], [772, 294], [800, 300], [806, 330], [792, 342], [774, 338], [764, 334]];
-export function tuneAntiq() {
+export function* tuneAntiq() {
   // улица у подножия Стены ровная, терраса у Южной стены и спуск под ступени
   shape(616, 652, 56, 128, (x, z, y) => { const [s, d] = wl(x, z); if (s < -8 || s > 62 || d < -6 || d > 22) return null; const k = smooth((62 - s) / 16) * smooth((s + 8) / 7) * smooth((22 - d) / 6); return lerp(y, YS, k) });
   shape(752, 842, 80, 150, (x, z, y) => { const [s, d] = sl(x, z); if (s < -2 || s > 78 || d < -6 || d > 40) return null; const t = d < 8 ? YT : YT - Math.min(d - 8, 18) / 18 * 6.6, k = smooth((78 - s) / 10) * smooth((s + 2) / 5) * smooth((40 - d) / 12); return lerp(y, t, k) });
@@ -240,7 +240,7 @@ function cityOfDavid() {
   { const x = 783.4, z = 267, y = gy(782, 270) + .02; for (let k = 0; k < 18; k++) g.box([x - 3 + k * .34, y - .1, z], X, Z, .32, .12, 5, tint(WOODC, hash(k, 1)), L.WOOD, false); for (const a of [-3, 0, 3]) for (const b of [-2.3, 2.3]) g.box([x + a, y - 4.5, z + b], X, Z, .16, 4.4, .16, IRON, L.PAINT) } rail(g, [[786.4, 264.6], [786.4, 270]], 1.05, IRON); board(g, 780.6, 264.4, 0, 'מצפה לנחל קדרון', 'Kidron Valley Lookout', 1.7);
   board(g, 760.6, 358.4, Math.PI / 2, 'נקבת חזקיהו · מעיין הגיחון', "Hezekiah's Tunnel · Gihon Spring", 1.8); addMesh(g)
 }
-export function buildAntiq() { const t = performance.now(); tiferet(); sephardic(); zion(); ophel(); cityOfDavid(); greatSynagogue(); heichal(); yeshurun(); kingDavid(); ymca(); cityHall(); mamilla(); console.log('древности', Math.round(performance.now() - t), 'мс') }
+export function* buildAntiq() { const t = performance.now(); for (const f of [tiferet, sephardic, zion, ophel, cityOfDavid, greatSynagogue, heichal, yeshurun, kingDavid, ymca, cityHall, mamilla]) { f(); yield } console.log('древности', Math.round(performance.now() - t), 'мс') }
 
 // ====================================================================== новый город: Большая синагога, Хейхал-Шломо, Йешурун, «Царь Давид», YMCA, мэрия, аллея Мамилла
 const NEW = {}, PINK = [240, 208, 176], TAN = [236, 214, 180], WHITE = [250, 245, 234];
