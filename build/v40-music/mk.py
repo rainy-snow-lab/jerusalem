@@ -2,6 +2,7 @@
 import subprocess,json,base64,numpy as np,sys,re
 SR=44100;S=sys.argv.pop(1)+'/';OUT=sys.argv.pop(1)+'/' # mk.py каталог_исходников каталог_snd [имена]
 T={ # имя: файл, начало, конец, затухание
+'uskudar':('fma/837_59_Turku_Nom_Uskudara_Gideriken.mp3',0,999,.3),'rampi':('fma/837_63_Turku_Nom_Rampi_Rampi.mp3',0,999,.3),
  'lchaim':('fma/260_18_Rozsa_has_L_chaim.mp3',9.5,138,3),'nacht':('fma/260_16_Rozsa_has_Nacht_en_gan_Eden.mp3',0,139,3),
  'golden':('fma/260_28_Rozsa_has_Goldenshteyn.mp3',2.2,134.6,.3),'asmar':('fma/837_61_Turku_Nom_Mastoom_Mastoom_Asmar_Asmar.mp3',0,240.2,.3),
  'doulab':('fma/30_7_Zikrayat_Doulab_Nahawand_Murassaa.mp3',.45,205,5),'dror':('dl/Dror_Yikra_Georgia_Style.ogg',0,999,.3),'damari':('dl/Truth_God_Your_Name.ogg',0,999,.5)}

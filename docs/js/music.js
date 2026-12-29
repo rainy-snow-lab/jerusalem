@@ -3,24 +3,18 @@ import { THREE, D, Q, patch, scene, gy } from './core.js';
 import { railDist, clearAt, block } from './ways.js';
 export const PLAY = ['violin', 'clar', 'acc', 'guitar', 'oud', 'darb'];
 export const TRACKS = {
+  uskudar: { n: 'Ускюдар', a: 'Turku', s: 197.5 }, rampi: { n: 'Рампи рампи', a: 'Turku', s: 240.6 },
   asmar: { n: 'Мастум мастум, Асмар асмар', a: 'Turku', s: 245 }, doulab: { n: 'Дулаб нахаванд, Мурассаа', a: 'Zikrayat, живая запись', s: 209.3 },
-  lchaim: { n: 'Лехаим', a: 'Madárka, живая запись', s: 133.3 }, nacht: { n: 'Ночь в раю', a: 'Madárka, живая запись', s: 143.8 }, golden: { n: 'Гольденштейн', a: 'Madárka', s: 137.2 },
+  lchaim: { n: 'Лехаим', a: 'Madárka, живая запись', s: 133.3 }, nacht: { n: 'Ночь в раю', a: 'Madárka, живая запись', s: 143.8 },
   anthem: { n: 'Атиква, военный оркестр', a: 'оркестр ВМС США', s: 74.1 }
 };
-/** Песни, которые нельзя положить в игру: играет сам YouTube, ролики с каналов исполнителей и правообладателей. */
-export const HITS = { miz: [
-  ['7PE611GuMAk', 'Омер Адам', 'Бен 32'], ['dFqAtitDNvs', 'Омер Адам и Одея', 'Цамуд цамуд'], ['7QkhkMRWb28', 'Сарит Хадад', 'Меахелет леха'], ['dMaUNdXs6-w', 'Моше Перец', 'Карамела'],
-  ['j7epQOXchJQ', 'Эден Бен Закен', 'Йелед месукан'], ['VD9F_7N_MbI', 'Пеэр Таси', 'Дерех ха-шалом'], ['8fpFQQ3Xlmw', 'Лиор Наркис и Итай Леви', 'Месибат раваким'], ['Iuq-ejMRqZw', 'Одея', 'Ха-рав шели омер'],
-  ['2nbhMjNlffM', 'Хаим Моше', 'Линда'], ['SMl6FCtdXFc', 'Зоар Аргов', 'Ха-перах бе-гани']], pop: [
-  ['X85bjpqB21A', 'Офра Хаза', 'Ерушалаим шель захав'], ['J3hjL_n4pPU', 'Статик и Бен Эль, Ноа Кирель и другие', 'Суперстар'], ['CziHrYYSyPc', 'Нета', 'Toy'], ['XwPEtD0_mx4', 'Ноа Кирель', 'Unicorn'], ['80GtXgCSYJw', 'Ханан Бен Ари', 'Википедия'],
-  ['Y30pfWIQfoo', 'Ишай Рибо', 'Лашув ха-байта'], ['kmW2yAYhMmM', 'Проект Идана Райхеля', 'Ми-маамаким']] };
 // где играют: точка, куда поставить ближе всего, состав [инструмент, фигура, вправо, вперёд], мелодии по очереди
 export const BANDS = [
   { k: 'zion', x: -775, z: -592, who: [['clar', 'dati1', .95, .1], ['violin', 'haredi2', 0, -.15], ['guitar', 'rabbi3', -1.0, .05]], tr: ['lchaim', 'nacht'], v: 1.5, ls: 9 },
-  { k: 'center', x: -930, z: -700, who: [['violin', 'dati2', .55, 0], ['violin', 'rabbi1', -.6, 0]], tr: ['golden', 'nacht'], v: 1, ls: 7 },
-  { k: 'mahane', x: -1225, z: -830, who: [['guitar', 'dati3', .55, 0], ['darb', 'local5', -.6, .05]], tr: ['asmar', 'doulab'], v: 1.1, ls: 6 },
-  { k: 'safra', x: -480, z: -405, who: [['guitar', 'local2', .5, 0], ['clar', 'fem1', -.55, .05]], tr: ['golden', 'lchaim'], v: .8, ls: 5 },
-  { k: 'jaffa', x: -44, z: 12, who: [['oud', 'local4', .55, 0], ['darb', 'arab1', -.6, .05]], tr: ['doulab', 'asmar'], v: 1.1, ls: 5 }];
+  { k: 'center', x: -930, z: -700, who: [['violin', 'dati2', .55, 0], ['violin', 'rabbi1', -.6, 0]], tr: ['rampi', 'asmar'], v: 1, ls: 7 },
+  { k: 'mahane', x: -1225, z: -830, who: [['guitar', 'dati3', .55, 0], ['darb', 'local5', -.6, .05]], tr: ['asmar', 'uskudar'], v: 1.1, ls: 6 },
+  { k: 'safra', x: -480, z: -405, who: [['guitar', 'local2', .5, 0], ['clar', 'fem1', -.55, .05]], tr: ['uskudar', 'lchaim'], v: .8, ls: 5 },
+  { k: 'jaffa', x: -44, z: 12, who: [['oud', 'local4', .55, 0], ['darb', 'arab1', -.6, .05]], tr: ['doulab', 'rampi'], v: 1.1, ls: 5 }];
 export const MUS = new Set(BANDS.flatMap(b => b.who.map(w => w[1])));
 /** Кадры инструмента для одной фигуры: место привязано к кости, кисть правой руки нужна смычку, левой мехам. */
 export function playFrames(C, sx, at) {
