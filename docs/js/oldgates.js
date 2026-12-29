@@ -1,4 +1,4 @@
-// Ворота Старого города, площадь у Дамасских ворот, арка Ecce Homo, остановки Крестного пути, менора на площади Хурвы. Всё по картам и снимкам.
+// Ворота Старого города, площадь у Дамасских ворот, арка Ecce Homo, остановки Крестного пути. Всё по картам и снимкам.
 import { D, gy, lerp, clamp } from './core.js';
 import { Geo, L, sign } from './geo.js';
 import { wall, ray, hash, frame, crenel, cap, IRON, DARK } from './city.js';
@@ -89,14 +89,6 @@ function viaDolorosa() {
   { const s = onStreet(527, -394), S = []; for (let i = -2; i <= 2; i++) { const x = s.x + s.t[0] * i * .55, z = s.z + s.t[1] * i * .55, m = [-s.t[1], s.t[0]], R = ray(x, z, ...m, 7), Lq = ray(x, z, -m[0], -m[1], 7); if (R === null || Lq === null) continue; S.push({ x, z, s: i, t: s.t, n: m, Rd: R + .15, Ld: Lq + .15 }) } if (S.length > 2) { const w = S[0].Rd + S[0].Ld; vaultRun(g, S, { sp: 3.6, rise: Math.min(3.2, w * .46), top: 3.6 + Math.min(3.2, w * .46) + 3.1, flat: 1, win: 1, in: L.DRESS, lay: L.OLD, N: 16 }); console.log('Ecce Homo ширина', w.toFixed(1)) } else console.log('Ecce Homo: стен нет', S.length) }
   console.log('остановок Крестного пути', n); addMesh(g)
 }
-/** Золотая менора под стеклом и каменные площадки на площади Хурвы. */
-function hurva() {
-  const g = new Geo(8000), x = 372, z = 156, y = gy(x, z), G = [226, 178, 78]; g.lathe(x, y - .2, z, [[2.7, 0], [2.7, .42], [2.3, .42], [2.3, .62], [0, .62]], 8, [226, 220, 206], L.SAWN); g.lathe(x, y + .42, z, [[.9, 0], [.9, .28], [.6, .28], [.6, .55], [.3, .6], [.1, .8]], 6, G, L.GOLD); g.cyl([x, y + 1.1, z], [x, y + 2.9, z], .055, G, L.GOLD, 10);
-  for (let k = 1; k <= 3; k++) { const R = k * .3, n = 12; for (let i = 0; i < n; i++) { const a = Math.PI * (1 + i / n), b = Math.PI * (1 + (i + 1) / n); g.cyl([x + Math.cos(a) * R, y + 2.75 + Math.sin(a) * R * 1.25, z], [x + Math.cos(b) * R, y + 2.75 + Math.sin(b) * R * 1.25, z], .035, G, L.GOLD, 8) } for (const s of [-1, 1]) g.lathe(x + s * R, y + 2.72, z, [[.035, 0], [.085, .08], [.05, .12], [.09, .2], [.02, .24]], 10, G, L.GOLD) } g.lathe(x, y + 2.72, z, [[.035, 0], [.085, .08], [.05, .12], [.09, .2], [.02, .24]], 10, G, L.GOLD);
-  for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * 6.2832, p = [x + Math.cos(a) * 1.75, z + Math.sin(a) * 1.75]; g.cyl([p[0], y + .4, p[1]], [p[0], y + 3.4, p[1]], .03, STEEL, L.LEAD, 6) } g.lathe(x, y + 3.4, z, [[1.95, 0], [1.95, .1], [1.2, .42], [0, .5]], 16, [206, 222, 224], L.PAINT); g.lathe(x, y + 3.38, z, [[0, .02], [1.95, 0]], 16, [150, 164, 168], L.PAINT);
-  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832, b = (i + 1) / 16 * 6.2832; wall(x + Math.cos(a) * 2.6, z + Math.sin(a) * 2.6, x + Math.cos(b) * 2.6, z + Math.sin(b) * 2.6) }
-  addMesh(g)
-}
 /** Жёлтые гидранты, столбики и зелёные ящики у стен улиц. */
 function kit() {
   const g = new Geo(16000), Y = [232, 190, 40]; let n = 0; D.city.edges.forEach((e, i) => { if (!e[4] || e[5] || e[3] < 1.3) return; const p = e[6]; let s = hash(i, 81) * 60; for (let j = 0; j < p.length - 2; j += 2) { const dx = p[j + 2] - p[j], dz = p[j + 3] - p[j + 1], l = Math.hypot(dx, dz); if (l < .5) continue; while (s < l) { const x = p[j] + dx * s / l, z = p[j + 1] + dz * s / l, h = hash(i, j, s | 0), q = h < .5 ? 1 : -1, F = z > -540 && !(x > 528 && z > -40 && z < 200) ? onWall(x, z, -dz / l * q, dx / l * q, 5) : null; s += 26 + h * 50; if (!F) continue; const a = F.p(0, 0, .22), y = gy(a[0], a[2]), k = hash(i, j, 82); n++;
@@ -112,4 +104,4 @@ function haram() {
     const y = gy(...(p => [p[0], p[2]])(F.p(0, 0, .6))) - .05, w = 1.7, c = ogive(y + 2.9, 1.3), G = [46, 104, 74]; for (let i = 0; i < 12; i++) { const s = lerp(-w, w, i / 12), t = lerp(-w, w, (i + 1) / 12), q = [F.p(s, y, .06), F.p(t, y, .06), F.p(t, c((i + 1) / 12), .06), F.p(s, c(i / 12), .06)]; g.quad(...q, G, L.WOOD, [s, 0, t, 0, t, 4, s, 4]) } voussoirs(g, F, -w, w, c, .6, .09, y); for (const h of [.5, 1.3, 2.1, 2.9]) g.box(F.p(0, y + h, .075), F.t, F.n, w * 2, .09, .03, [30, 70, 52], L.PAINT, false); g.box(F.p(0, y, .08), F.t, F.n, .05, 4.1, .04, [24, 56, 42], L.PAINT, false); for (const s of [-.3, .3]) g.lathe(...F.p(s, y + 1.2, .12), [[.02, 0], [.05, .03], [.02, .07]], 8, [180, 150, 80], L.GOLD); n++ }
   console.log('ворот Храмовой горы', n); addMesh(g)
 }
-export function buildOldGates() { haram(); damascus(); otherGates(); viaDolorosa(); hurva(); kit() }
+export function buildOldGates() { haram(); damascus(); otherGates(); viaDolorosa(); kit() }

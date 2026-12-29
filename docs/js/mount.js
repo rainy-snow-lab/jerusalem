@@ -77,6 +77,5 @@ export function buildMount() {
   gardens(g, V); platform(g, V.up); for (const o of arcs) arcade(g, o); for (const [x, z, r] of DOMES) kiosk(g, x, z, r, x > 652 && x < 790 && z > -245 && z < -85 ? UP : LO); addMesh(g);
   g = new Geo(40000); domeOfRock(g); aqsa(g, V.aq); golden(g);
   for (const [x, z] of [[616, -76], [663, 89], [566, -372], [740, -380]]) { for (let k = 0; k < 30; k++) { const a = k / 30 * 6.2832; (D.hl ||= []).push([x + Math.cos(a) * 2.75, LO + 26.7, z + Math.sin(a) * 2.75, 150, 255, 170, .26, 6]) } g.box([x, LO - 2, z], X1, Z1, 5, 17, 5, ST, L.DRESS); g.box([x, LO + 15, z], X1, Z1, 5.5, .4, 5.5, CAP, L.SAWN); g.lathe(x, LO + 15.4, z, [[2, 0], [2, 9], [2.9, 10], [2.9, 11], [2.75, 11], [2.75, 10.2], [1.6, 10.2], [1.6, 15], [2, 15.4], [1.7, 17], [.8, 18.8], [.05, 19.6]], 14, ST, L.DRESS); g.lathe(x, LO + 34.8, z, [[.12, 0], [.05, 1], [.16, 1.4], [.02, 2.2]], 6, W, L.GOLD) }
-  { const x = 729, z = -27; g.lathe(x, LO, z, [[6.4, 0], [6.4, .3], [5.6, .3], [5.6, 1.1], [5.2, 1.1], [5.2, .7], [.6, .7], [.5, 1.6], [1.3, 1.9], [.1, 1.9]], 24, ST, L.SAWN) } // фонтан Эль-Кас
   addMesh(g)
 }
