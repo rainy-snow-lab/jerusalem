@@ -31,7 +31,7 @@ import { shove } from './ways.js';
 import { tuneMill, buildMill, updateMill } from './mill.js';
 import { loadVale, tuneVale, buildVale } from './vale.js';
 import { tuneMount, buildMount } from './mount.js';
-import { bakeGlow, syncGlow } from './glow.js';
+import { bakeGlow, syncGlow } from './houses.js';
 import { tuneOlives, buildOlives, clampOlives, atOlives } from './olives.js';
 import { loadOlivet, tuneOlivet, buildOlivet, updateOlivet } from './olivet.js';
 import { buildFlora } from './flora.js';

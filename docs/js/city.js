@@ -10,7 +10,7 @@ import { Geo, L, W, cityMat, TEXU, sign, street, photo, photoAt, POMF } from './
 import { VALE, valeU } from './vale.js';
 import { bar, addBar, barSigns, jewish, shutter, candles } from './shabbat.js';
 import { mezuzah, pashkevil } from './signs.js';
-import { garment, scarf, pile } from './cloth.js';
+import { garment, scarf, pile } from './houses.js';
 import { isNew, plan, rowOps, newWin, entry, dress } from './houses.js';
 const S255 = (r, g, b) => [r * 255, g * 255, b * 255], hash = (a, b = 0, c = 0) => { let t = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return t - Math.floor(t) };
 const hex = h => [h >> 16 & 255, h >> 8 & 255, h & 255];
