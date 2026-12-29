@@ -1,0 +1,1 @@
+(()=>{const o=[];G.D.bld.forEach((e,i)=>{const f=e[8];for(let j=0;j<f.length;j+=2)if(f[j]>3850&&f[j]<4850&&f[j+1]>2050&&f[j+1]<3000){o.push([i,e]);break}});return {b:o,arches:G.D.arches?.length,e:G.D.city.edges.length}})()

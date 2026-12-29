@@ -15,7 +15,7 @@ import { tramsOff, buildTrams, updateTrams, trams, setBell, setSay, setYou, walk
 import * as Li from './life.js';
 import { buildStreet, streetNear } from './street.js';
 import { buildTrees, treesNear } from './trees.js';
-import { loadFill, tuneFill, fillCars, buildFill } from './fill.js';
+import { loadFill, tuneFill, fillCars, buildFill, openSquares } from './fill.js';
 import { tuneJaffa } from './jaffa.js';
 import { tuneFacades } from './jfac.js';
 import { tuneSundial, buildSundial } from './sundial.js';
@@ -75,7 +75,7 @@ async function boot() {
   const img = async (u, ch) => { const b = await bitmap(u, { premultiplyAlpha: 'none' }), c = document.createElement('canvas'); c.width = b.width; c.height = b.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); const d = x.getImageData(0, 0, c.width, c.height); if (ch) { const o = new Uint8Array(c.width * c.height); for (let i = 0; i < o.length; i++) o[i] = d.data[i * 4]; return { o, w: c.width, h: c.height } } return { d, c, w: c.width, h: c.height } };
   const J = json, B = bz;
   const [city, bld, ter, far, li, he, gr, ol] = await Promise.all([jz('data/city'), jz('data/buildings'), B('data/terrain'), loadAround(), img('data/light.webp'), img('data/height.webp', 1), img('data/ground.webp'), img('data/old.webp', 1), loadVale(), loadOlivet(), bz('data/walk').then(b => { const w = new Uint8Array(b), W = 2550; D.walk = (x, z) => { const i = Math.floor(x) + 1560, j = Math.floor(z) + 1120; if (i < 0 || j < 0 || i >= W || j >= 1850) return false; const k = j * W + i; return (w[k >> 3] >> (k & 7) & 1) === 1 } }), loadFill(), document.fonts?.load('700 40px Heebo', 'שלום'), document.fonts?.load('400 40px "Suez One"', 'שלום'), document.fonts?.load('900 40px Rubik', 'שלום'), document.fonts?.load('700 40px "Frank Ruhl Libre"', 'שלום'), document.fonts?.load('400 40px "Secular One"', 'שלום'), document.fonts?.load('700 40px Cairo', 'سوق')].map(p => Promise.resolve(p)));
-  Object.assign(D, { city, bld, flags: [], bunting: [], pots: [], tw: city.w / 4 + 1, th: city.h / 4 + 1 }); const tu = new Uint16Array(ter); D.terr = new Float32Array(tu.length); for (let i = 0; i < tu.length; i++) D.terr[i] = tu[i] / 100 - 100;
+  Object.assign(D, { city, bld, flags: [], bunting: [], pots: [], tw: city.w / 4 + 1, th: city.h / 4 + 1 }); openSquares(); const tu = new Uint16Array(ter); D.terr = new Float32Array(tu.length); for (let i = 0; i < tu.length; i++) D.terr[i] = tu[i] / 100 - 100;
   U.uWorld.value.set(city.x0, city.z0, city.w, city.h); const tex = (o, f) => { const t = new THREE.DataTexture(o.d ? new Uint8Array(o.d.data.buffer) : o.o, o.w, o.h, f || THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; if (f) t.unpackAlignment = 1; t.needsUpdate = true; return t }; U.uLight.value = tex(li); U.uOld.value = tex(ol, THREE.RedFormat); D.gndTex = tex(gr); D.ground = gr; D.lightImg = li; D.old = ol;
   { const h = new Uint16Array(tu.length); for (let i = 0; i < h.length; i++) h[i] = THREE.DataUtils.toHalfFloat(D.terr[i]); const t = new THREE.DataTexture(h, D.tw, D.th, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; U.uGround.value = t }
   D.height = new Float32Array(city.w * city.h); D.base1 = new Float32Array(city.w * city.h); for (let z = 0; z < city.h; z++) for (let x = 0; x < city.w; x++) { const i = z * city.w + x; D.height[i] = he.o[i] / 3; D.base1[i] = gy(city.x0 + x + .5, city.z0 + z + .5) }
