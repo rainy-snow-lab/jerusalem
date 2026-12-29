@@ -407,3 +407,10 @@ export const STREETS = [
 ["Живое фото «Настоящая улица Яффо», 53 снимка, 2018", "richlv (Mapillary)", "CC BY-SA 4.0", "https://www.mapillary.com/app/?pKey=2039700989505347", "https://creativecommons.org/licenses/by-sa/4.0/"],
 ["Живое фото «Настоящий рынок Махане-Иегуда», 31 снимок, 2018", "richlv (Mapillary)", "CC BY-SA 4.0", "https://www.mapillary.com/app/?pKey=1158796081288224", "https://creativecommons.org/licenses/by-sa/4.0/"]
 ];
+
+// Музыка: живые записи с открытыми лицензиями; обрезаны, выровнены по громкости, в конец добавлены аплодисменты. Обработанные записи доступны на тех же условиях.
+export const MUSIC = [["Музыка: Mastoom Mastoom, Asmar Asmar", "Turku, Nomads of the Silk Road", "CC BY 4.0", "https://freemusicarchive.org/music/Turku_Nomads_of_the_Silk_Road/Alleys_of_Istanbul/Mastoom_Mastoom___Asmar_AsmarMP3", "https://creativecommons.org/licenses/by/4.0/"],
+["Музыка: Doulab Nahawand, Murassaa", "Zikrayat", "CC BY-NC-SA 3.0", "https://freemusicarchive.org/music/Zikrayat/Zikrayat_Live_on_WFMU_from_the_2009_Golden_Festival_in_NYC/Doulab_Nahawand_Murassaa", "https://creativecommons.org/licenses/by-nc-sa/3.0/"],
+["Музыка: L'chaim", "Rozsa has become... Madárka", "CC BY-NC-SA 3.0", "https://freemusicarchive.org/music/Szelrozsa/Live_at_the_2011_Golden_Festival_Szelrozsa/Szelrozsa_-_05_-_Lchaim", "https://creativecommons.org/licenses/by-nc-sa/3.0/"],
+["Музыка: Nacht en gan Eden", "Rozsa has become... Madárka", "CC BY-NC-SA 3.0", "https://freemusicarchive.org/music/Szelrozsa/Live_at_the_2011_Golden_Festival_Szelrozsa/Szelrozsa_-_06_-_Nacht_en_gan_Eden", "https://creativecommons.org/licenses/by-nc-sa/3.0/"],
+["Музыка: Goldenshteyn", "Rozsa has become... Madárka", "CC BY-NC-SA 3.0", "https://freemusicarchive.org/music/Szelrozsa/Szelrozsa_mp3s/chusidlbb", "https://creativecommons.org/licenses/by-nc-sa/3.0/"]];
