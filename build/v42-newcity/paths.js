@@ -1,0 +1,3 @@
+const C=await import('./js/city.js');const {D}=await import('./js/core.js');const p={x:0,z:0},out=[];
+D.city.edges.forEach((e,i)=>{const q=e[6];const near=[[-250,-70,215],[-1040,90,70],[-1158,-119,60],[-550,262,75],[-366,-440,70]].some(([a,b,r])=>q.some((v,k)=>k%2===0&&Math.hypot(v-a,q[k+1]-b)<r));if(!near)return;let o=0,n=0,f=null;for(let j=0;j<q.length-2;j+=2){const l=Math.hypot(q[j+2]-q[j],q[j+3]-q[j+1]);for(let s=0;s<l;s+=.5){n++;p.x=q[j]+(q[j+2]-q[j])*s/l;p.z=q[j+1]+(q[j+3]-q[j+1])*s/l;const x=p.x,z=p.z;if(C.collide(p,.25)>0){o++;f=[Math.round(x),Math.round(z)]}}}if(o>3)out.push([i,e[2],o,n,f])});
+return out
