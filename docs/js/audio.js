@@ -18,6 +18,7 @@ export function startAudio() {
 }
 async function load() {
   try { const j = await (await fetch('snd/s.b64.json')).json(); await Promise.all(Object.entries(j).map(async ([k, v]) => { const s = atob(v.d), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); const b = await A.decodeAudioData(u.buffer); b.l = v.l; B[k] = b })) } catch (e) { console.warn('звук', e); return }
+  cutSteps();
   for (const k of ['market', 'crowd', 'street', 'birds', 'night', 'rain']) { const g = bed[k] = G(0); g.connect(inside); for (const p of [-1, 1]) { const s = src(k), n = A.createStereoPanner(); n.pan.value = p * .75; s.connect(n).connect(g); s.start(0, B[k].l[0] + (p > 0 ? (B[k].l[1] - B[k].l[0]) * .47 : 0)) } }
   for (const k of ['trin', 'tridle']) if (B[k]) { const g = bed[k] = G(0), s = bed[k + 's'] = src(k); g.connect(master); s.connect(g); s.start(0, B[k].l[0]) }
   B.ok = true
@@ -101,10 +102,22 @@ function bands(c) {
 /** Включает мелодию для слушателя без места в городе. k: имя из TRACKS или файл человека. */
 export async function play(k, buf, ended) { quiet(); if (!A) startAudio(); const my = radio = { k }; stopBands(); BANDS.forEach(b => b.want = null); const u = buf ? await A.decodeAudioData(buf).catch(() => null) : await track(k); if (radio !== my) return false; if (!u) { radio = null; return false } trim(); const s = A.createBufferSource(), g = G(0); s.buffer = u; s.connect(g).connect(master); to(g.gain, .34, .3); s.start(); my.s = s; my.g = g; s.onended = () => { if (radio === my) { radio = null; ended?.(k) } }; return true }
 export function quiet() { const r = radio; radio = null; if (r?.s) { to(r.g.gain, 0, .2); r.s.stop(A.currentTime + 1) } }
-let ls = -1; export function step(o = {}) {
-  if (!A) return; const t = A.currentTime, g = G((o.run ? .55 : .36) * rnd(.8, 1.1)); g.connect(master); const w = G(.8); g.connect(w).connect(wet);
-  if (B.ok) { const k = o.stone ? 'stone' : 'soft', n = o.stone ? 5 : 6; let i = Math.random() * n | 0; if (i === ls) i = (i + 1) % n; ls = i; const s = src(k + i); s.playbackRate.value = rnd(.9, 1.08); s.connect(g); s.start(t) } else { const s = A.createBufferSource(), f = A.createBiquadFilter(), e = G(0); s.buffer = B.wh; f.type = 'bandpass'; f.frequency.value = rnd(700, 1200); e.gain.setValueAtTime(.2, t); e.gain.exponentialRampToValueAtTime(.0005, t + .09); s.connect(f).connect(e).connect(g); s.start(t, Math.random(), .1) }
-  if (o.wet) { const s = A.createBufferSource(), f = A.createBiquadFilter(), e = G(0); s.buffer = B.wh; f.type = 'bandpass'; f.Q.value = .8; f.frequency.setValueAtTime(rnd(1800, 2800), t); f.frequency.exponentialRampToValueAtTime(900, t + .16); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(.16, t + .02); e.gain.exponentialRampToValueAtTime(.0005, t + .2); s.connect(f).connect(e).connect(g); s.start(t, Math.random(), .22) }
+/* Шаги. Каблук и носок одного шага берутся из записей ударов подошвы: из каждой вырезан только первый чистый удар, чтобы в шаг не попадал обрывок следующего.
+   lp — глухость подошвы на этом покрытии, v — громкость, toe — сила носка, grit — песок под подошвой, echo — отклик стен. */
+const FLOOR = { stone: { set: 'heel', lp: 5200, v: .55, toe: .34, grit: .030, echo: .34 }, pave: { set: 'heel', lp: 3600, v: .46, toe: .34, grit: .026, echo: .26 }, road: { set: 'heel', lp: 1900, v: .45, toe: .42, grit: .040, echo: .12 }, tram: { set: 'heel', lp: 1000, v: .40, toe: .40, grit: 0, echo: 0 }, grass: { set: 'rustle', lp: 3000, v: .24, toe: 0, grit: 0, echo: .04 }, earth: { set: 'rustle', lp: 1700, v: .30, toe: 0, grit: .045, echo: .06 } };
+const SET = {}; function cutSteps() {
+  const cut = (k, len) => { const b = B[k], a = b.getChannelData(0), r = b.sampleRate; let i = 0; while (i < a.length && Math.abs(a[i]) < .03) i++; i = Math.max(0, i - r * .002 | 0); const n = Math.min(a.length - i, r * len | 0), o = A.createBuffer(1, n, r), d = o.getChannelData(0); let e = 0; for (let q = 0; q < n; q++) { d[q] = a[i + q] * Math.min(1, q / (r * .001)) * Math.min(1, (1 - q / n) * 1.6); e += d[q] * d[q] } const g = .055 / Math.sqrt(e / (r * .1)); for (let q = 0; q < n; q++) d[q] *= Math.min(g, 1.6); return o };
+  SET.heel = [0, 1, 2, 3, 4].map(i => cut('stone' + i, i < 2 ? .16 : .085)); SET.rustle = [1, 2, 4, 5].map(i => cut('soft' + i, .3))
+}
+const used = {}, pick = k => { const l = SET[k]; let i = Math.random() * l.length | 0; if (i === used[k]) i = (i + 1) % l.length; used[k] = i; return l[i] }; let foot = 1;
+/** Один шаг. floor: ключ из FLOOR, sp: скорость, м/с, wet: лужи. */
+export function step(o = {}) {
+  if (!A || A.state !== 'running') return; const F = FLOOR[o.floor] || FLOOR.stone, t = A.currentTime + .004, run = clamp(((o.sp || 2) - 2.6) / 2.6, 0, 1), soft = clamp((o.sp || 2) / 2, .55, 1); foot = -foot; const out = G(F.v * soft * (1 + .45 * run) * rnd(.82, 1.1)), pan = A.createStereoPanner(); pan.pan.value = foot * .09; out.connect(pan).connect(master); if (F.echo) { const w = G(F.echo); pan.connect(w).connect(wet) }
+  const hit = (b, at, v, lp, r) => { const s = A.createBufferSource(), f = A.createBiquadFilter(), g = G(v); s.buffer = b; s.playbackRate.value = r; f.type = 'lowpass'; f.frequency.value = lp; f.Q.value = .4; s.connect(f).connect(g).connect(out); s.start(at) };
+  const hiss = (at, len, fr, v) => { const s = A.createBufferSource(), f = A.createBiquadFilter(), e = G(0); s.buffer = B.wh; f.type = 'bandpass'; f.Q.value = .7; f.frequency.value = fr; e.gain.setValueAtTime(0, at); e.gain.linearRampToValueAtTime(v, at + len * .3); e.gain.exponentialRampToValueAtTime(.0004, at + len); s.connect(f).connect(e).connect(out); s.start(at, Math.random() * 1.5, len + .02) };
+  const roll = (.105 - .055 * run) * rnd(.88, 1.12), tone = foot > 0 ? 1 : .965; /* от каблука до носка; правая и левая нога звучат чуть по-разному */
+  if (B.ok && SET.heel) { hit(pick(F.set), t, 1, F.lp * rnd(.85, 1.15) * (1 + .3 * run), tone * rnd(.95, 1.05) * (1 - .06 * run)); if (F.toe) hit(pick(F.set), t + roll, F.toe * rnd(.7, 1.2) * (1 - .5 * run), F.lp * .55, tone * rnd(1.08, 1.2)) } else hiss(t, .09, rnd(700, 1200), .2);
+  if (F.grit) hiss(t + .02, roll + rnd(.03, .07), rnd(2600, 4200), F.grit * rnd(.3, 1.3)); if (o.wet) hiss(t + .01, .2, rnd(1500, 2400), .14)
 }
 /** Колокол трамвая: запись звонка настоящего вагона, перед отправлением два удара. */
 export function tramBell(v = .6, T) { if (!B.ok || !T) return; const at = T.ride ? 1.5 : 1; emit('trbell', T.fx, T.fy + 1, T.fz, Math.min(1.4, v * 1.5 * at), 11, { send: .7 }); if (v > .5) emit('trbell', T.fx, T.fy + 1, T.fz, v * 1.3 * at, 11, { send: .7, delay: .42 }) }
