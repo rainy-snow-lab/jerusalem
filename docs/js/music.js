@@ -14,7 +14,7 @@ export const BANDS = [
   { k: 'center', x: -930, z: -700, who: [['violin', 'dati2', .55, 0], ['violin', 'rabbi1', -.6, 0]], tr: ['rampi', 'asmar'], v: 1, ls: 7 },
   { k: 'mahane', x: -1225, z: -830, who: [['guitar', 'dati3', .55, 0], ['darb', 'local5', -.6, .05]], tr: ['asmar', 'uskudar'], v: 1.1, ls: 6 },
   { k: 'safra', x: -480, z: -405, who: [['guitar', 'local2', .5, 0], ['clar', 'fem1', -.55, .05]], tr: ['uskudar', 'lchaim'], v: .8, ls: 5 },
-  { k: 'jaffa', x: -44, z: 12, who: [['oud', 'local4', .55, 0], ['darb', 'arab1', -.6, .05]], tr: ['doulab', 'rampi'], v: 1.1, ls: 5 }];
+  { k: 'jaffa', x: -44, z: 12, who: [['oud', 'local4', .55, 0], ['darb', 'yem2', -.6, .05]], tr: ['doulab', 'rampi'], v: 1.1, ls: 5 }];
 export const MUS = new Set(BANDS.flatMap(b => b.who.map(w => w[1])));
 /** Кадры инструмента для одной фигуры: место привязано к кости, кисть правой руки нужна смычку, левой мехам. */
 export function playFrames(C, sx, at) {

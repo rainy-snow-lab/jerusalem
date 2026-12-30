@@ -19,10 +19,19 @@ export const DEF=[
  ['male-adult-17','m',{w:'cour'},'cour1'],
  ['delivery-male-01','m',{w:'sell'},'sell1'],['male-adult-13','m',{head:'business-male-07',w:'sell'},'sell2'],
  ['male-adult-21','m',{w:'arab'},'arab4'],['female-adult-06','f',{w:'arab'},'arab5'],
- ['male-adult-07','m',{w:'tour'},'pil1'],['female-adult-05','f',{w:'tour'},'pil2'],['male-adult-05','m',{w:'tour'},'gid1']];
+ ['male-adult-07','m',{w:'tour'},'pil1'],['female-adult-05','f',{w:'tour'},'pil2'],['male-adult-05','m',{w:'tour'},'gid1'],
+ // йеменские евреи: длинные тонкие пейсы (симаним), высокая чёрная кипа с вышитой лентой
+ ['business-male-04','m',{head:'business-male-07',w:'rabbi'},'yem1'],['male-adult-14','m',{head:'business-male-06',w:'dati'},'yem2'],
+ ['male-adult-19','m',{w:'arab'},'arab1']]; // с 30.12.2026 седой старик: куфии остались только у пожилых в Мусульманском квартале
 const YC={c:'#f2c21b',k:'twill'},APR={c:'#1f3b2c',k:'twill'};
 const veilB={yf:.150,y1:.075,alpha:.80};
+const brown=(k)=>(x,y,r,g,b)=>r>g*1.12&&r>40?[r*k[0],g*k[1],b*k[2]]:null;
 export const G15={
+ yem1:{age:1,kip:{yem:1,c:'#17161a',d:'#c9a24a',e:'#9a7fae',size:1.12,back:.20,th:.010,tall:.016,n:14},beard:{chin:.072,cheek:.012,side:.6,n:480,puff:.03,mus:.013},bc:'#d6d1c6',payot:{L:.155,r:.0048,turns:6.5},specs:{},
+  hdye:brown([.86,.79,.71]),dye:(x,y,l,r,g,b)=>hand(x,y,r,g,b)?[r*.86,g*.79,b*.71]:null},
+ arab1:{age:.9,beard:{chin:.026,cheek:.010,mus:.013,side:.6,n:480},bc:'#c4beb2',hdye:(x,y,r,g,b)=>{const l=r*.35+g*.5+b*.15,e=Math.hypot((x-512)/215,(y-640)/210);if(y>440&&e<1&&l<92&&!(Math.hypot((x-512)/70,(y-590)/28)<1)){const k=Math.min(1,(92-l)/45),q=95+l*1.1;return[r+(q-r)*k,g+(q*.98-g)*k,b+(q*.94-b)*k]}return null}},
+ yem2:{kip:{yem:1,c:'#17161a',d:'#d8d2c0',e:'#a5333a',size:1.08,back:.24,th:.010,tall:.013,n:16},crop:{},beard:{chin:.040,cheek:.010,side:.6,n:480,mus:.011},bc:'#17110e',hc:'#17110e',payot:{L:.170,r:.0050,turns:7},tz:{L:.28,y:1.008,yb:1.024,over:1},
+  hdye:brown([.84,.76,.67]),dye:(x,y,l,r,g,b)=>{if(hand(x,y,r,g,b))return[r*.84,g*.76,b*.67];if(y<440&&(x<345||x>680)){const q=.35+l/200;return[52*q,56*q,68*q]}if(y>835&&(x<350||x>674||y>935))return null;const q=.60+l/330;return[206*q,214*q,222*q]}},
  franc1:{beard:{chin:.034,cheek:.012,side:.6,mus:.012,n:460},crop:{},ca:{c:'#4c3222',k:'twill'},sw:{8:'#efe9da'},dye:robe([98,68,48],{shoe:[74,48,32]}),folk:[['cape',{L:.15,k:5,s:1,y:.085}],['hoodBack',{k:3}],['rope',{c:8,y:1.03}]]},
  greek1:{beard:{chin:.150,cheek:.024,side:.62,n:520,puff:.12,mus:.024},bc:'#b9b2a6',age:.8,ca:{c:'#19191c',k:'twill'},sw:{8:'#c39a3e'},dye:robe([25,25,29],{b:.5,shoe:[18,18,19]}),folk:[['tub',{H:.128}],['veil',{yf:.172,y1:.10,alpha:1.85,drop:.52,k:5,s:2,th:.014,shut:0}],['cross',{y:1.19,S:.050}]]},
  armen1:{scarf:0,beard:{chin:.052,cheek:.015,side:.6,n:480,mus:.015},bc:'#1d1613',ca:{c:'#141417',k:'twill'},sw:{8:'#c9ccd2'},dye:robe([23,23,27],{b:.5,shoe:[18,18,19]}),folk:[['veil',{...veilB,yf:.170,alpha:.92,apex:.105,drop:.40,k:5,s:2,back:.3,th:.013}],['cross',{y:1.17,S:.045,lift:.022}]]},
