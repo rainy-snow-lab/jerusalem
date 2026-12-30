@@ -1,0 +1,5 @@
+const A=await import('./js/antiq.js');const C=await import('./js/city.js');const {D,gy}=await import('./js/core.js');
+const AX=[[-445,-140],[-425,-132],[-389,-125],[-364,-122.6],[-344,-118.5],[-326,-114],[-300,-106.8],[-279,-101],[-262,-95.6],[-250,-90.6],[-231,-84.6],[-215,-81.4],[-197,-75.5],[-183,-71],[-148,-43],[-112,-7.4],[-95,-8],[-78,-8.6],[-62,-6],[-42,-5]];
+const run=P=>{let p={x:P[0][0],z:P[0][1]},i=1,n=0,stuck=0;while(i<P.length&&n++<20000){const tx=P[i][0]-p.x,tz=P[i][1]-p.z,d=Math.hypot(tx,tz);if(d<1.2){i++;continue}const o={...p};p={x:p.x+tx/d*.06,z:p.z+tz/d*.06};C.collide(p,.34);if(Math.hypot(p.x-o.x,p.z-o.z)<.01&&++stuck>50)return ['застрял',p,i]}return 'дошёл'};
+const r=A.ROOMS.map(q=>[q.x-q.nx*2,q.z-q.nz*2]),e=[];D.city.edges.forEach((q,i)=>{if(D.city.names[q[7]]?.[1]==='Mamilla Avenue')e.push([i,q.len|0])});
+return {there:run(AX),back:run([...AX].reverse()),rooms:r.length,reach:r.filter(p=>G.reach(...p)).length,cov:r.filter(p=>D.covered(...p)).length,menu:['mamilla','ophel','cityofdavid','kingdavid'].map(k=>{G.go(k,true);return [k,G.reach(G.me.x,G.me.z)]})}

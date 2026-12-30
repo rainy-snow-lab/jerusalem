@@ -1,0 +1,4 @@
+const A=await import('./js/antiq.js');const C=await import('./js/city.js');const {D,gy}=await import('./js/core.js');
+// шаг человека от центра аллеи к двери и до прилавка: настоящие стены и мебель
+const R=A.ROOMS;let ok=0;const bad=[];for(const q of R){let p={x:q.x+q.nx*3.6,z:q.z+q.nz*3.6},best=9;for(let i=0;i<160;i++){const v=(p.x-q.x)*q.nx+(p.z-q.z)*q.nz;const tx=q.x-q.nx*(q.dep-1.8),tz=q.z-q.nz*(q.dep-1.8);const d=Math.hypot(tx-p.x,tz-p.z);best=Math.min(best,d);if(d<.15)break;p={x:p.x+(tx-p.x)/d*Math.min(.08,d),z:p.z+(tz-p.z)/d*Math.min(.08,d)};C.collide(p,.34)}if(best<.3)ok++;else bad.push([q.x,q.z,best].map(v=>+v.toFixed(1)))}
+return {n:R.length,ok,bad,step:R.map(q=>+(q.fy-gy(q.x+q.nx*.3,q.z+q.nz*.3)).toFixed(2)).sort((a,b)=>b-a).slice(0,6),first:R.map(q=>[q.x,q.z,q.nx,q.nz,q.fy].map(v=>+v.toFixed(2)))}
