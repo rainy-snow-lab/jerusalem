@@ -22,7 +22,7 @@ function init() {
   // ремешок под подбородком
   const s = []; for (let i = 0; i <= 10; i++) { const a = -1 + i / 5; s.push([a * .088, -.085 - .075 * Math.sqrt(1 - a * a * .98), .045 + .02 * (1 - a * a)]) } const r = s.slice().reverse().map(q => [q[0], q[1] + .004, q[2] - .016]); tube(o, [...s, ...r], .003, D);
   const v = { p: [], n: [], c: [], i: [] }; sheet(v, TOP - 5 * RAD, 104 * RAD, -SIDE - .06, SIDE + .06, 8, 18, 1.05, [.05, .06, .07]);
-  const mk = (g, m, key, sh) => { const I = new THREE.InstancedMesh(g, patch(new THREE.MeshStandardMaterial(m), { key }), MAX); I.instanceMatrix.setUsage(THREE.DynamicDrawUsage); I.frustumCulled = false; I.castShadow = sh; I.receiveShadow = true; I.count = 0; I.visible = false; scene.add(I); return I };
+  const mk = (g, m, key, sh) => { const I = new THREE.InstancedMesh(g, patch(new THREE.MeshStandardMaterial(m), { mv: !m.transparent, key }), MAX); I.instanceMatrix.setUsage(THREE.DynamicDrawUsage); I.frustumCulled = false; I.castShadow = sh; I.receiveShadow = true; I.count = 0; I.visible = false; scene.add(I); return I };
   shell = mk(geo(o), { vertexColors: true, roughness: .22, metalness: .05, side: THREE.DoubleSide }, 'helm', true); shell.setColorAt(0, COL[0]); shell.instanceColor.setUsage(THREE.DynamicDrawUsage);
   visor = mk(geo(v), { vertexColors: true, roughness: .06, metalness: .1, transparent: true, opacity: .32, side: THREE.DoubleSide, depthWrite: false }, 'helmV', false)
 }

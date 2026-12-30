@@ -1,0 +1,2 @@
+// тот же вид, что на вторых снимках; люди идут
+G.wet=false;G.setTime('day');await at({go:'davidka',t:3,pitch:-.1});G.me.yaw+=2.4;const R=G.renderer.domElement,o=document.createElement('canvas');o.width=R.width*2;o.height=R.height;const x=o.getContext('2d');let i=0;for(const q of ['fast','max']){G.setQ(q);for(let k=0;k<30;k++)G.frame(.016,true);await near();G.post.reset();for(let k=0;k<30;k++)G.frame(.016,true);x.drawImage(R,R.width*i++,0)}const e=G.renderer.getContext().getError();if(e)console.log('OUT gl '+e);G.setQ('auto');return o.toDataURL('image/jpeg',.96)

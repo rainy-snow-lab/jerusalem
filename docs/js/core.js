@@ -8,14 +8,14 @@ export const D = {};                       // загруженные данны�
 export const Q = { mobile: MOBILE, high: true };
 export const U = {                         // общие uniform-переменные всех материалов
   uLight: { value: null }, uGround: { value: null }, uShH: { value: null }, uOld: { value: null },
-  uWorld: { value: new THREE.Vector4() }, uTime: { value: 0 }, uNight: { value: 0 }, uSunUp: { value: 1 },
+  uWorld: { value: new THREE.Vector4() }, uTime: { value: 0 }, uMip: { value: 1 }, uNight: { value: 0 }, uSunUp: { value: 1 },
   uBounce: { value: new THREE.Color(0xffd9a0) }, uShR: { value: 70 }, uEye: { value: new THREE.Vector3() }, uTop: { value: null }, uSunC: { value: new THREE.Color() }, uAmbC: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uGlow: { value: new THREE.Color() }, uCam: { value: new THREE.Vector3() }, uPom: { value: 1 }, uWet: { value: 0 }, uHaze: { value: .000055 }, uCld: cld, uGI: { value: null }, uGIo: { value: new THREE.Vector4() }, uShN: { value: new THREE.Vector4(14, 72, 0, 0) }
 };
 const COMMON_V = `varying vec3 vWP; varying vec3 vWN;
 `;
 const COMMON_F = `
 varying vec3 vWP; varying vec3 vWN;
-uniform sampler2D uLight,uGround,uShH; uniform vec4 uWorld; uniform float uTime,uNight,uSunUp,uShR; uniform vec3 uBounce,uEye,uSunC,uAmbC,uSunD,uGlow,uCam; uniform sampler2D uTop; uniform float uPom,uWet; uniform vec4 uShN; uniform float uHaze; uniform vec4 uCld;
+uniform sampler2D uLight,uGround,uShH; uniform vec4 uWorld; uniform float uTime,uNight,uSunUp,uShR,uMip; uniform vec3 uBounce,uEye,uSunC,uAmbC,uSunD,uGlow,uCam; uniform sampler2D uTop; uniform float uPom,uWet; uniform vec4 uShN; uniform float uHaze; uniform vec4 uCld;
 ${COVER}
 /* Тени облаков плывут по городу: где облако закрывает солнце, там прямой свет слабее. */
 float cloudSh(vec3 p){ return uCld.w<=0.?1.:1.-uCld.w*cloudW(p.xz+uSunD.xz/max(uSunD.y,.14)*1900.); }
@@ -121,7 +121,7 @@ export function patch(mat, o = {}) {
     f = f.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
       #ifdef CREFL
       if(material.roughness<.5){ vec3 vd=normalize(vWP-uCam), wn=inverseTransformDirection(normal,viewMatrix); wn=normalize(mix(wn,vec3(0.,1.,0.),smoothstep(.7,.9,wn.y)*.85)); vec3 rr=normalize(reflect(vd,wn)); cGloss=(1.-smoothstep(.28,.5,material.roughness))*(1.-.45*step(.7,wn.y)); if(rr.y>-.35){ vec4 rc=cRefl(vWP+wn*.6,rr); radiance=mix(radiance,rc.rgb,rc.a*cGloss); } }
-      #endif`).replace('#include <fog_fragment>', FOGF);
+      #endif`).replace('#include <fog_fragment>', FOGF + (o.mv ? '\n  gl_FragColor.a=3.; /* движется само: js/post.js не тянет за ним прошлые кадры */' : ''));
     s.fragmentShader = `#define RSTEPS ${Q.mobile ? 9 : 14}\n#define PCB ${Q.mobile ? 5 : 10}\n#define PCF ${Q.mobile ? 8 : 18}\n${o.refl ? '#define CREFL\n' : ''}${o.thin ? '#define CTHIN\n#define CBIAS .6\n' : '#define CBIAS .022\n'}` + f;
   };
   mat.customProgramCacheKey = () => o.key || 'city';
