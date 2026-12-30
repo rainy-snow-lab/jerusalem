@@ -1,4 +1,4 @@
-// Базары Старого города по снимкам: железные козырьки с просветом неба, развешанный товар, настоящие лавки и двери, люки.
+// Базары Старого города по снимкам: железные козырьки с просветом неба, развешанный товар, настоящие лавки и двери.
 import { each } from './net.js';
 import { THREE, D, Q, scene, gy, lerp } from './core.js';
 import { Geo, L, photo } from './geo.js';
@@ -38,8 +38,6 @@ function hang(g, P0, s0, u0, top, seed, side) {
   if (h < .96) { const c = [[126, 74, 38], [92, 42, 30], [40, 36, 36], [168, 112, 60]][Math.floor(hash(seed, 7) * 4)], o = P(s, u, top - .62), a = P(s + 1, u, 0), b = P(s, u, 0), t = [a[0] - b[0], 0, a[2] - b[2]], m = Math.hypot(t[0], t[2]); t[0] /= m; t[2] /= m; g.box(o, t, [-t[2], 0, t[0]], .3, .26, .09, c, L.CLOTH, false); for (const k of [-.1, .1]) g.cyl(P(s + k, u, top - .36), P(s, u, top), .008, c, L.PAINT, 3); return wid(.2) }
   const c = CL[Math.floor(hash(seed, 8) * CL.length)], p = P(s, u, top - .34); g.lathe(p[0], p[1], p[2], [[.02, .1], [.06, .14], [.07, .2], [.05, .26], [.02, .3]], 8, [170, 70 + c[1] * .3, 40 + c[2] * .3], L.EMIS); g.cyl([p[0], p[1] + .3, p[2]], [p[0], p[1] + .36, p[2]], .006, IRON, L.PAINT, 3); return .18
 }
-/** Круглый чугунный люк с кольцами. */
-function lid(g, x, z, r) { const n = 14, ring = [[0, 20], [.14, 78], [.3, 40], [.46, 84], [.62, 40], [.8, 82], [.92, 34], [1, 66]]; for (let k = 0; k < ring.length - 1; k++) { const c = ring[k + 1][1], a = ring[k][0] * r, b = ring[k + 1][0] * r; for (let i = 0; i < n; i++) { const t0 = i / n * 6.2832, t1 = (i + 1) / n * 6.2832, P = (q, t) => { const X = x + Math.cos(t) * q, Z = z + Math.sin(t) * q; return [X, gy(X, Z) + .014, Z] }; g.quad(P(a, t1), P(b, t1), P(b, t0), P(a, t0), [c + 6, c, c - 6], L.PAINT) } } }
 /** Товар на улице перед лавкой, как на снимках: столы под скатертью, зелёные ящики со стопками тканей, стойка с платками. */
 export function display(g, F, a, b, seed) {
   const w = b - a, H = i => hash(seed, i, 23), Y = s => { const p = F.p(s, 0, .5); return gy(p[0], p[2]) }; let s = a;
@@ -57,10 +55,8 @@ export function* buildOld() {
   let G = new Map(), nt = 0; const g = (x, z) => { const k = Math.floor(x / 90) + ',' + Math.floor(z / 90); if (!G.has(k)) G.set(k, new Geo(6000)); return G.get(k) }; const M = Q.mobile;
   const inV = (x, z) => D.city.vault.some(([nm, , p]) => { for (let i = 0; i < p.length - 2; i += 2) { const dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], t = Math.max(0, Math.min(1, ((x - p[i]) * dx + (z - p[i + 1]) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - p[i] - dx * t, z - p[i + 1] - dz * t) < 3.4 && vaultOn(nm, x, z, 0)) return true } return false });
   yield* each(D.city.edges, (e, ei) => {
-    if (!e[4] || e[5] || e[3] < 1) return; const p = e[6], nm = D.city.names[e[7]], sk = nm && SK.test(nm[1]) || p[0] > 80 && p[0] < 320 && nm && /^(דוד|הנוצרים)/.test(nm[0]); let S = 0, next = 3 + hash(ei, 1) * 9;
+    if (!e[4] || e[5] || e[3] < 1) return; const p = e[6], nm = D.city.names[e[7]], sk = nm && SK.test(nm[1]) || p[0] > 80 && p[0] < 320 && nm && /^(דוד|הנוצרים)/.test(nm[0]); 
     for (let j = 0; j < p.length - 2; j += 2) { const l = Math.hypot(p[j + 2] - p[j], p[j + 3] - p[j + 1]); if (l < .4) continue; const dx = (p[j + 2] - p[j]) / l, dz = (p[j + 3] - p[j + 1]) / l, at = s => [p[j] + dx * s, p[j + 1] + dz * s];
-      // люки: их в Старом городе видно на каждом снимке
-      while (next < S + l) { const [x, z] = at(next - S), o = (hash(ei, next | 0) - .5) * 1.4; if (z > -560 && x < 560) lid(g(x, z), x - dz * o, z + dx * o, .33 + hash(ei, next | 0, 2) * .06); next += 9 + hash(ei, next | 0, 3) * 14 } S += l;
       if (!sk) continue; const n = Math.max(1, Math.round(l / 2.6));
       for (let k = 0; k < n; k++) { const a = l * k / n, b = l * (k + 1) / n, [mx, mz] = at((a + b) / 2), sd0 = ei * 97 + j * 13 + k; if (mx < 86 && mz > -20 || mz > 60 || D.ownWall?.(mx, mz) || D.ownWall?.(mx + 3, mz - 3) || inV(mx, mz) || (D.arches || []).some(q => Math.hypot(q[0] - mx, q[1] - mz) < 1.25)) continue;
         const Y = gy(...at(a)), Y2 = gy(...at(b)), G0 = g(mx, mz);

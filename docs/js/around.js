@@ -1,4 +1,5 @@
 // Окрестности города: настоящие холмы, застройка до семи километров, Масличная гора, пустыня и горы за Мёртвым морем.
+import { lampAt } from './lamps.js';
 import { THREE, D, U, Q, patch, gy, lerp, clamp, scene, texture } from './core.js';
 import { json, unz } from './net.js';
 import { Geo, L } from './geo.js';
@@ -120,7 +121,7 @@ function landmarks() {
 // ---------- ночные огни холмов
 /** Фонари настоящих улиц до семи километров, дальние города и огни Иордании за Мёртвым морем. Собирается после города: рядом с игровыми фонарями лишние не ставятся. */
 export function* buildLights() {
-  const C = D.city, near = new Set(), key = (x, z) => Math.round(x / 24) * 4096 + Math.round(z / 24); for (const [x, z, r, m] of C.lamps) { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) near.add(key(x + i * 24, z + j * 24)); HL.push([x, gy(x, z) + (m ? 2.8 : 4.4), z, 255, 178, 97, m ? .35 : .7, 4]) }
+  const C = D.city, near = new Set(), key = (x, z) => Math.round(x / 24) * 4096 + Math.round(z / 24); for (const l of C.lamps) { const [x, z, , m] = l, p = lampAt(l); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) near.add(key(x + i * 24, z + j * 24)); HL.push([p[0], p[1], p[2], 255, 178, 97, m ? .35 : .7, 4]) }
   const l = new DataView(A.l), k = new Uint8Array(A.k), S = mob ? 1024 : 2048, M = new Float32Array(S * S), pt = S / (2 * R0), rad = Math.ceil(24 * pt); for (let i = 0; i < k.length; i++) {
     if (i % 64 === 0) yield; const x = l.getInt16(i * 4, true) / 4, z = l.getInt16(i * 4 + 2, true) / 4, big = k[i] >> 1, led = k[i] & 1, u = (x + R0) * pt, v = (z + R0) * pt; for (let b = Math.floor(v) - rad; b <= v + rad; b++) for (let a = Math.floor(u) - rad; a <= u + rad; a++) if (a >= 0 && b >= 0 && a < S && b < S) { const d = ((a + .5 - u) ** 2 + (b + .5 - v) ** 2) / (pt * pt); if (d < 576) M[b * S + a] += (big ? 1.15 : .8) * Math.exp(-d / 130) }
     const f = out(x, z) === 0; if (f && near.has(key(x, z))) continue; const e = .75 + .5 * hash(i, 1); HL.push([x, (f ? gy(x, z) : D.gyo(x, z)) + (big ? 9 : 6.5), z, ...(led ? [255, 232, 204] : [255, 156, 66]), (big === 2 ? 1.25 : big ? 1 : .72) * e, 0])

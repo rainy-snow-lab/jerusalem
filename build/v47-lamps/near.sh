@@ -1,0 +1,2 @@
+# near.sh вид x z имя время даль вбок ниже : ближайший к точке фонарь этого вида
+echo "G.setTime('$5');const A=G.D.city.lamps;let b=null;for(const l of A){if(l.pt[4]!=='$1')continue;const d=Math.hypot(l.pt[0]-($2),l.pt[2]-($3));if(!b||d<b[0])b=[d,l]}const l=b[1],p=l.pt,f=[Math.sin(l.put.r),Math.cos(l.put.r)],D=$6,S=$7;await at({x:l.put.x+f[0]*(D+1),z:l.put.z+f[1]*(D+1),t:2});return pic({at:[p[0]+f[0]*D-f[1]*S,p[1]-($8),p[2]+f[1]*D+f[0]*S],to:[p[0]-f[0]*.3,p[1]+${9:--.1},p[2]-f[1]*.3]})" | ./ev 9400 run $4.jpg | grep -v '"pic","log":\[\]'

@@ -1,7 +1,8 @@
 // Достопримечательности, стены, сводчатые рынки, деревья, фонари, флаги, рельсы.
 import { each } from './net.js';
 import { buildHurva } from './houses.js';
-import { jafD, pole, lampJ } from './jaffa.js';
+import { jafD, pole } from './jaffa.js';
+import { lampLod } from './lamps.js';
 import { litterKind, litterTpl } from './street.js';
 import { THREE, D, U, Q, patch, gy, rng, lerp, clamp, scene } from './core.js';
 import { Geo, L, cityMat, depthMat, sign } from './geo.js';
@@ -18,7 +19,7 @@ export function scatter(geom, mat, list, o = {}) {
   for (const e of list) { const k = Math.floor(e.x / S) + ',' + Math.floor(e.z / S); if (!by.has(k)) by.set(k, []); by.get(k).push(e) }
   for (const a of by.values()) { const m = new THREE.InstancedMesh(geom, mat, a.length); let cx = 0, cz = 0; a.forEach((e, i) => { q.setFromAxisAngle(up, e.r || 0); s.set(e.sx || e.s || 1, e.sy || e.s || 1, e.sx || e.s || 1); p.set(e.x, e.y ?? gy(e.x, e.z), e.z); m.setMatrixAt(i, M.compose(p, q, s)); if (e.c) m.setColorAt(i, e.c); cx += e.x; cz += e.z }); m.castShadow = o.shadow !== false; m.receiveShadow = true; if (o.depth || mat === cityMat) m.customDepthMaterial = o.depth || depthMat; m.computeBoundingSphere(); scene.add(m); cells.push([m, cx / a.length, cz / a.length, o.dist || 500]) }
 }
-export function cullCells(p) { for (const c of cells) c[0].visible = Math.hypot(c[1] - p.x, c[2] - p.z) < c[3] + 110 }
+export function cullCells(p) { lampLod(); for (const c of cells) c[0].visible = Math.hypot(c[1] - p.x, c[2] - p.z) < c[3] + 110 }
 export const segF = (x1, z1, x2, z2) => { const l = Math.hypot(x2 - x1, z2 - z1), tx = (x2 - x1) / l, tz = (z2 - z1) / l; return { F: frame(x1, z1, tx, tz, -tz, tx), B: frame(x2, z2, -tx, -tz, tz, -tx), l } };
 const isect = (a, b, c, d) => { const r0 = b[0] - a[0], r1 = b[1] - a[1], s0 = d[0] - c[0], s1 = d[1] - c[1], k = r0 * s1 - r1 * s0; if (Math.abs(k) < 1e-9) return null; const t = ((c[0] - a[0]) * s1 - (c[1] - a[1]) * s0) / k, u = ((c[0] - a[0]) * r1 - (c[1] - a[1]) * r0) / k; return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? t : null };
 /** Участок стены толщиной th с арочным проёмом или без него. */
@@ -153,7 +154,7 @@ export function* buildRails() {
     yield;     layRails(P, lift, null, tracks[1 - ri].P); let nx = 0, nz = 0, np = 0; let last = null;
     yield; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l; const mx = -tz, mz = tx; if (!i) { nx = mx; nz = mz } const vis = true;
       if (vis) { const h = 5.9, u = [a[0], gy(a[0], a[1]) + h, a[1]], v = [b[0], gy(b[0], b[1]) + h, b[1]]; wires.cyl(u, v, .012, [40, 38, 36], L.PAINT, 3) }
-      if (vis && a[2] >= np) { np = a[2] + 34; const sd = ri ? 1 : -1; const other = D.city.rails[1 - ri]; let o = sd * 3.4; { let d1 = 1e9, d2 = 1e9; for (let k = 0; k < other.length; k += 2) { d1 = Math.min(d1, Math.hypot(other[k] - a[0] - mx * 3.4, other[k + 1] - a[1] - mz * 3.4)); d2 = Math.min(d2, Math.hypot(other[k] - a[0] + mx * 3.4, other[k + 1] - a[1] + mz * 3.4)) } o = d1 > d2 ? 3.4 : -3.4 } const jf = Math.abs(jafD(a[0], a[1])) < 6; if (jf) o *= 1.24; const X = a[0] + mx * o, Z = a[1] + mz * o, y = gy(X, Z); if (jf) { const k = Math.sign(-o); pole(g, X, Z, mx * k, mz * k); (D.poles ||= []).push([X, Z]) } else g.lathe(X, y - .1, Z, [[.17, 0], [.17, .5], [.1, .55], [.075, 7.4], [0, 7.45]], 8, [74, 84, 84], L.PAINT); g.cyl([X, y + 6.7, Z], [a[0], y + 6.55, a[1]], .035, [74, 84, 84], L.PAINT, 5); g.cyl([a[0], y + 6.55, a[1]], [a[0], y + 5.9, a[1]], .015, DARK, L.PAINT, 3); if (a[0] > -1500 && !(jf && hash(np, 5) < .45)) { const r = Math.atan2(tx, tz); D.flags.push({ x: X, y: y + 4.9, z: Z, s: 1.2, r: Math.atan2(-mz * o, mx * o) + .5, wall: 1, mast: 1 }); if (hash(np, 3) < .5) D.flags.push({ x: X, y: y + 4.9, z: Z, s: 1.2, r: Math.atan2(-mz * o, mx * o) + Math.PI + .5, wall: 1, mast: 1 }) } }
+      if (vis && a[2] >= np) { np = a[2] + 34; const sd = ri ? 1 : -1; const other = D.city.rails[1 - ri]; let o = sd * 3.4; { let d1 = 1e9, d2 = 1e9; for (let k = 0; k < other.length; k += 2) { d1 = Math.min(d1, Math.hypot(other[k] - a[0] - mx * 3.4, other[k + 1] - a[1] - mz * 3.4)); d2 = Math.min(d2, Math.hypot(other[k] - a[0] + mx * 3.4, other[k + 1] - a[1] + mz * 3.4)) } o = d1 > d2 ? 3.4 : -3.4 } const jf = Math.abs(jafD(a[0], a[1])) < 6; if (jf) o *= 1.24; const X = a[0] + mx * o, Z = a[1] + mz * o, y = gy(X, Z); if (jf) { const k = Math.sign(-o); pole(g, X, Z, mx * k, mz * k); (D.poles ||= []).push([X, Z]) } else g.lathe(X, y - .1, Z, [[.17, 0], [.17, .5], [.1, .55], [.075, 7.4], [0, 7.45]], 8, [74, 84, 84], L.PAINT); g.cyl([X, y + 6.7, Z], [a[0], y + 6.55, a[1]], .035, [74, 84, 84], L.PAINT, 5); g.cyl([a[0], y + 6.55, a[1]], [a[0], y + 5.9, a[1]], .015, DARK, L.PAINT, 3); if (a[0] > -1500 && !(jf && hash(np, 5) < .45)) { const r = Math.atan2(tx, tz); D.flags.push({ x: X, y: y + (jf ? 3.8 : 4.9), z: Z, s: 1.2, r: Math.atan2(-mz * o, mx * o) + .5, wall: 1, mast: 1 }); if (hash(np, 3) < .5) D.flags.push({ x: X, y: y + (jf ? 3.8 : 4.9), z: Z, s: 1.2, r: Math.atan2(-mz * o, mx * o) + Math.PI + .5, wall: 1, mast: 1 }) } }
       nx = mx; nz = mz }
     addMesh(g, false); addMesh(wires, false); g = new Geo(20000); wires = new Geo(8000)
   }
@@ -165,10 +166,8 @@ export function* buildRails() {
   // разметка
   for (const [k, hw, , p] of D.city.roads) { if (hw < 4) continue; let s = 0; for (let i = 0; i < p.length - 2; i += 2) { const { F, l } = segF(p[i], p[i + 1], p[i + 2], p[i + 3]); for (let q = 1; q < l - 2; q += 5) { const Y = (a, d) => { const v = F.p(a, 0, d); v[1] = gy(v[0], v[2]) + .018; return v }; g.quad(Y(q, .06), Y(q + 2, .06), Y(q + 2, -.06), Y(q, -.06), [226, 224, 216], L.PAINT) } } } addMesh(g, false)
 }
-export function buildLamps() {
-  const g = new Geo(800); g.lathe(0, -.1, 0, [[.13, 0], [.13, .5], [.07, .6], [.05, 4.4]], 8, [48, 60, 56], L.PAINT); g.cyl([0, 4.35, 0], [0, 4.6, .9], .03, [48, 60, 56], L.PAINT, 5); g.lathe(0, 4.42, .9, [[.02, 0], [.12, .03], [.14, .12]], 10, [255, 226, 170], L.EMIS); g.lathe(0, 4.54, .9, [[.2, 0], [.14, .12], [.03, .2]], 10, [48, 60, 56], L.PAINT);
-  const h = new Geo(800); h.cyl([0, 2.9, -.3], [0, 3.15, .25], .02, IRON, L.PAINT, 4); h.lathe(0, 2.62, .25, [[.05, 0], [.1, .04], [.13, .36]], 6, [255, 214, 140], L.EMIS); h.lathe(0, 2.98, .25, [[.16, 0], [.03, .16]], 6, IRON, L.PAINT);
-  const a = [], b = []; const jl = []; for (const l of D.city.lamps) (l[3] ? b : Math.abs(jafD(l[0], l[1])) < 14 ? jl : a).push({ x: l[0], z: l[1], r: l[2] }); scatter(lampJ().geometry(), cityMat, jl, { dist: 240 }); scatter(g.geometry(), cityMat, a, { dist: 260 }); scatter(h.geometry(), cityMat, b, { dist: 110, shadow: false });
+/** Скамейки и урны (сами фонари в js/lamps.js). */
+export function buildBenches() {
   const n = new Geo(400), w = [140, 98, 60]; for (const z of [-.16, 0, .16]) n.box([0, .44, z], [1, 0, 0], [0, 0, 1], 1.7, .04, .12, w, L.WOOD, false); for (const y of [.6, .76]) n.box([0, y, -.24], [1, 0, 0], [0, 0, 1], 1.7, .11, .03, w, L.WOOD); for (const x of [-.7, .7]) { n.box([x, -.05, 0], [1, 0, 0], [0, 0, 1], .06, .49, .44, IRON, L.PAINT); n.box([x, .44, -.26], [1, 0, 0], [0, 0, 1], .06, .45, .04, IRON, L.PAINT) }
   const bl = D.city.benches.map(b => ({ x: b[0], z: b[1], r: hash(b[0]) * 6 })); const T = tracks[0]; if (T) for (let i = 20; i < T.P.length; i += 23) { const p = T.P[i], q = T.P[i + 1] || p; if (p[0] < -1500 || p[0] > -230 || p[1] < -1100) continue; const a = Math.atan2(q[1] - p[1], q[0] - p[0]); for (const o of [7.4, -9.6]) if (hash(i, o) < .6) bl.push({ x: p[0] - Math.sin(a) * o, z: p[1] + Math.cos(a) * o, r: -a + (o < 0 ? 0 : Math.PI) }) } D.benches = bl; scatter(n.geometry(), cityMat, bl, { dist: 160 });
   // урны: вид зависит от улицы и района (js/street.js)
