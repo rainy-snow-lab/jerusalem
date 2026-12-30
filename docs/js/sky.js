@@ -7,12 +7,12 @@ const KEYS = [
   { h: 4.6, el: 20, az: 150, sun: 0x8fa8d8, i: .20, zen: 0x040a18, hor: 0x1f2230, glow: 0x20202a, cl: 0x1d212e, env: .34, exp: 1.15, fog: 0x161a25, night: 1, up: 0, g: [[.90, .97, 1.14], [1.05, 1, .92], 1.08, .08] },
   { h: 5.35, el: 14, az: 158, sun: 0x8fa8d8, i: 0, zen: 0x1c315c, hor: 0x8c7f92, glow: 0x9c5a48, cl: 0x7a6a80, env: .46, exp: 1.02, fog: 0x565a74, night: .75, up: 0, g: [[.92, .97, 1.12], [1.04, 1, .95], 1.10, .10] },
   { h: 5.36, el: -1.2, az: 91, sun: 0xff8a50, i: 0, zen: 0x1c315c, hor: 0x8c7f92, glow: 0x9c5a48, cl: 0x7a6a80, env: .46, exp: 1.02, fog: 0x565a74, night: .75, up: 0, g: [[.92, .97, 1.12], [1.04, 1, .95], 1.10, .10] },
-  { h: 6.1, el: 4, az: 96, sun: 0xffa468, i: 2.3, zen: 0x456fae, hor: 0xecc3a4, glow: 0xff9c60, cl: 0xffcfb4, env: .52, exp: .86, fog: 0xc6b3b0, night: .12, up: .8, g: [[.93, .98, 1.09], [1.04, .995, .93], 1.13, .12] },
-  { h: 8, el: 24, az: 112, sun: 0xffdca8, i: 4.6, zen: 0x4a86c8, hor: 0xd4dfe6, glow: 0xffd9a6, cl: 0xfff4e6, env: .62, exp: .80, fog: 0xc6d3df, night: 0, up: 1, g: [[.95, .99, 1.06], [1.03, 1, .95], 1.10, .10] },
-  { h: 12, el: 58, az: 180, sun: 0xfff6e2, i: 5.4, zen: 0x3576c6, hor: 0xcadcea, glow: 0xfff6e0, cl: 0xffffff, env: .64, exp: .72, fog: 0xb9cde0, night: 0, up: 1, g: [[.97, .99, 1.04], [1.02, 1.005, .97], 1.10, .10] },
-  { h: 15, el: 43, az: 232, sun: 0xffefd2, i: 5.2, zen: 0x3b7cc8, hor: 0xcfdfea, glow: 0xfff0d0, cl: 0xffffff, env: .62, exp: .74, fog: 0xbccfdf, night: 0, up: 1, g: [[.97, .99, 1.04], [1.02, 1.005, .97], 1.10, .10] },
-  { h: 17.1, el: 13, az: 262, sun: 0xffb068, i: 5.0, zen: 0x4a78b4, hor: 0xf0cfa6, glow: 0xffa050, cl: 0xffdcb8, env: .55, exp: .74, fog: 0xc4bcc0, night: .12, up: 1, g: [[.93, .97, 1.10], [1.05, .99, .90], 1.14, .14] },
-  { h: 17.9, el: 3.2, az: 268, sun: 0xff9c64, i: 2.7, zen: 0x3f5f9e, hor: 0xf2a878, glow: 0xff7434, cl: 0xffb48c, env: .50, exp: .82, fog: 0xa992a4, night: .3, up: .8, g: [[.92, .97, 1.12], [1.05, .985, .92], 1.09, .14] },
+  { h: 6.1, el: 4, az: 96, sun: 0xffb27c, i: 2.3, zen: 0x456fae, hor: 0xf0d0b0, glow: 0xff9c60, cl: 0xffcfb4, env: .52, exp: .86, fog: 0xcabbb0, night: .12, up: .8, g: [[.94, .98, 1.08], [1.03, .998, .95], 1.04, .11] },
+  { h: 8, el: 24, az: 112, sun: 0xffe6c0, i: 4.6, zen: 0x5590cf, hor: 0xdfe8ec, glow: 0xffd9a6, cl: 0xfff4e6, env: .60, exp: .82, fog: 0xd3dfe8, night: 0, up: 1, g: [[.96, .99, 1.05], [1.02, 1, .97], 1.04, .09] },
+  { h: 12, el: 58, az: 180, sun: 0xfff8ea, i: 5.4, zen: 0x4582cc, hor: 0xd8e6f0, glow: 0xfff6e0, cl: 0xffffff, env: .62, exp: .75, fog: 0xcbdbe9, night: 0, up: 1, g: [[.975, .995, 1.035], [1.01, 1.002, .985], 1.04, .09] },
+  { h: 15, el: 43, az: 232, sun: 0xfff3de, i: 5.2, zen: 0x4a88cf, hor: 0xdce7ee, glow: 0xfff0d0, cl: 0xffffff, env: .60, exp: .77, fog: 0xcddce8, night: 0, up: 1, g: [[.975, .995, 1.035], [1.01, 1.002, .985], 1.04, .09] },
+  { h: 17.1, el: 13, az: 262, sun: 0xffc890, i: 5.0, zen: 0x4f86c8, hor: 0xf2dfba, glow: 0xffbc70, cl: 0xffe8d0, env: .55, exp: .80, fog: 0xcdc6bb, night: .12, up: 1, g: [[.95, .985, 1.075], [1.03, .998, .95], 1.03, .12] },
+  { h: 17.9, el: 3.2, az: 268, sun: 0xffac74, i: 2.7, zen: 0x466a9e, hor: 0xf3c08e, glow: 0xff8c48, cl: 0xffc6a0, env: .50, exp: .88, fog: 0xb0a29c, night: .3, up: .8, g: [[.94, .98, 1.09], [1.035, .995, .95], 1.04, .12] },
   { h: 18.3, el: -1, az: 271, sun: 0xff7440, i: 0, zen: 0x2c4580, hor: 0xe08a70, glow: 0xf05a34, cl: 0xe88c80, env: .46, exp: .95, fog: 0x7f7494, night: .6, up: 0, g: [[.92, .96, 1.13], [1.05, .98, .92], 1.12, .13] },
   { h: 18.31, el: 12, az: 138, sun: 0x8fa8d8, i: 0, zen: 0x2c4580, hor: 0xe08a70, glow: 0xf05a34, cl: 0xe88c80, env: .46, exp: .95, fog: 0x7f7494, night: .6, up: 0, g: [[.92, .96, 1.13], [1.05, .98, .92], 1.12, .13] },
   { h: 18.65, el: 14, az: 141, sun: 0x8fa8d8, i: .10, zen: 0x1d3a6c, hor: 0x72707c, glow: 0xb0683c, cl: 0x484c60, env: .34, exp: 1.02, fog: 0x43465a, night: .85, up: 0, g: [[.92, .97, 1.12], [1.05, .99, .92], 1.10, .11] },
@@ -95,7 +95,8 @@ export const SKYF = `varying vec3 d;uniform vec3 sd,zen,hor,glow,cl,md;uniform f
       vec2 q=vec2(atan(v.x,v.z)*.15915494,sqrt(asin(clamp(v.y,0.,1.))*.63661977)); vec2 px=vec2(.5)/vec2(textureSize(cA,0)); vec4 k=vec4(0.); for(int i=0;i<4;i++){ vec2 o=q+px*vec2(i&1,(i>>1)&1)*2.4-px*1.2; k+=mix(texture2D(cA,o),texture2D(cB,o),cK)*.25; } k=mix(vec4(0.,0.,0.,1.),k,smoothstep(0.,.03,v.y)*(1.-ov));
       if(mo>.001){ /* луна: диск с морями и мягкое сияние */ float a=length(v-md),R=.0125; float ds=1.-smoothstep(R-pa,R+pa*.5,a); vec3 u=normalize(cross(md,vec3(0.,1.,0.))); vec2 e=vec2(dot(v,u),dot(v,cross(u,md)))/R; float ma=smoothstep(.38,.72,fb(e*1.35+3.)); float lim=sqrt(max(0.,1.-dot(e,e))); float phs=smoothstep(-.25,.35,e.x*.72+lim*.75); c=mix(c,vec3(1.,.97,.90)*(1.25-.55*ma)*(.35+.65*lim)*mix(.05,1.,phs),ds*mo); c+=vec3(.55,.62,.80)*(exp(-a*26.)*.16+exp(-a*7.)*.045)*mo*(1.-ds); }
       c+=vec3(1.,.93,.8)*(glow*.6+.4)*smoothstep(.99985,.99993,m)*40.*disc*(1.-ov)*smoothstep(-.03,.02,sd.y);
-      c=c*k.a+k.rgb;
+      c*=1.+.38*smoothstep(0.,.55,sd.y)*(1.-night)*(1.-ov); /* в ясный день небо ярче камня */
+      c=c*k.a+k.rgb*(1.+.15*smoothstep(0.,.55,sd.y)*(1.-night));
       if(ov>0.){ vec2 p=v.xz/(v.y+.12)*1.15+t*.002; float a=fb(p),b=fb(p+sd.xz*.16); float f=smoothstep(.0,.3,v.y)*(.55+.45*smoothstep(.3,.6,a)); c=mix(c,cl*(1.02+clamp((a-b)*2.6,-.34,.42)),f*.85*(1.-night*.5)*ov); }
       if(v.y<0.)c=mix(c,hor*.55,smoothstep(0.,-.12,v.y));
       gl_FragColor=vec4(c,1.);
