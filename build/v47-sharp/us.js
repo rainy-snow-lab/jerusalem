@@ -1,0 +1,2 @@
+// то же место, что на снимках: площадь Давидка, вечер
+G.wet=false;G.setTime(17.3);await at({go:'davidka',t:3,pitch:-.1});const R=G.renderer.domElement,o=document.createElement('canvas');o.width=R.width*2;o.height=R.height;const x=o.getContext('2d');let i=0;for(const q of ['fast','max']){G.setQ(q);G.post.reset();for(let k=0;k<40;k++)G.frame(.0001,true);x.drawImage(R,R.width*i++,0)}G.setQ('auto');return o.toDataURL('image/jpeg',.96)
