@@ -1,0 +1,2 @@
+// дождь на экране телефона 822×1462, «Максимум»
+const R=G.renderer.domElement;G.wet=true;G.setTime('day');G.setQ('max');G.renderer.setPixelRatio(1);G.renderer.setSize(822,1462,false);await at({go:'davidka',t:3,pitch:-.25});for(let k=0;k<30;k++)G.frame(.3,false);G.post.reset();for(let k=0;k<20;k++)G.frame(.016,true);console.log('OUT',R.width,R.height,G.renderer.getContext().getError());return R.toDataURL('image/jpeg',.94)
