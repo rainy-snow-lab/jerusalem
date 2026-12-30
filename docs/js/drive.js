@@ -17,7 +17,25 @@ const way = i => D.oneway?.[i] || 0;
 
 export function initDrive() {
   E = D.city.edges; adj = new Map(); main = [];
-  E.forEach((e, i) => { if (e[4] || !ROAD.test(e[2]) || e.len < 1) return; if (MAIN.test(e[2])) main.push(i); for (const k of [0, 1]) { if (!adj.has(e[k])) adj.set(e[k], []); adj.get(e[k]).push(i) } });
+  E.forEach((e, i) => { if (e[4] || !ROAD.test(e[2]) || e.len < 1 || afoot(e)) return; if (MAIN.test(e[2])) main.push(i); for (const k of [0, 1]) { if (!adj.has(e[k])) adj.set(e[k], []); adj.get(e[k]).push(i) } });
+}
+
+/** Пешеходные улицы, которые в данных карты записаны проезжими: машин и асфальта там нет. */
+const WALK = /^יוסף ריבלין$/, afoot = e => WALK.test(D.city.names[e[7]]?.[0] || '');
+/** Мощение площадей на карте земли местами накрывает проезжую часть: возвращает асфальт на ширину улицы. Вызывать до поребриков и расстановки предметов. */
+export function* openRoads() {
+  const c = D.city, G = D.ground, im = G.d.data, w = G.w, h = G.h; let n = 0; if (w !== c.w || h !== c.h) return;
+  for (const e of c.edges) {
+    if (e[4] || !ROAD.test(e[2]) || afoot(e)) continue; yield; const p = e[6], hw = e[3], R = hw + 5.4;
+    for (let q = 0; q < p.length - 2; q += 2) {
+      const ax = p[q], az = p[q + 1], dx = p[q + 2] - ax, dz = p[q + 3] - az, l = dx * dx + dz * dz || 1;
+      for (let j = Math.max(0, Math.floor(Math.min(az, az + dz) - R - c.z0)); j <= Math.min(h - 1, Math.max(az, az + dz) + R - c.z0); j++) for (let i = Math.max(0, Math.floor(Math.min(ax, ax + dx) - R - c.x0)); i <= Math.min(w - 1, Math.max(ax, ax + dx) + R - c.x0); i++) {
+        const x = i + .5 + c.x0 - ax, z = j + .5 + c.z0 - az, t = clamp((x * dx + z * dz) / l, 0, 1), d = hw - Math.hypot(x - dx * t, z - dz * t), k = (j * w + i) * 4, v = clamp(128 + d * 24, 0, 255), u = 255 - v; // d: глубина внутрь улицы, м
+        if (d > 0 && (im[k] < 128 || im[k + 1] >= 128)) n++; if (im[k] < v) im[k] = v; if (im[k + 1] > u) im[k + 1] = u; if (d > -1.5) im[k + 2] = Math.min(im[k + 2], clamp(u - 36, 0, 255))
+      }
+    }
+  }
+  D.gndTex.needsUpdate = true; console.log('асфальт вернулся на', n, 'м²')
 }
 
 // Раздельные проезжие части лежат рядом (около 5 м): там только один ряд, иначе он заходит на встречную
