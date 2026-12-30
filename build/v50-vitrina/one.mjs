@@ -1,0 +1,4 @@
+// заменяет одну картинку в готовой склейке, остальные байты не трогает: node one.mjs ИГРА tex/ph/84.jpg новый.jpg
+import fs from 'fs';const[,,G,N,F]=process.argv,n=G+'/js/net.js';let t=fs.readFileSync(n,'utf8');const P=JSON.parse(t.match(/^const PACKS = (.*);$/m)[1]);
+for(const p of P){let o=0;for(const e of p[1]){if(e[0]===N){const b=Buffer.from(JSON.parse(fs.readFileSync(`${G}/${p[0]}`)),'base64'),d=fs.readFileSync(F),was=fs.statSync(`${G}/${p[0]}`).size;fs.writeFileSync(`${G}/${p[0]}`,JSON.stringify(Buffer.concat([b.subarray(0,o),d,b.subarray(o+e[1])]).toString('base64')));e[1]=d.length;const f=G+'/js/files.js';fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace(`["${p[0]}",${was}]`,`["${p[0]}",${fs.statSync(`${G}/${p[0]}`).size}]`));console.log(p[0])}o+=e[1]}}
+fs.writeFileSync(n,t.replace(/^const PACKS = .*$/m,()=>'const PACKS = '+JSON.stringify(P)+';'));

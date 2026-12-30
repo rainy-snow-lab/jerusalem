@@ -5,7 +5,7 @@ import { Geo, L, photo } from './geo.js';
 import { hash, ray, vaultOn, trayPh, inside } from './city.js';
 import { garment, scarf, pile } from './houses.js';
 /** Снимок: имя, где сделан (x, z), ширина и высота в метрах. */
-const SHOPS = [['o_keff', 81, -3, 3.4], ['o_kal', 109, -8, 3], ['o_brass', 119, -4, 3], ['o_paint', 143, -2, 2.4], ['o_shawl', 119, -205, 2.8], ['o_ali', 121, -207, 2.8], ['o_gold', 119, -195, 2.6], ['o_cards', 234, -153, 3], ['o_sandal', 229, -143, 3.4], ['o_bags', 229, -147, 3.2], ['o_cloth', 347, -439, 3.4], ['o_icons', 436, -381, 3], ['o_jack', 427, -334, 3], ['o_book', 55, -4, 3.2], ['o_gal', 194, -71, 3.2]];
+const SHOPS = [['o_keff', 81, -3, 3.4], ['o_kal', 109, -8, 3], ['o_brass', 119, -4, 3], ['o_paint', 143, -2, 2.4], ['o_shawl', 119, -205, 2.8], ['o_ali', 121, -207, 2.8], ['o_gold', 119, -195, 2.6], ['o_cards', 234, -153, 3], ['o_sandal', 229, -143, 3.4], ['o_bags', 229, -147, 3.2], ['o_cloth', 347, -439, 3.4], ['o_plates', 436, -381, 3], ['o_jack', 427, -334, 3], ['o_book', 55, -4, 3.2], ['o_gal', 194, -71, 3.2]];
 const DOORS = [['o_dteal', 2.4, 2.9], ['o_dgreen', 2.4, 2.9], ['o_dteal2', 1.8, 2.8], ['o_dlime', 2.4, 2.8], ['o_shut', 2.6, 2.7], ['o_darch', 2.2, 3.2]], HANG = ['o_pash', 'o_carp', 'o_carp2'];
 const all = [...SHOPS.map(q => q[0]), ...DOORS.map(q => q[0]), ...HANG], SZ = {}; SHOPS.forEach(q => { SZ[q[0]] = [q[3], 2.9] }); DOORS.forEach(q => { SZ[q[0]] = [q[1], q[2]] });
 export const oldSize = n => SZ[n];
