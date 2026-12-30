@@ -94,6 +94,16 @@ function crossing(p) {
     if (Math.hypot(x - 874, z + 462) < 9) return true; // проезд у Львиных ворот
     return near.some(e => { const q = e[6]; for (let i = 0; i < q.length - 2; i += 2) { const dx = q[i + 2] - q[i], dz = q[i + 3] - q[i + 1], l = Math.hypot(dx, dz) || 1; if (Math.abs(dx * t[0] + dz * t[1]) / l > .85) continue; const k = clamp(((x - q[i]) * dx + (z - q[i + 1]) * dz) / (l * l), 0, 1); if (Math.hypot(x - q[i] - dx * k, z - q[i + 1] - dz * k) < e[3] + .7) return true } return false }) }
 }
+/** Расстояние до ближайшей оси путей по карте: рельсы ещё не уложены, railDist из ways.js спрашивать рано. */
+function toRail(x, z) { let b = 1e9; for (const r of D.city.rails) for (let i = 0; i < r.length - 2; i += 2) { const dx = r[i + 2] - r[i], dz = r[i + 3] - r[i + 1], k = clamp(((x - r[i]) * dx + (z - r[i + 1]) * dz) / (dx * dx + dz * dz || 1), 0, 1); b = Math.min(b, Math.hypot(x - r[i] - dx * k, z - r[i + 1] - dz * k)) } return b }
+/** До постройки города: фонари с путей переезжают на ближайший тротуар, деревья с путей убираются. */
+export function tuneRails() {
+  const C = D.city, FREE = 2.2; let moved = 0, gone = 0; C.trees = C.trees.filter(t => toRail(t[0], t[1]) > 3.6 || (gone++, false));
+  C.lamps = C.lamps.filter(l => { const [x, z, , wall] = l; if (wall || toRail(x, z) > FREE) return true; for (let r = .5; r < 14; r += .5) for (let a = 0; a < 24; a++) { const X = x + Math.cos(a * Math.PI / 12) * r, Z = z + Math.sin(a * Math.PI / 12) * r; if (toRail(X, Z) > FREE && curb(X, Z) < -.4 && D.walk(X, Z)) { l[0] = X; l[1] = Z; moved++; return true } } gone++; return false });
+  console.log('пути свободны: передвинуто', moved, 'убрано', gone)
+}
+/** Проезжая часть, трамвайные пути и мощёная Яффо: линии лестниц в данных доходят до оси улицы, но сами ступени кончаются у её края. */
+const onStreet = (x, z) => curb(x, z) > -.1 || Math.abs(jafD(x, z)) < 11 || toRail(x, z) < 5;
 /** Поручень вдоль стены и пандус для тележек, как на всех лестницах Старого города. */
 function stairs(g, st, h, hw) {
   const side = h < .5 ? 3 : 4, k = side === 3 ? 1 : -1; let p = null;
@@ -106,11 +116,11 @@ export function* buildSteps() {
   // ступени
   g = new Geo(30000); const C = [214, 210, 202]; for (const [hw, p] of D.city.steps) { yield;
     const T = []; for (let i = 0; i < p.length - 2; i += 2) { const l = Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]), n = Math.max(1, Math.ceil(l / .2)); for (let k = 0; k < n; k++) T.push([lerp(p[i], p[i + 2], k / n), lerp(p[i + 1], p[i + 3], k / n)]) } T.push([p[p.length - 2], p[p.length - 1]]);
-    if (D.noStep?.(p)) continue; const cross = crossing(p); let a = 0, ya = gy(...T[0]), sL = hash(p[0] | 0) * 9, st = [];
+    if (D.noStep?.(p)) continue; const cross = crossing(p), S = T.map(q => onStreet(...q)); let a = 0, ya = gy(...T[0]), sL = hash(p[0] | 0) * 9, st = [];
     const wd = (q, nx, nz) => { const r = ray(q[0], q[1], nx, nz, hw + 1.9); return r === null ? hw + .15 : r + .05 };
-    for (let i = 1; i < T.length; i++) { let R0 = 9, Q0 = 9; const y = gy(...T[i]); if (Math.abs(y - ya) < .15 && i < T.length - 1) continue; const { F, l } = segF(...T[a], ...T[i]);
-      if (l > .05 && Math.abs(y - ya) > .04 && !cross((T[a][0] + T[i][0]) / 2, (T[a][1] + T[i][1]) / 2)) { const m = [(T[a][0] + T[i][0]) / 2, (T[a][1] + T[i][1]) / 2], R = wd(m, F.nx, F.nz), Q = wd(m, -F.nx, -F.nz), yy = Math.max(y, ya) + .015, lo = Math.min(y, ya) - .25, lay = T[a][1] < -548 ? L.FLAG : L.COURSE; R0 = R; Q0 = Q;
-        g.quad(F.p(0, yy, R), F.p(l, yy, R), F.p(l, yy, -Q), F.p(0, yy, -Q), C, lay, [sL, R, sL + l, R, sL + l, -Q, sL, -Q]); if (y > ya) g.quad(F.p(0, lo, -Q), F.p(0, lo, R), F.p(0, yy, R), F.p(0, yy, -Q), C, L.SAWN); else g.quad(F.p(l, lo, R), F.p(l, lo, -Q), F.p(l, yy, -Q), F.p(l, yy, R), C, L.SAWN); g.quad(F.p(0, lo, R), F.p(l, lo, R), F.p(l, yy, R), F.p(0, yy, R), C, L.SAWN); g.quad(F.p(l, lo, -Q), F.p(0, lo, -Q), F.p(0, yy, -Q), F.p(l, yy, -Q), C, L.SAWN) } st.push([F, l, y > ya ? [ya, y] : [ya, y], R0, Q0]); sL += l; a = i; ya = y } if (g.n > 25000) { addMesh(g); g = new Geo(30000) } if (st.length > 4 && p[1] > -548) stairs(g, st, hash(p[0] | 0, p[1] | 0), hw) } addMesh(g)
+    for (let i = 1; i < T.length; i++) { let R0 = 9, Q0 = 9; const y = gy(...T[i]); if (Math.abs(y - ya) < .15 && i < T.length - 1 && S[i] === S[i - 1] && S[i] === S[i + 1]) continue; const { F, l } = segF(...T[a], ...T[i]);
+      if (l > .05 && Math.abs(y - ya) > .04 && !cross((T[a][0] + T[i][0]) / 2, (T[a][1] + T[i][1]) / 2)) { const m = [(T[a][0] + T[i][0]) / 2, (T[a][1] + T[i][1]) / 2], R = wd(m, F.nx, F.nz), Q = wd(m, -F.nx, -F.nz), yy = Math.max(y, ya) + .015, lo = Math.min(y, ya) - .25, lay = T[a][1] < -548 ? L.FLAG : L.COURSE;
+        if (![[0, R], [l, R], [0, -Q], [l, -Q], [l / 2, 0]].some(([s, o]) => { const v = F.p(s, 0, o); return onStreet(v[0], v[2]) })) { R0 = R; Q0 = Q; g.quad(F.p(0, yy, R), F.p(l, yy, R), F.p(l, yy, -Q), F.p(0, yy, -Q), C, lay, [sL, R, sL + l, R, sL + l, -Q, sL, -Q]); if (y > ya) g.quad(F.p(0, lo, -Q), F.p(0, lo, R), F.p(0, yy, R), F.p(0, yy, -Q), C, L.SAWN); else g.quad(F.p(l, lo, R), F.p(l, lo, -Q), F.p(l, yy, -Q), F.p(l, yy, R), C, L.SAWN); g.quad(F.p(0, lo, R), F.p(l, lo, R), F.p(l, yy, R), F.p(0, yy, R), C, L.SAWN); g.quad(F.p(l, lo, -Q), F.p(0, lo, -Q), F.p(0, yy, -Q), F.p(l, yy, -Q), C, L.SAWN) } } st.push([F, l, y > ya ? [ya, y] : [ya, y], R0, Q0]); sL += l; a = i; ya = y } if (g.n > 25000) { addMesh(g); g = new Geo(30000) } if (st.length > 4 && p[1] > -548) stairs(g, st, hash(p[0] | 0, p[1] | 0), hw) } addMesh(g)
 }
 // ---------- остановки: платформа идёт вдоль пути, край у самого вагона, на концах пандусы
 export const plats = []; const PE = 1.42, PH = .28;
