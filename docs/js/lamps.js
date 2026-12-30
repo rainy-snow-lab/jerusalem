@@ -5,7 +5,7 @@ import { each } from './net.js';
 import { THREE, D, U, Q, patch, gy, scene, camera, clamp } from './core.js';
 import { Geo, TEXU } from './geo.js';
 import { jafD } from './jaffa.js';
-import { ray, hash, collide } from './city.js';
+import { ray, hang, hash, collide } from './city.js';
 import { scatter, cells } from './props.js';
 import { railDist, curb } from './ways.js';
 const mb = Q.mobile, TAU = Math.PI * 2;
@@ -179,11 +179,11 @@ function kindAt(x, z, wall) {
   if (inBox(x, z, -115, 20, -20, 220) && r) return 'ell'; if (inBox(x, z, -1000, -150, -120, 160)) return r ? 'crook' : 'yoke'; if (inBox(x, z, -230, 60, 40, 420) && !r) return 'acorn';
   if (r > 5) return 'led2'; if (r) return 'led'; return inBox(x, z, 780, -260, 880, 20) ? 'lant' : h < .5 ? 'yoke' : 'acorn'
 }
-/** Точка огня: [x, y, z, размер сияния, вид]. Стену настенный фонарь находит сам. */
+/** Точка огня: [x, y, z, размер сияния, вид]. Стену настенный фонарь находит сам, а без стены становится столбом. Пятое число в l: стоит точно на грани, искать не надо. */
 export function lampAt(l) {
-  if (l.pt) return l.pt; const [x, z, r, m] = l, k = l.kind || kindAt(x, z, m), K = KIND[k]; let X = x, Z = z, R = r;
-  if (K.w_) { let b = null; for (const a of [0, Math.PI, Math.PI / 2, -Math.PI / 2]) { const q = ray(x, z, -Math.sin(r + a), -Math.cos(r + a), 2.6); if (q !== null && (!b || q < b[0] - .4)) b = [q, r + a] } if (b) { R = b[1]; X -= Math.sin(R) * (b[0] - .01); Z -= Math.cos(R) * (b[0] - .01) } else { X -= Math.sin(r) * .24; Z -= Math.cos(r) * .24 } }
-  else if (K.o > .5) { // кронштейн не упирается в дом: при нужде поворачивается вдоль улицы
+  if (l.pt) return l.pt; const [x, z, r, m, fix] = l; let k = l.kind || kindAt(x, z, m), K = KIND[k], X = x, Z = z, R = r;
+  if (K.w_ && !fix) { const b = hang(x, z, 5); if (b) { X = b.x + b.nx * .01; Z = b.z + b.nz * .01; R = Math.atan2(b.nx, b.nz) } else { l[3] = 0; K = KIND[k = kindAt(x, z, 0)] } } // стены рядом нет: фонарь встаёт на свой столб
+  if (!K.w_ && K.o > .5) { // кронштейн не упирается в дом: при нужде поворачивается вдоль улицы
     let best = -1; for (const a of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) { const q = ray(x, z, Math.sin(r + a), Math.cos(r + a), K.o + .6) ?? 9; if (q > K.o + .5) { R = r + a; break } if (q > best) { best = q; R = r + a } }
   }
   const y0 = l.y ?? gy(X, Z); l.put = { x: X, z: Z, r: R, y: y0, sy: l.sy || 1, sx: 1 }; l.K = K; return l.pt = [X + Math.sin(R) * K.o, y0 + K.y * (l.sy || 1), Z + Math.cos(R) * K.o, K.k, k]

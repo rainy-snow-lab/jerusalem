@@ -269,7 +269,7 @@ function tuneCity() {
 }
 /** Дом по произвольному контуру P. rows(l, F, e) как в mass; o.shop(l, F, e) возвращает true, если грань собрана отдельно. */
 function slab(g, P, y0, yt, rows, o = {}) {
-  const f = P.flat().map(v => v * 10); P.forEach((p, e) => { const q = P[(e + 1) % P.length], { F: A, B, l } = segF(...p, ...q), m = V(A, l / 2, 0, .3), F = inside(f, m[0] * 10, m[2] * 10) ? B : A; const sh = l >= .1 && o.shop?.(l, F, e, P); if (o.hit !== 0 && !sh) wall(...p, ...q); if (l < .1) return; if (!sh) { let y = y0; for (const [a, c, O] of (l > 2.6 && rows(l, F, e)) || []) { if (a > y) pwall(g, F, 0, l, y, a, [], o); pwall(g, F, 0, l, a, c, O, o); y = c } pwall(g, F, 0, l, y, yt, [], o) }
+  const f = P.flat().map(v => v * 10); P.forEach((p, e) => { const q = P[(e + 1) % P.length], { F: A, B, l } = segF(...p, ...q), m = V(A, l / 2, 0, .3), F = inside(f, m[0] * 10, m[2] * 10) ? B : A; const sh = l >= .1 && o.shop?.(l, F, e, P); if (o.hit !== 0 && !sh) wall(...p, ...q, yt - Math.max(gy(...p), gy(...q))); if (l < .1) return; if (!sh) { let y = y0; for (const [a, c, O] of (l > 2.6 && rows(l, F, e)) || []) { if (a > y) pwall(g, F, 0, l, y, a, [], o); pwall(g, F, 0, l, a, c, O, o); y = c } pwall(g, F, 0, l, y, yt, [], o) }
     if (o.cor !== 0) g.box(V(F, l / 2, yt - .3, .08), F.t, F.n, l + .2, .24, .3, TR, L.SAWN, false); g.box(V(F, l / 2, yt - .05, -.14), F.t, F.n, l, o.par ?? .8, .28, o.c || ST, o.l ?? L.DRESS) }); cap(g, f, [], yt + .02, [232, 226, 212], L.ROOF)
 }
 const floors = (l, y, n, h, w, wh, o = {}) => { const k = Math.max(1, Math.round(l / (o.step || 3.6))), R = []; if (l < w + .6) return R; for (let i = 0; i < n; i++) R.push([y + i * h, y + (i + 1) * h, row(l, k, w, y + i * h + .95, y + i * h + .95 + wh, { flat: 1, band: .1, dep: .28, ...o })]); return R };
@@ -385,7 +385,7 @@ function shopWall(g, F, s0, s1, y0, yt, sd, o = {}) {
     { const m = (h.a + h.b) / 2, W2 = (u, v, e, k) => { const A = V(F, u, 0, v), B = V(F, e, 0, k); wall(A[0], A[2], B[0], B[2]) }; if (!R) W2(a, 0, b, 0); else { W2(a, 0, m - DOOR, 0); W2(m + DOOR, 0, b, 0); for (const e of [-1, 1]) { const u = e < 0 ? h.a : h.b; W2(m + e * DOOR, 0, m + e * (DOOR + .12), -1.4); W2(m + e * (DOOR + .12), -1.4, u, -1.4); W2(u, -1.4, u, -R.dep) } W2(h.a, .5 - R.dep, h.b, .5 - R.dep) } } if (o.old) { g.quad(V(F, h.a, y + 3.2, -.25), V(F, h.b, y + 3.2, -.25), V(F, h.b, y + 4, -.25), V(F, h.a, y + 4, -.25), [120, 90, 120], L.WIN, [0, 0, 1, 0, 1, 1, 0, 1]) }
     let v = y + 4.6, f = 0; for (; v + 3.2 < yt - .3; v += 3.4, f++) { const O = row(w, 2, o.old ? 1.1 : 1.5, v + .7, v + 2.7, { band: .16, flat: o.old ? 0 : f % 2 ? 1 : 0, dep: .3 }).map(p => ({ ...p, a: p.a + a, b: p.b + a })); pwall(g, F, a, b, v, v + 3.4, O, c); if (o.old && hash(sd, i, 8) < .55 && f === 0) balc(g, F, (a + b) / 2, v + .35, w * .7, 1) } pwall(g, F, a, b, v, yt, [], c);
     g.box(V(F, a, y0, .1), F.t, F.n, .7, (o.old ? y + 4.4 : yt) - y0, .24, o.old ? [224, 200, 164] : TR, o.old ? L.OLD : L.SAWN); g.box(V(F, (a + b) / 2, y + 4.45, .1), F.t, F.n, w, .24, .26, TR, L.SAWN, false);
-    if (i % 2 === 0) { const p = V(F, a, 0, .24); NEW.lamps.push([p[0], p[2], Math.atan2(F.nx, F.nz), 1]) }
+    if (i % 2 === 0) { const p = V(F, a, 0, .23); NEW.lamps.push([p[0], p[2], Math.atan2(F.nx, F.nz), 1, 1]) }
   }
 }
 /** Плоская крыша корпуса: дорожки настила, фонари верхнего света, ящики с зеленью, перголы и техника. */

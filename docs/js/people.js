@@ -269,7 +269,7 @@ export function updatePeople(dt, t, p) {
       const ax = N_.x - a.x, az = N_.z - a.z; mv = Math.min(Math.hypot(ax, az), v * dt * 1.5); a.x = N_.x; a.z = N_.z; if (mv > .22 * dt) turn(a, ax, az, dt); const pc = pace(a, ax, az, dt); mv = Math.min(mv, pc * 1.2 * dt); a.idle = pc < .2 ? a.idle + dt : 0; const got = (ax * ux + az * uz) / dt; a.slow = SV.car || got > v * .3 ? Math.max(0, a.slow - dt * 2) : a.slow + dt;
       if (a.slow > 2 && a.gh <= 0) a.gh = 1.2; if (a.slow > 5) { a.slow = 0; a.dir *= -1; a.f = 1 - a.f } if (g > 9 && !(pd < 60 && rejoin(a))) { a.x = PT.x; a.z = PT.z; if (a.m) for (const m of a.m) m.h = null }
     }
-    a.lift = a.e[2] === 'steps' ? .07 : .01; if (a.m) { group(a, lo, hi, o, dt, v, p, pd < 110 ? put : null, t); continue } const cl = /rabbi|old/.test(a.av.w) ? 'old' : 'walk'; a.ph += mv / (a.av.str[cl] * a.sc); const st = a.idle > .3; put(a, st ? 'idle' : cl, st ? t / C.idle.d + a.t : a.ph, a.h)
+    a.lift = a.e[2] === 'steps' && D.stepped?.has(Math.floor(a.x) * 4096 + Math.floor(a.z)) ? .07 : .01; if (a.m) { group(a, lo, hi, o, dt, v, p, pd < 110 ? put : null, t); continue } const cl = /rabbi|old/.test(a.av.w) ? 'old' : 'walk'; a.ph += mv / (a.av.str[cl] * a.sc); const st = a.idle > .3; put(a, st ? 'idle' : cl, st ? t / C.idle.d + a.t : a.ph, a.h)
   } first = false;
   for (const a of P.stat) { if (a.gone) continue; if (a.clip === 'photo' && !a.shoot) { a.shoot = 1; a.clip = shooter(a) } const ph = t / C[a.clip].d * (a.v || 1) + a.ph; put(a, a.clip, ph, a.h, a.ring ? dancer(a, t, spinRing) : a.ins ? performer(a) : a.fan ? fan(a, ph) : null) }
   drawRiders(p, put, t, C); endBooks(); endGadgets(); endBrolly(); for (const a of P.av) for (const l of [a.hi, a.mid, a.lo]) l.M.visible = l.M.count > 0;
