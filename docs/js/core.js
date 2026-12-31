@@ -121,7 +121,7 @@ export function patch(mat, o = {}) {
     f = f.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
       #ifdef CREFL
       if(material.roughness<.5){ vec3 vd=normalize(vWP-uCam), wn=inverseTransformDirection(normal,viewMatrix); wn=normalize(mix(wn,vec3(0.,1.,0.),smoothstep(.7,.9,wn.y)*.85)); vec3 rr=normalize(reflect(vd,wn)); cGloss=(1.-smoothstep(.28,.5,material.roughness))*(1.-.45*step(.7,wn.y)); if(rr.y>-.35){ vec4 rc=cRefl(vWP+wn*.6,rr); radiance=mix(radiance,rc.rgb,rc.a*cGloss); } }
-      #endif`).replace('#include <fog_fragment>', FOGF + (o.mv ? '\n  gl_FragColor.a=3.; /* движется само: js/post.js не тянет за ним прошлые кадры */' : ''));
+      #endif`).replace('#include <fog_fragment>', FOGF + (o.mv ? '\n  gl_FragColor.a=diffuseColor.a>.75?3.:diffuseColor.a; /* у края волоска это доля закрытого пикселя (alphaToCoverage), внутри 3: */ /* движется само: js/post.js не тянет за ним прошлые кадры */' : ''));
     s.fragmentShader = `#define RSTEPS ${Q.mobile ? 9 : 14}\n#define PCB ${Q.mobile ? 5 : 10}\n#define PCF ${Q.mobile ? 8 : 18}\n${o.refl ? '#define CREFL\n' : ''}${o.thin ? '#define CTHIN\n#define CBIAS .6\n' : '#define CBIAS .022\n'}` + f;
   };
   mat.customProgramCacheKey = () => o.key || 'city';
